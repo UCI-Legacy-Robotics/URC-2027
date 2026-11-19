@@ -1,0 +1,4 @@
+# colcon output (build from rover_ros2_ws/, not the repo root)
+/build/
+/install/
+/log/

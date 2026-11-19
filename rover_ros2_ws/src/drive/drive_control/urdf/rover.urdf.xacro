@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!-- Robot description used by ros2_control: the rover URDF from drive_description,
+     plus the <ros2_control> block that tells controller_manager which hardware
+     plugin to load and which joints it drives. No links or joints are defined here. -->
+<robot name="drive_description" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="hardware_plugin" default="mock_components/GenericSystem"/>
+
+  <xacro:include filename="$(find drive_description)/urdf/drive_description.urdf"/>
+
+  <xacro:include filename="$(find drive_control)/urdf/ros2_control.xacro"/>
+  <xacro:rover_ros2_control hardware_plugin="$(arg hardware_plugin)"/>
+</robot>
