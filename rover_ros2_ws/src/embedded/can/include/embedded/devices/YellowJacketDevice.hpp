@@ -58,9 +58,9 @@ private:
   std::optional<CanFrame> build_control_mode_frame() const noexcept;
 
   const uint8_t node_id_;
-  const uint8_t encoderTicksPerRev;
-  const float motorToOutputRatio;
-
+  const float motorToOutputRatio_;
+  const uint8_t encoderTicksPerRev_;
+  
   std::atomic<ControlMode> control_mode_{ControlMode::NO_CONTROL};
   std::atomic<float> target_pos_{0.0f};
   std::atomic<float> target_vel_{0.0f};

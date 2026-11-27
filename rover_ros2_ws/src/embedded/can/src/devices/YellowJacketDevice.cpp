@@ -8,6 +8,8 @@ YellowJacketDevice::YellowJacketDevice(
     uint8_t node_id,
     std::chrono::milliseconds rx_timeout,
     std::chrono::milliseconds control_timeout,
+    float motorToOutputRatio,
+    uint8_t encoderTicksPerRev,
     std::string manager_name)
     : CanDeviceFactory<YellowJacketDevice>(
           name,
@@ -17,6 +19,8 @@ YellowJacketDevice::YellowJacketDevice(
           std::move(manager_name),
           node_id),
       node_id_(node_id),
+      motorToOutputRatio_(motorToOutputRatio),
+      encoderTicksPerRev_(encoderTicksPerRev),
       setpoint_periodic_(create_periodic(
           std::chrono::microseconds(20000),
           [this]() { return build_normal_setpoint_frame(); },
