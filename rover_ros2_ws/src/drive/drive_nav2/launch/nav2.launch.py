@@ -2,20 +2,47 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
 def generate_launch_description():
     pkg = get_package_share_directory('drive_nav2')
     nav2_bringup = get_package_share_directory('nav2_bringup')
+    ekf_yaml = os.path.join(pkg, 'config', 'ekf.yaml')
+    use_gps = LaunchConfiguration('use_gps')
 
-    ekf = Node(
+    # Node names must match the top-level blocks in ekf.yaml.
+    ekf_local = Node(
         package='robot_localization',
         executable='ekf_node',
-        name='ekf_filter_node',
-        parameters=[os.path.join(pkg, 'config', 'ekf.yaml')],
+        name='ekf_local',
+        parameters=[ekf_yaml],
+        remappings=[('odometry/filtered', 'odometry/local')],
+    )
+
+    ekf_global = Node(
+        package='robot_localization',
+        executable='ekf_node',
+        name='ekf_global',
+        parameters=[ekf_yaml],
+        remappings=[('odometry/filtered', 'odometry/global')],
+        condition=IfCondition(use_gps),
+    )
+
+    navsat_transform = Node(
+        package='robot_localization',
+        executable='navsat_transform_node',
+        name='navsat_transform',
+        parameters=[ekf_yaml],
+        # TODO(hardware): match /imu/data and /gps/fix to the driver topics.
+        remappings=[('imu', '/imu/data'),
+                    ('gps/fix', '/gps/fix'),
+                    ('odometry/filtered', '/odometry/global')],
+        condition=IfCondition(use_gps),
     )
 
     nav2 = IncludeLaunchDescription(
@@ -28,4 +55,12 @@ def generate_launch_description():
         }.items(),
     )
 
-    return LaunchDescription([ekf, nav2])
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            'use_gps', default_value='false',
+            description='Start ekf_global + navsat_transform (map -> odom). Needs GPS and IMU.'),
+        ekf_local,
+        ekf_global,
+        navsat_transform,
+        nav2,
+    ])
