@@ -96,7 +96,10 @@ private:
         cv_interfaces::msg::Keypoints kp_msg;
         kp_msg.header = header;
         kp_msg.detected = false;
+        kp_msg.track_id = -1;  // no tracking yet
         kp_msg.person_confidence = 0.0f;
+        kp_msg.image_width = frame.cols;
+        kp_msg.image_height = frame.rows;
 
         float best_area = 0.0f;
         for (int i = 0; i < num_detections; i++) {
