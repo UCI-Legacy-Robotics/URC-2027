@@ -17,6 +17,8 @@ LR_PAIRS = [(1, 2), (3, 4), (5, 6), (7, 8), (9, 10), (11, 12), (13, 14), (15, 16
 MIRROR = list(range(NUM_KP))
 for a, b in LR_PAIRS:
     MIRROR[a], MIRROR[b] = b, a
+# mirrored gesture = the same gesture with the other arm
+MIRROR_CLASS = {'fetch': 'come', 'come': 'fetch', 'give': 'stay', 'stay': 'give'}
 
 
 #model - 1d tempo cnn, convolutions slide along time, 51 feature channels
@@ -41,14 +43,16 @@ class GestureCNN(nn.Module):
 
 
 #augmentation , random label preserving changes to a batch. for training only
-def augment(xb):
+def augment(xb, yb, label_swap):
     B, T, _ = xb.shape
     k = xb.reshape(B, T, NUM_KP, 3).clone()
 
-    # mirror left/right (covers the other arm)
+    # mirror left/right, and swap the label to the other arm's class
     flip = torch.rand(B) < 0.5
     k[flip] = k[flip][:, :, MIRROR]
     k[flip, :, :, 0] *= -1
+    yb = yb.clone()
+    yb[flip] = label_swap[yb[flip]]
 
     # small rotation and scale, camera tilt, body proportions
     ang = (torch.rand(B) - 0.5) * np.deg2rad(20)  # +-10 deg
@@ -77,7 +81,7 @@ def augment(xb):
         pad = T - new_t
         left = torch.randint(0, pad + 1, (1,)).item()
         out = F.pad(out, (left, pad - left), mode='replicate')
-    return out.transpose(1, 2).contiguous()
+    return out.transpose(1, 2).contiguous(), yb
 
 
 # data split, validation must be data the model never saw, like another random person
@@ -150,6 +154,7 @@ def main():
     d = np.load(os.path.join(data_dir, 'dataset.npz'))
     X, y = d['X'].astype(np.float32), d['y'].astype(np.int64)
     classes = [str(c) for c in d['classes']]
+    label_swap = torch.tensor([classes.index(MIRROR_CLASS.get(c, c)) for c in classes])
     person, bag = d['person'].astype(str), d['bag'].astype(str)
     if len(classes) < 2:
         raise SystemExit(f'Only one class ({classes[0]}). Record at least "none" bags too.')
@@ -177,7 +182,8 @@ def main():
         model.train()
         total = 0.0
         for xb, yb in loader:
-            loss = loss_fn(model(augment(xb)), yb)
+            xa, ya = augment(xb, yb, label_swap)
+            loss = loss_fn(model(xa), ya)
             opt.zero_grad()
             loss.backward()
             opt.step()

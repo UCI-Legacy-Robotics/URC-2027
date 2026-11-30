@@ -18,26 +18,34 @@ from cv_gesture.preprocess import (
 TOPIC = '/cv/pose/keypoints'
 DEFAULT_DATA = '~/Documents/training/gesture/data'
 
-ARMS = [(5, 7, 9), (6, 8, 10)]
+MAX_GAP = 0.5   # seconds, bigger gap inside a window = stream froze, skip it
+
+LEFT_ARM, RIGHT_ARM = (5, 7, 9), (6, 8, 10)   # COCO shoulder, elbow, wrist
 STRAIGHT_MIN = 0.8
 MAX_TILT = 0.7
 
-def arm_extended(frames):
-    out = np.zeros(len(frames), bool)
-    for s, e, w in ARMS:
-        S, E, W = frames[:, s, :2], frames[:, e, :2], frames[:, w, :2]
-        visible = (frames[:, [s, e, w], 2] >= KP_CONF_MIN).all(axis=1)
-        reach = np.linalg.norm(W - S, axis=1) #shoulder -> wrist
-        length = np.linalg.norm(E - S, axis=1) + np.linalg.norm(W - E, axis=1)
-        straight = reach / np.maximum(length, 1e-6) #1.0 when fully straight
-        tilt = (W[:, 1] - S[:, 1]) / np.maximum(reach, 1e-6) # 0 horizontal, 1 down
-
-        out |= visible & (straight >= STRAIGHT_MIN) & (np.abs(tilt) < MAX_TILT)
-    return out
+#per frame, is this arm straight and (out to the side, straight up)
+def arm_pose(frames, arm):
+    s, e, w = arm
+    S, E, W = frames[:, s, :2], frames[:, e, :2], frames[:, w, :2]
+    visible = (frames[:, [s, e, w], 2] >= KP_CONF_MIN).all(axis=1)
+    reach = np.linalg.norm(W - S, axis=1) #shoulder -> wrist
+    length = np.linalg.norm(E - S, axis=1) + np.linalg.norm(W - E, axis=1)
+    straight = visible & (reach / np.maximum(length, 1e-6) >= STRAIGHT_MIN) #1.0 when fully straight
+    tilt = (W[:, 1] - S[:, 1]) / np.maximum(reach, 1e-6) # 0 horizontal, 1 down, -1 up
+    out = straight & (np.abs(tilt) < MAX_TILT)
+    up = straight & (tilt <= -MAX_TILT)
+    return out, up
 
 
 # gesture classes -> rule, null classes keep every window
-ACTIVE_RULES = {'fetch': arm_extended}
+ACTIVE_RULES = {
+    'fetch':  lambda f: arm_pose(f, LEFT_ARM)[0],                               # left arm out
+    'come':   lambda f: arm_pose(f, RIGHT_ARM)[0],                              # right arm out
+    'give':   lambda f: arm_pose(f, LEFT_ARM)[1],                               # left arm up
+    'stay':   lambda f: arm_pose(f, RIGHT_ARM)[1],                              # right arm up
+    'follow': lambda f: arm_pose(f, LEFT_ARM)[0] & arm_pose(f, RIGHT_ARM)[0],   # T-pose
+}
 
 #return capture times [N] and normalized frames [N, 17, 3] for a bag
 def read_bag(path):
@@ -70,6 +78,9 @@ def extract_bag(times, frames, trim, stride, min_valid, active=None, min_active=
         in_win = (times > end - WINDOW_SEC) & (times <= end)
         if not in_win.any() or valid[in_win].mean() < min_valid:
             continue                          # person missing in too much of this window
+        gaps = np.diff(np.concatenate(([end - WINDOW_SEC], times[in_win], [end])))
+        if gaps.max() > MAX_GAP:
+            continue                          # stream froze inside this window
         if active is not None and active[in_win].mean() < min_active:
             continue                          # gesture not happening (pause between reps)
         w = resample_window(times, frames, end_time=end)

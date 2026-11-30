@@ -1,2 +1,6 @@
+come
 fetch
+follow
+give
 none
+stay
