@@ -1,32 +1,46 @@
-# whole gesture pipeline: webcam -> pose -> classifier -> filter
+# whole gesture pipeline: camera -> pose -> classifier -> filter
 # plus the demo viewer (gesture_viz_node + rqt_image_view), turn off with viz:=false
 #
-#   ros2 launch cv_bringup gesture_pipeline.launch.py
-#   ros2 launch cv_bringup gesture_pipeline.launch.py viz:=false camera_index:=2
+#   ros2 launch cv_bringup gesture_pipeline.launch.py                                  # laptop webcam
+#   ros2 launch cv_bringup gesture_pipeline.launch.py camera:=zed_usb camera_index:=2  # ZED as a USB webcam, left eye
+#   ros2 launch cv_bringup gesture_pipeline.launch.py camera:=zed_ros                  # ZED wrapper already running
+#   ros2 launch cv_bringup gesture_pipeline.launch.py viz:=false
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
-from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
+CAMERAS = ('webcam', 'zed_usb', 'zed_ros')
 
-def generate_launch_description():
-    viz = LaunchConfiguration('viz')
-    camera_index = LaunchConfiguration('camera_index')
+# ZED over USB only has fixed side-by-side modes, HD720 = 2x 1280x720
+ZED_USB = {'width': 2560, 'height': 720, 'fps': 30}
 
-    pose_model = PathJoinSubstitution([FindPackageShare('cv_pose'), 'models', 'yolo26n-pose.onnx'])
 
-    return LaunchDescription([
-        DeclareLaunchArgument('viz', default_value='true', description='show the camera window'),
-        DeclareLaunchArgument('camera_index', default_value='0'),
+def pipeline(context):
+    arg = lambda name: context.launch_configurations[name]
+    camera = arg('camera')
+    if camera not in CAMERAS:
+        raise RuntimeError(f'camera must be one of {CAMERAS}, got "{camera}"')
 
-        Node(package='cv_camera', executable='webcam_node', output='screen',
-             parameters=[{'camera_index': camera_index}]),
+    nodes = []
 
+    # camera source, pose_node always reads /camera/image_raw
+    if camera == 'webcam':
+        nodes.append(Node(package='cv_camera', executable='webcam_node', output='screen',
+                          parameters=[{'camera_index': int(arg('camera_index'))}]))
+    elif camera == 'zed_usb':
+        nodes.append(Node(package='cv_camera', executable='webcam_node', output='screen',
+                          parameters=[{'camera_index': int(arg('camera_index')),
+                                       'stereo': arg('stereo'), **ZED_USB}]))
+    # zed_ros: no camera node here, the ZED wrapper publishes the image
+
+    image_remap = [('/camera/image_raw', arg('zed_topic'))] if camera == 'zed_ros' else []
+    pose_model = FindPackageShare('cv_pose').perform(context) + '/models/yolo26n-pose.onnx'
+
+    nodes += [
         Node(package='cv_pose', executable='pose_node', output='screen',
-             parameters=[{'model_path': pose_model}]),
+             parameters=[{'model_path': pose_model}], remappings=image_remap),
 
         Node(package='cv_classifier', executable='classifier_node', output='screen'),
 
@@ -39,10 +53,24 @@ def generate_launch_description():
                  'cooldown_sec': 2.0,
                  'release_threshold': 0.4,
              }]),
+    ]
 
-        # demo only
-        Node(package='cv_viz', executable='gesture_viz_node', output='screen',
-             condition=IfCondition(viz)),
-        Node(package='rqt_image_view', executable='rqt_image_view', arguments=['/cv/gesture/annotated'],
-             condition=IfCondition(viz)),
+    # demo only
+    if arg('viz').lower() == 'true':
+        nodes += [
+            Node(package='cv_viz', executable='gesture_viz_node', output='screen'),
+            Node(package='rqt_image_view', executable='rqt_image_view', arguments=['/cv/gesture/annotated']),
+        ]
+    return nodes
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument('camera', default_value='webcam', description='webcam | zed_usb | zed_ros'),
+        DeclareLaunchArgument('camera_index', default_value='0', description='/dev/videoN for webcam and zed_usb'),
+        DeclareLaunchArgument('stereo', default_value='left', description='zed_usb only: left | right | both'),
+        DeclareLaunchArgument('zed_topic', default_value='/zed/zed_node/rgb/image_rect_color',
+                              description='zed_ros only: image topic from the ZED wrapper, check your wrapper version'),
+        DeclareLaunchArgument('viz', default_value='true', description='show the camera window'),
+        OpaqueFunction(function=pipeline),
     ])

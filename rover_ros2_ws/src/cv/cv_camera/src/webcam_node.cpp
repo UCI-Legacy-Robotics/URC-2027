@@ -8,6 +8,7 @@
 #include <functional>
 #include <memory>
 #include <stdexcept>
+#include <string>
 
 using namespace std::chrono_literals;
 
@@ -23,6 +24,8 @@ public:
         this->declare_parameter<int>("width", 640);
         this->declare_parameter<int>("height", 480);
         this->declare_parameter<int>("fps", 30);
+        //ZED over USB sends both eyes side by side: none | left | right | both
+        this->declare_parameter<std::string>("stereo", "none");
 
         const int camera_index = this->get_parameter("camera_index").as_int();
 
@@ -32,12 +35,24 @@ public:
 
         const int fps = this->get_parameter("fps").as_int();
 
+        stereo_ = this->get_parameter("stereo").as_string();
+
         if (fps <= 0) {
             throw std::runtime_error("fps must be positive");
         }
 
+        if (stereo_ != "none" && stereo_ != "left" && stereo_ != "right" && stereo_ != "both") {
+            throw std::runtime_error("stereo must be none, left, right or both");
+        }
+
         //create ros image publisher
         image_publisher_ = this->create_publisher<sensor_msgs::msg::Image>("/camera/image_raw", rclcpp::SensorDataQoS());
+
+        //right eye only published in "both" mode, left eye still goes on /camera/image_raw
+        if (stereo_ == "both")
+        {
+            right_publisher_ = this->create_publisher<sensor_msgs::msg::Image>("/camera/right/image_raw", rclcpp::SensorDataQoS());
+        }
 
         //open webcam
         camera_.open(camera_index);
@@ -54,6 +69,26 @@ public:
         camera_.set(cv::CAP_PROP_FRAME_HEIGHT, height);
         camera_.set(cv::CAP_PROP_FPS, fps);
 
+        //camera falls back to its own mode if it doesn't support the requested one (ZED only has fixed modes)
+        const int actual_width = static_cast<int>(camera_.get(cv::CAP_PROP_FRAME_WIDTH));
+        const int actual_height = static_cast<int>(camera_.get(cv::CAP_PROP_FRAME_HEIGHT));
+
+        if (actual_width <= 0 || actual_height <= 0)
+        {
+            throw std::runtime_error(
+                "Camera opened but gives no video, does it support " + std::to_string(width) + "x" + std::to_string(height) + "?"
+            );
+        }
+
+        if (actual_width != width || actual_height != height)
+        {
+            RCLCPP_WARN(
+                this->get_logger(),
+                "Requested %dx%d but camera gave %dx%d",
+                width, height, actual_width, actual_height
+            );
+        }
+
         //create timer for frame capture
         const auto period = std::chrono::duration<double>(1.0 / fps);
 
@@ -61,7 +96,8 @@ public:
 
         RCLCPP_INFO(
             this->get_logger(),
-            "Webcam initialized successfully"
+            "Webcam initialized successfully (%dx%d, stereo: %s)",
+            actual_width, actual_height, stereo_.c_str()
         );
     }
 
@@ -93,6 +129,21 @@ private:
         header.stamp = this->get_clock()->now();
         header.frame_id = "camera_link";
 
+        //ZED over USB gives both eyes side by side, keep the one we want
+        if (stereo_ != "none")
+        {
+            const int half = frame.cols / 2;
+            cv::Mat left = frame(cv::Rect(0, 0, half, frame.rows));
+            cv::Mat right = frame(cv::Rect(half, 0, half, frame.rows));
+
+            if (stereo_ == "both")
+            {
+                right_publisher_->publish(*cv_bridge::CvImage(header, "bgr8", right).toImageMsg());
+            }
+
+            frame = (stereo_ == "right") ? right : left;
+        }
+
         //convert opencv image into ros image msg
          auto image_msg = cv_bridge::CvImage(
             header,
@@ -106,8 +157,13 @@ private:
 
     cv::VideoCapture camera_;
 
+    std::string stereo_;
+
     rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr
         image_publisher_;
+
+    rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr
+        right_publisher_;
 
     rclcpp::TimerBase::SharedPtr timer_;
 };
