@@ -8,6 +8,7 @@ find_package(std_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/StitchFolder.srv"
   "srv/SaveFrame.srv"
+  "srv/RotateDeg.srv"
   DEPENDENCIES std_msgs
 )
 
