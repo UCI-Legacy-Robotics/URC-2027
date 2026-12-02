@@ -3,6 +3,7 @@
 #
 #   ros2 launch cv_bringup gesture_pipeline.launch.py                                  # laptop webcam
 #   ros2 launch cv_bringup gesture_pipeline.launch.py camera:=zed_usb camera_index:=2  # ZED as a USB webcam, left eye
+#   ros2 launch cv_bringup gesture_pipeline.launch.py camera:=zed_usb camera_index:=2 zed_mode:=vga fps:=15  # lighter on USB
 #   ros2 launch cv_bringup gesture_pipeline.launch.py camera:=zed_ros                  # ZED wrapper already running
 #   ros2 launch cv_bringup gesture_pipeline.launch.py viz:=false
 
@@ -13,8 +14,13 @@ from launch_ros.substitutions import FindPackageShare
 
 CAMERAS = ('webcam', 'zed_usb', 'zed_ros')
 
-# ZED over USB only has fixed side-by-side modes, HD720 = 2x 1280x720
-ZED_USB = {'width': 2560, 'height': 720, 'fps': 30}
+# ZED over USB only has fixed side-by-side modes (full frame = both eyes)
+#   vga: 15/30/60/100 fps, hd720: 15/30/60, hd1080: 15/30
+ZED_MODES = {
+    'vga':    {'width': 1344, 'height': 376},
+    'hd720':  {'width': 2560, 'height': 720},
+    'hd1080': {'width': 3840, 'height': 1080},
+}
 
 
 def pipeline(context):
@@ -30,9 +36,13 @@ def pipeline(context):
         nodes.append(Node(package='cv_camera', executable='webcam_node', output='screen',
                           parameters=[{'camera_index': int(arg('camera_index'))}]))
     elif camera == 'zed_usb':
+        zed_mode = arg('zed_mode')
+        if zed_mode not in ZED_MODES:
+            raise RuntimeError(f'zed_mode must be one of {tuple(ZED_MODES)}, got "{zed_mode}"')
         nodes.append(Node(package='cv_camera', executable='webcam_node', output='screen',
                           parameters=[{'camera_index': int(arg('camera_index')),
-                                       'stereo': arg('stereo'), **ZED_USB}]))
+                                       'stereo': arg('stereo'), 'fps': int(arg('fps')),
+                                       **ZED_MODES[zed_mode]}]))
     # zed_ros: no camera node here, the ZED wrapper publishes the image
 
     image_remap = [('/camera/image_raw', arg('zed_topic'))] if camera == 'zed_ros' else []
@@ -69,6 +79,8 @@ def generate_launch_description():
         DeclareLaunchArgument('camera', default_value='webcam', description='webcam | zed_usb | zed_ros'),
         DeclareLaunchArgument('camera_index', default_value='0', description='/dev/videoN for webcam and zed_usb'),
         DeclareLaunchArgument('stereo', default_value='left', description='zed_usb only: left | right | both'),
+        DeclareLaunchArgument('zed_mode', default_value='hd720', description='zed_usb only: vga | hd720 | hd1080'),
+        DeclareLaunchArgument('fps', default_value='30', description='zed_usb only: camera fps, must match a ZED mode'),
         DeclareLaunchArgument('zed_topic', default_value='/zed/zed_node/rgb/image_rect_color',
                               description='zed_ros only: image topic from the ZED wrapper, check your wrapper version'),
         DeclareLaunchArgument('viz', default_value='true', description='show the camera window'),
