@@ -42,6 +42,8 @@ private:
       uint8_t node_id,
       std::chrono::milliseconds rx_timeout = std::chrono::milliseconds(200),
       std::chrono::milliseconds control_timeout = std::chrono::milliseconds(100),
+      float motorToOutputRatio = 26.9,
+      uint8_t encoderTicksPerRev = 28,
       std::string manager_name = "can0");
 
   // YellowJacket CANSimple Command IDs
@@ -53,10 +55,12 @@ private:
 
   std::optional<CanFrame> build_normal_setpoint_frame() const noexcept;
   std::optional<CanFrame> build_safe_setpoint_frame() const noexcept;
-  bool set_controller_mode() noexcept;
+  std::optional<CanFrame> build_control_mode_frame() const noexcept;
 
   const uint8_t node_id_;
-
+  const float motorToOutputRatio_;
+  const uint8_t encoderTicksPerRev_;
+  
   std::atomic<ControlMode> control_mode_{ControlMode::NO_CONTROL};
   std::atomic<float> target_pos_{0.0f};
   std::atomic<float> target_vel_{0.0f};
