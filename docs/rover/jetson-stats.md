@@ -9,7 +9,7 @@
 | Rate | one message per jtop sample, set by `interval` |
 | Language | Python, because jtop's client library is Python only |
 
-Units are the ROS ones (bytes, °C, W, %). Any float jtop doesn't report is NaN. Converting to scaled integers for the radio is `rover_telemetry`'s job.
+Units are the ROS ones (bytes, °C, W, %). Any float jtop doesn't report is NaN. Over the radio the same data goes as the MAVLink message `JETSON_STATS` (48000) in [`mavlink/rover.xml`](../../mavlink/rover.xml), in scaled integers (MiB, cdegC, mW) with NaN sent as the field's `invalid` value.
 
 ## Parameters
 
