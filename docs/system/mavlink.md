@@ -50,4 +50,4 @@ gui/backend/scripts/gen_mavlink.sh
 
 Commit the regenerated `gui/backend/app/generated/rover.py` with the XML change.
 
-The rover's `rover_telemetry` package will generate from the same `rover.xml` when it's written.
+Rover: `rover_telemetry` generates `rover_dialect.py` from `rover.xml` with mavgen on every `colcon build`, so nothing is committed. Rebuild it after a dialect change. See [rover_telemetry](../rover/rover-telemetry.md).
