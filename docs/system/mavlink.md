@@ -22,7 +22,7 @@ All in `mavlink/`:
 | Custom message IDs | `48000`–`48999` |
 | Custom `MAV_CMD` values | `48000`–`48999` |
 
-System IDs are configured in each side's settings (for the backend, `gui/backend/app/config.py`), not hardcoded. No dialect bundled with pymavlink uses the 48000–48999 range.
+System IDs are configured in each side's settings (for the backend, `gui/backend/app/settings.py`), not hardcoded. No dialect bundled with pymavlink uses the 48000–48999 range.
 
 Allocated so far:
 

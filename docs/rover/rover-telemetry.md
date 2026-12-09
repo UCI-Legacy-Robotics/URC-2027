@@ -33,8 +33,10 @@ Until the RFD900x is up, send to the base laptop's Tailscale address instead. On
 ros2 run rover_telemetry rover_telemetry --ros-args -p connection:=udpout:<laptop-tailscale-ip>:14550
 ```
 
-On the laptop, check that packets arrive (about 68 bytes, once a second):
+The laptop must be on the Jetson's tailnet: a device only shared into your tailnet can't start connections to you. On the laptop, check that packets arrive (about 68 bytes, once a second):
 
 ```bash
 sudo tcpdump -ni tailscale0 udp port 14550
 ```
+
+Or run the backend, which listens on UDP 14550 by default, and check `GET /api/telemetry/link` (see [GUI setup](../setup/gui.md#telemetry-link)).

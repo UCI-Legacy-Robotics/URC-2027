@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     """The rover's camera streams. The backend probes each to judge the 5 GHz link and
     which cameras are streaming. Keep in step with the paths in mediamtx/mediamtx.yml."""
 
+    telemetry_connection: str = "udpin:0.0.0.0:14550"
+    """pymavlink connection string for the telemetry link: `udpin:<addr>:<port>` while
+    the rover sends over UDP, or the RFD900x's serial device, e.g. `/dev/ttyUSB0,57600`."""
+    rover_system_id: int = 1
+    base_system_id: int = 255
+
     mediamtx_bin: Path = BACKEND_DIR / "bin" / "mediamtx"
     mediamtx_config: Path = BACKEND_DIR / "mediamtx" / "mediamtx.yml"
     mediamtx_restart_delay_s: float = 2.0

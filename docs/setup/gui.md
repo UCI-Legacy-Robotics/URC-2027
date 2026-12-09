@@ -90,6 +90,12 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 `GET /api/video/link` reports the rover's side of the 5 GHz link. Every 2 s the backend asks the rover's MediaMTX for each camera path (`BASE_ROVER_STREAM_PATHS`, default `["rover/front", "rover/arm"]`) with an RTSP `DESCRIBE` on port 8554. `state` is `ok` if the rover answered any of them and `unreachable` if it answered none. `streams` maps each path to whether the rover is streaming it (a 200 rather than a 404), e.g. `{"rover/front": true, "rover/arm": false}` when the arm camera isn't launched. The top bar's 5 GHz badge uses `state`; the video widget's error messages use both.
 
+`GET /api/telemetry/link` reports the telemetry link: `state` (`ok`, `degraded` or `lost`, the `LinkState` of the link-status widget), `lastSeenMs` since the last MAVLink packet from the rover, and `lossPercent` over the last 10 s, counted from gaps in MAVLink sequence numbers. It's `degraded` after 2.5 s of silence or above 20% loss, and `lost` after 5 s.
+
+### Telemetry link
+
+The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), which is how it runs until the RFD900x is up (over Tailscale, the laptop must be on the Jetson's tailnet so the Jetson can reach it). For the radio, set the serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/ttyUSB0,57600`. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used.
+
 ### Base station video
 
 The backend runs the base station [MediaMTX](../system/video.md), which pulls the rover's camera streams over the 5 GHz link and serves them to the GUI over WebRTC on port 18889.
