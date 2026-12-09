@@ -90,7 +90,15 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 `GET /api/video/link` reports the rover's side of the 5 GHz link. Every 2 s the backend asks the rover's MediaMTX for each camera path (`BASE_ROVER_STREAM_PATHS`, default `["rover/front", "rover/arm"]`) with an RTSP `DESCRIBE` on port 8554. `state` is `ok` if the rover answered any of them and `unreachable` if it answered none. `streams` maps each path to whether the rover is streaming it (a 200 rather than a 404), e.g. `{"rover/front": true, "rover/arm": false}` when the arm camera isn't launched. The top bar's 5 GHz badge uses `state`; the video widget's error messages use both.
 
-`GET /api/telemetry/link` reports the telemetry link: `state` (`ok`, `degraded` or `lost`, the `LinkState` of the link-status widget), `lastSeenMs` since the last MAVLink packet from the rover, and `lossPercent` over the last 10 s, counted from gaps in MAVLink sequence numbers. It's `degraded` after 2.5 s of silence or above 20% loss, and `lost` after 5 s.
+`ws://<host>:8000/ws/telemetry` streams rover telemetry as JSON, read by `data/telemetry.ts` in the frontend. It's read-only: the backend ignores anything a client sends. Every event has a `type` and `data`:
+
+- **Rover messages**, pushed as soon as each MAVLink message is decoded, with `ageMs` since it arrived. A new client first gets the latest of each. The backend converts them to display units (°C, W, %), with `null` where the rover didn't report a value. Only `jetsonStats` (`JETSON_STATS`) so far; `app/messages.py` lists what's sent.
+- **`link`**, the telemetry link's health, every second and as soon as its state changes: `state` (`ok`, `degraded` or `lost`, the `LinkState` of the link-status widget), `lastSeenMs` since the last MAVLink packet from the rover, and `lossPercent` over the last 10 s, counted from gaps in MAVLink sequence numbers. It's `degraded` after 2.5 s of silence or above 20% loss, and `lost` after 5 s.
+
+```json
+{"type": "jetsonStats", "ageMs": 3, "data": {"cpuPercent": 1, "cpuTempC": 48.09, "powerW": 6.72, "nvpmodel": "MAXN_SUPER", ...}}
+{"type": "link", "data": {"state": "ok", "lastSeenMs": 340, "lossPercent": 0.0}}
+```
 
 ### Telemetry link
 

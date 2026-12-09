@@ -1,4 +1,5 @@
 import { defineWidget } from '@renderer/app/registry'
+import { useTelemetry, type TelemetryLinkStatus } from '@renderer/data/telemetry'
 import { useVideoLink, type VideoLinkStatus } from '@renderer/data/videoLink'
 import type { LinkStatusData, RadioLink } from './data'
 import { LinkStatus } from './LinkStatus'
@@ -12,8 +13,16 @@ function videoRadioLink(link: VideoLinkStatus | undefined): RadioLink | undefine
   }
 }
 
+function telemetryRadioLink(link: TelemetryLinkStatus | undefined): RadioLink | undefined {
+  if (!link || link.lastSeenMs === null) return undefined
+  return { state: link.state, lastSeenMs: link.lastSeenMs }
+}
+
 function useLinkStatusData(): LinkStatusData {
-  return { video: videoRadioLink(useVideoLink().link) }
+  return {
+    telemetry: telemetryRadioLink(useTelemetry().link),
+    video: videoRadioLink(useVideoLink().link)
+  }
 }
 
 export default defineWidget<LinkStatusData>({
@@ -22,6 +31,6 @@ export default defineWidget<LinkStatusData>({
   area: 'top-bar', // top-bar widgets show on every screen
   order: 10,
   component: LinkStatus,
-  // 5 GHz from the backend's rover probe. 900 MHz telemetry has no backend source yet.
+  // 900 MHz from the backend's MAVLink link health, 5 GHz from its rover probe.
   useData: useLinkStatusData
 })

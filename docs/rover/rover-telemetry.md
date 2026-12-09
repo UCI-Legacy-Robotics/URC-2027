@@ -39,4 +39,4 @@ The laptop must be on the Jetson's tailnet: a device only shared into your tailn
 sudo tcpdump -ni tailscale0 udp port 14550
 ```
 
-Or run the backend, which listens on UDP 14550 by default, and check `GET /api/telemetry/link` (see [GUI setup](../setup/gui.md#telemetry-link)).
+Or run the backend, which listens on UDP 14550 by default, and watch the 900 MHz badge in the GUI's top bar (see [GUI setup](../setup/gui.md#telemetry-link)).

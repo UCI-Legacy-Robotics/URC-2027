@@ -3,13 +3,14 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.mediamtx import MediaMtx
 from app.rover_link import RoverLink
 from app.settings import Settings
 from app.telemetry import TelemetryLink
+from app.telemetry_stream import TelemetryStream
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -31,13 +32,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     telemetry = TelemetryLink(
         settings.telemetry_connection, settings.rover_system_id, settings.base_system_id
     )
+    stream = TelemetryStream(telemetry)
     video.start()
     rover.start()
     telemetry.start()
+    stream.start()
     app.state.video = video
     app.state.rover = rover
-    app.state.telemetry = telemetry
+    app.state.stream = stream
     yield
+    await stream.stop()
     telemetry.stop()
     await rover.stop()
     await video.stop()
@@ -64,7 +68,7 @@ def video_link() -> dict[str, Any]:
     return {**app.state.rover.status(), "mediamtx": app.state.video.running}
 
 
-@app.get("/api/telemetry/link")
-def telemetry_link() -> dict[str, Any]:
-    """The telemetry link (900 MHz radio, or UDP while testing) as the base sees it."""
-    return app.state.telemetry.status()
+@app.websocket("/ws/telemetry")
+async def telemetry_ws(websocket: WebSocket) -> None:
+    """Rover telemetry and the telemetry link's health. Read-only: accepts no commands."""
+    await app.state.stream.serve(websocket)
