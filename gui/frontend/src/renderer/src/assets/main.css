@@ -45,7 +45,7 @@
 
 /*
  * shadcn's color names, as aliases of our tokens, so shadcn components follow our theme.
- * Use our names (bg-panel, text-fg-muted) in our own code; these exist for design/ui/.
+ * Use our names (bg-panel, text-fg-muted) in our own code; these exist for components/ui/.
  */
 @theme inline {
   --color-background: var(--color-bg);

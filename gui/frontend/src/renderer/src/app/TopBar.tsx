@@ -1,6 +1,6 @@
 import { cn } from 'cn'
-import { Button } from '@renderer/design/ui/button'
-import { StatusPill } from '@renderer/design/StatusPill'
+import { Button } from '@renderer/components/ui/button'
+import { StatusPill } from '@renderer/components/StatusPill'
 import { useMode } from './mode'
 import { widgetsIn } from './registry'
 import { openScreen, screenIds, screenTitle, showViews, type ScreenView } from './screens'

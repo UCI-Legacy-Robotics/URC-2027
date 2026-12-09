@@ -1,4 +1,4 @@
-import { StatusPill, type StatusTone } from '@renderer/design/StatusPill'
+import { StatusPill, type StatusTone } from '@renderer/components/StatusPill'
 import type { WidgetProps } from '@renderer/app/registry'
 import type { LinkState, LinkStatusData, RadioLink } from './data'
 

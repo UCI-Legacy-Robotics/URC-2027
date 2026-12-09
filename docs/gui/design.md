@@ -60,7 +60,7 @@ Fonts are system stacks (`font-sans`, `font-mono`), because the field has no int
 pnpm dlx shadcn@latest add <component>
 ```
 
-- The source lands in `src/renderer/src/design/ui/` and is committed. It's ours from then on: restyle it there.
+- The source lands in `src/renderer/src/components/ui/` and is committed. It's ours from then on: restyle it there.
 - Any packages it needs (Radix primitives, `cn`) are added to `package.json` and bundled at build time, so the app still runs offline. Only adding a component needs internet.
 - shadcn's color names (`bg-background`, `bg-card`, `text-muted-foreground`, `bg-destructive`, …) are aliases of our tokens in `main.css`, so its components follow our theme. Use our token names in our own code.
 - `cn()` (from shadcn's `cn` package) joins class names and lets later Tailwind classes override earlier ones: `cn('px-2', isWide && 'px-4')`.
@@ -68,7 +68,7 @@ pnpm dlx shadcn@latest add <component>
 
 ## Base components
 
-Widgets are built from these, which live in `gui/frontend/src/renderer/src/design/` (shadcn/Radix, restyled):
+Widgets are built from these, which live in `gui/frontend/src/renderer/src/components/` (shadcn/Radix, restyled):
 
 | Component | Use |
 | --------- | --- |
@@ -77,4 +77,5 @@ Widgets are built from these, which live in `gui/frontend/src/renderer/src/desig
 | StatusPill | Outlined status label |
 | Button | Primary (amber), destructive (red) and plain variants |
 | DataField | Label-over-value cell for data grids |
+| TimeSeriesChart | Scrolling uPlot graph of recent values with the latest in its header, e.g. the video STATS panel |
 | TopBar | The top status bar |

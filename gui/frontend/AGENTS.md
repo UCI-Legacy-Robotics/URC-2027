@@ -18,7 +18,7 @@ There's no test suite. UI changes are verified in Storybook or the running app, 
 - **`data.ts` is the widget's request to the message schema.** Comment every field with units and update rate where known; make fields that may be missing optional.
 - **Viewer mode never controls the rover.** Read the mode with `useMode()` and disable controls in viewer mode.
 - **Theme tokens only.** Colors come from the `@theme` block in `src/renderer/src/assets/main.css`; Tailwind's default palette is removed. No hex values or arbitrary pixel values.
-- **Build from `design/`** (StatusPill, `ui/` shadcn components, …) rather than raw elements. shadcn components are copied in with `pnpm dlx shadcn@latest add <component>` and restyled.
+- **Build from `components/`** (StatusPill, `ui/` shadcn components, …) rather than raw elements. shadcn components are copied in with `pnpm dlx shadcn@latest add <component>` and restyled.
 - **State** is Zustand in `data/`. **Map** is MapLibre GL with offline tiles; **plots** are uPlot. Don't add libraries outside the tech stack.
 - **Offline:** nothing loads from outside the build folder. The CSP in `src/renderer/index.html` blocks it; don't loosen it.
 - Prettier: single quotes, no semicolons, 100 columns, no trailing commas. Import renderer code through the `@renderer/` alias.

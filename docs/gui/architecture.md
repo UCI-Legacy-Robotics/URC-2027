@@ -174,7 +174,7 @@ gui/
         ├── preload/          # exposes the control/viewer mode flag
         └── renderer/src/
             ├── app/          # screens, top bar, mode, widget registry (registry.ts)
-            ├── design/       # base components: Panel, SectionHeader, StatusPill, Button, DataField, TopBar
+            ├── components/   # base components: Panel, SectionHeader, StatusPill, Button, DataField, TopBar
             ├── data/         # Zustand store; later the WebSocket client
             └── widgets/      # one folder per widget, see widgets.md
 ```

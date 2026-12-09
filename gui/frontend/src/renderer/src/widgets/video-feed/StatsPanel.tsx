@@ -1,30 +1,10 @@
-import 'uplot/dist/uPlot.min.css'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import uPlot from 'uplot'
+import { TimeSeriesChart, type ChartSpec } from '@renderer/components/TimeSeriesChart'
 import type { StatsSample } from './data'
 import { historySeconds } from './history'
 
-type Token = 'ok' | 'primary' | 'caution' | 'fault' | 'fg-strong'
-
-interface Line {
-  label: string
-  value: (sample: StatsSample) => number | null
-  color: Token
-}
-
-interface ChartSpec {
-  title: string
-  unit: string
-  lines: Line[]
-  digits?: number
-  /** Counts keep 0 at the bottom; other graphs fit the y-axis to the data. */
-  zeroBased?: boolean
-  /** Smallest y-axis span, so steady values with tiny noise don't look like big swings. */
-  minSpan: number
-}
-
-const charts: ChartSpec[] = [
+const charts: ChartSpec<StatsSample>[] = [
   {
     title: 'Radio loss',
     unit: '/s',
@@ -75,105 +55,8 @@ const charts: ChartSpec[] = [
   }
 ]
 
-/** Theme colors, read from the CSS variables the Tailwind theme defines. */
-function themeColor(token: Token | 'fg-muted' | 'border'): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(`--color-${token}`).trim()
-}
-
-/** The y-axis range for the visible data. All values are non-negative. */
-function fitRange(spec: ChartSpec, min: number | null, max: number | null): uPlot.Range.MinMax {
-  if (min === null || max === null) return [0, spec.minSpan]
-  if (spec.zeroBased) return [0, Math.max(max, spec.minSpan) * 1.1]
-  const span = Math.max(max - min, spec.minSpan)
-  const pad = span * 0.15
-  const low = Math.max(0, (min + max) / 2 - span / 2 - pad)
-  return [low, low + span + 2 * pad]
-}
-
-function toData(spec: ChartSpec, samples: StatsSample[]): uPlot.AlignedData {
-  return [samples.map((s) => s.t), ...spec.lines.map((line) => samples.map(line.value))]
-}
-
-function Chart({ spec, samples }: { spec: ChartSpec; samples: StatsSample[] }): React.JSX.Element {
-  const plotRef = useRef<HTMLDivElement>(null)
-  const chartRef = useRef<uPlot>(null)
-  const samplesRef = useRef(samples)
-
-  useEffect(() => {
-    samplesRef.current = samples
-    chartRef.current?.setData(toData(spec, samples))
-  }, [spec, samples])
-
-  useEffect(() => {
-    const el = plotRef.current
-    if (!el) return
-    const muted = themeColor('fg-muted')
-    const grid = themeColor('border')
-    const axis: uPlot.Axis = {
-      stroke: muted,
-      grid: { stroke: grid, width: 1 },
-      ticks: { show: false },
-      font: '10px ui-monospace, monospace',
-      size: 40
-    }
-    const chart = new uPlot(
-      {
-        width: el.clientWidth,
-        height: el.clientHeight,
-        legend: { show: false },
-        cursor: { sync: { key: 'video-stats' }, points: { size: 4 } },
-        scales: {
-          // A fixed window that scrolls, so a short history isn't stretched across the plot.
-          x: { range: (_u, _min, max) => (max === null ? [0, 1] : [max - historySeconds, max]) },
-          y: { range: (_u, min, max) => fitRange(spec, min, max) }
-        },
-        axes: [
-          { ...axis, size: 18, space: 60, values: (_u, ticks) => ticks.map(() => '') },
-          { ...axis, space: 14 }
-        ],
-        series: [
-          {},
-          ...spec.lines.map((line) => ({
-            label: line.label,
-            stroke: themeColor(line.color),
-            width: 1.5,
-            points: { show: false }
-          }))
-        ]
-      },
-      toData(spec, samplesRef.current),
-      el
-    )
-    chartRef.current = chart
-    const resize = new ResizeObserver(() =>
-      chart.setSize({ width: el.clientWidth, height: el.clientHeight })
-    )
-    resize.observe(el)
-    return () => {
-      resize.disconnect()
-      chart.destroy()
-      chartRef.current = null
-    }
-  }, [spec])
-
-  const latest = samples.at(-1)
-  return (
-    <div className="flex aspect-video min-w-0 flex-col bg-panel">
-      <div className="flex items-baseline gap-2 px-2 pt-1 text-xs">
-        <span className="truncate tracking-wider text-fg-muted uppercase">{spec.title}</span>
-        <span className="ml-auto font-mono whitespace-nowrap text-fg-strong">
-          {spec.lines
-            .map((line) => {
-              const value = latest ? line.value(latest) : null
-              return value === null ? '—' : value.toFixed(spec.digits ?? 0)
-            })
-            .join(' / ')}{' '}
-          <span className="text-fg-muted">{spec.unit}</span>
-        </span>
-      </div>
-      <div ref={plotRef} className="min-h-0 min-w-0 flex-1 overflow-hidden" />
-    </div>
-  )
+function sampleTime(sample: StatsSample): number {
+  return sample.t
 }
 
 /** Which side of the video the panel sits on. */
@@ -301,7 +184,15 @@ export function StatsPanel({
         }
       >
         {charts.map((spec) => (
-          <Chart key={spec.title} spec={spec} samples={samples} />
+          <TimeSeriesChart
+            key={spec.title}
+            spec={spec}
+            samples={samples}
+            time={sampleTime}
+            windowSeconds={historySeconds}
+            syncKey="video-stats"
+            className="aspect-video bg-panel"
+          />
         ))}
       </div>
     </div>

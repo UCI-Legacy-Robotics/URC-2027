@@ -57,7 +57,7 @@ export default defineWidget<LinkStatusData>({
 
 ### `<WidgetName>.tsx`
 
-The component. It gets its data as a `data` prop (`WidgetProps<YourData>`), which is `undefined` until any data arrives, and reads the mode with `useMode()` from `@renderer/app/mode`. Build it from the base components in `design/` (Panel, SectionHeader, StatusPill, Button, DataField) rather than raw elements.
+The component. It gets its data as a `data` prop (`WidgetProps<YourData>`), which is `undefined` until any data arrives, and reads the mode with `useMode()` from `@renderer/app/mode`. Build it from the base components in `components/` (Panel, SectionHeader, StatusPill, Button, DataField) rather than raw elements.
 
 ### `data.ts`
 
