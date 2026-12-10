@@ -14,11 +14,11 @@ There's no test suite. UI changes are verified in Storybook or the running app, 
 
 ## Rules
 
-- **Widgets are self-contained folders** under `src/widgets/<kebab-name>/` with `index.ts`, the component, stories, `data.ts`, `fixtures.ts` and `README.md`. They register through `defineWidget` in `core/registry.ts` and never import each other. Copy `widgets/link-status/`.
-- **`data.ts` is the widget's request to the message schema.** Comment every field with units and update rate where known; make fields that may be missing optional. Types shared with the store or other widgets go in `data/telemetryTypes.ts`.
+- **Widgets are folders** under `src/components/<kebab-name>/`: the component file exports its data type, a panel that takes `data`, and a live wrapper that reads the store; the stories file holds the fake data. The screens in `src/shell/` place the live wrappers. Widgets never import each other. Copy `components/jetson-stats/` and describe the widget in `docs/gui/widgets.md`.
+- **Data types are the widget's request to the message schema.** Comment every field with units and update rate where known; make fields that may be missing optional. Types of what the backend sends go in `data/telemetryTypes.ts`.
 - **Viewer mode never controls the rover.** Read the mode with `useMode()` and disable controls in viewer mode.
 - **Theme tokens only.** Colors come from the `@theme` block in `src/styles/main.css`; Tailwind's default palette is removed. No hex values or arbitrary pixel values.
-- **Build from `components/`** (StatusPill, `ui/` shadcn components, …) rather than raw elements. shadcn components are copied in with `pnpm dlx shadcn@latest add <component>` and restyled.
+- **Build from `components/ui/`** (StatusPill, DataField, shadcn components, …) rather than raw elements. shadcn components are copied in with `pnpm dlx shadcn@latest add <component>` and restyled.
 - **State** is Zustand in `data/`. **Map** is MapLibre GL with offline tiles; **plots** are uPlot. Don't add libraries outside the tech stack.
 - **Offline:** nothing loads from outside the build folder. The CSP in `src/index.html` blocks it; don't loosen it.
 - Prettier: single quotes, no semicolons, 100 columns, no trailing commas. Import renderer code through the `@renderer/` alias.

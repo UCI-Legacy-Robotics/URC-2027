@@ -72,17 +72,17 @@ pnpm dlx shadcn@latest add <component>
 
 ## Base components
 
-Widgets are built from these, which live in `gui/frontend/src/components/` (shadcn/Radix, restyled):
+Widgets are built from these, which live in `gui/frontend/src/components/ui/` (shadcn/Radix, restyled):
 
 | Component         | Use                                                                                                                                                         |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Panel             | Container for a widget, with border and header (planned)                                                                                                    |
 | `SectionHeader`   | Small uppercase header with optional actions on the right                                                                                                   |
 | `StatusPill`      | Outlined status label                                                                                                                                       |
-| `ui/button`       | Primary (amber), destructive (red) and plain variants (shadcn, not yet restyled)                                                                            |
+| `button`          | Primary (amber), destructive (red) and plain variants (shadcn, not yet restyled)                                                                            |
 | `DataField`       | Label-over-value cell for data grids; a missing value shows `—`                                                                                             |
 | `RingGauge`       | A percentage as a ring with the number inside, colored by level                                                                                             |
 | `ProgressBar`     | A thin bar filled to a percentage, colored by level                                                                                                         |
 | `TimeSeriesChart` | Scrolling uPlot graph of recent values with the latest in its header and a y-axis that zooms to the data, e.g. the video STATS panel and the Jetson details |
-| `ui/dialog`       | Modal over the window, e.g. a widget's detail view. shadcn's Dialog, restyled; its close button matches the window's                                        |
+| `dialog`          | Modal over the window, e.g. a widget's detail view. shadcn's Dialog, restyled; its close button matches the window's                                        |
 | TopBar            | The top status bar (in `shell/`)                                                                                                                            |

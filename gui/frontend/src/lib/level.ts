@@ -1,4 +1,4 @@
-import type { StatusTone } from '@renderer/components/StatusPill'
+import type { StatusTone } from '@renderer/components/ui/StatusPill'
 
 /**
  * Color of a 0–100 % level such as a load or a fill: green below 50 %, amber from 50 %,

@@ -1,8 +1,9 @@
 import { cn } from 'cn'
 import { Button } from '@renderer/components/ui/button'
-import { StatusPill } from '@renderer/components/StatusPill'
+import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { LinkStatus } from '@renderer/components/link-status/LinkStatus'
+import { tiles } from '@renderer/components/video-feed/source'
 import { useMode } from '@renderer/core/mode'
-import { widgetsIn } from '@renderer/core/registry'
 import {
   openScreen,
   screenIds,
@@ -10,17 +11,16 @@ import {
   showViews,
   type ScreenView
 } from '@renderer/core/screens'
-import { WidgetArea } from './WidgetArea'
 import { WindowControls } from './WindowControls'
 
 /**
- * Toggles for which tiles this window shows, one per instance of the screen's widgets
- * (e.g. FRONT and ARM on the video screen). At least one stays on.
+ * Toggles for which tiles this window shows, one per camera on the video screen (FRONT,
+ * ARM). At least one stays on.
  */
 function ViewToggles({ current }: { current: ScreenView }): React.JSX.Element | null {
   if (current.screen === 'main') return null
   const screen = current.screen
-  const all = widgetsIn({ screen, area: 'grid' }).flatMap((widget) => widget.instances ?? [])
+  const all = tiles
   if (all.length < 2) return null
   const shown = current.views ?? all
 
@@ -59,7 +59,7 @@ function ViewToggles({ current }: { current: ScreenView }): React.JSX.Element | 
 
 /**
  * The top status bar, on every screen. In Electron it's also the window's title bar:
- * drag it to move the window. Top-bar widgets render in the middle. The main screen
+ * drag it to move the window. Link health shows in the middle. The main screen
  * has buttons that open the other screens in new windows; those screens have toggles for
  * which of their tiles to show.
  */
@@ -80,7 +80,9 @@ export function TopBar({ current }: { current: ScreenView }): React.JSX.Element 
           <span className="text-fg-muted"> · {screenTitle(current).toUpperCase()}</span>
         )}
       </span>
-      <WidgetArea at={{ area: 'top-bar' }} className="flex flex-1 items-center gap-2" />
+      <div className="flex flex-1 items-center gap-2">
+        <LinkStatus />
+      </div>
       <div className="flex items-center gap-3 self-stretch pr-3">
         {current.screen === 'main' &&
           screenIds

@@ -89,7 +89,7 @@ The UI doesn't have to fit on one monitor. It's split into **screens**: full-win
 | `debug` (planned) | Debug tools | Only in **debug mode**, never in mission mode |
 
 - Every screen has the same top bar: name, top-bar widgets (link status), mode and window buttons. So each window shows link state and mode on its own.
-- The URL hash picks the screen and its tiles: `#/video` is the video screen with every tile, `#/video/arm` only the arm camera's, `#/video/front,arm` both; no hash is `main`. The toggles rewrite the hash without adding history, so a reload keeps a window's choice. The toggles come from widgets registered with `instances` (see [Writing a widget](widgets.md)), so a new camera tile gets a toggle without shell changes.
+- The URL hash picks the screen and its tiles: `#/video` is the video screen with every tile, `#/video/arm` only the arm camera's, `#/video/front,arm` both; no hash is `main`. The toggles rewrite the hash without adding history, so a reload keeps a window's choice. The toggles come from the camera list (`tiles` in `components/video-feed/source.ts`), so a new camera gets a tile and a toggle without shell changes.
 - In Electron there's one main window; every other screen opens a new window per click, so each monitor can have its own. Closing the main window closes the others. Browser viewers open screens as new tabs, e.g. `http://<base>/#/video/arm`.
 - Each window will hold its own connection to the backend, which streams the same data to every client. Windows don't pass data to each other.
 - Layouts are fixed for v1. Side panels will collapse; a docking or rearrangeable layout can come later.
@@ -99,9 +99,9 @@ The UI doesn't have to fit on one monitor. It's split into **screens**: full-win
 
 ### Widgets
 
-Every feature is a self-contained widget folder with its component, Storybook stories, a `data.ts` type for the data it needs and `fixtures.ts` fake data. The shell builds its layout from a **widget registry**, so adding a widget never means editing other widgets. Every widget knows whether it's in control or viewer mode and disables its controls in viewer mode.
+Every feature is a widget: a folder in `components/` with its component and Storybook stories. The component comes in two parts, a panel that takes its data as a prop (what the stories render with fake data) and a live wrapper that reads the store; the screens in `shell/` place the live wrappers. Every widget knows whether it's in control or viewer mode and disables its controls in viewer mode.
 
-The widgets' `data.ts` files, with the shared types in `data/telemetryTypes.ts`, are the input to the message schema: the telemetry and command messages are designed from them and the MAVLink dialect.
+The types of what the backend sends (`data/telemetryTypes.ts`) and the widgets' data types are the input to the message schema: the telemetry and command messages are designed from them and the MAVLink dialect.
 
 See [widgets.md](widgets.md) for how to write one.
 
@@ -109,13 +109,13 @@ See [widgets.md](widgets.md) for how to write one.
 
 ```mermaid
 flowchart LR
-  FIX["fixtures.ts<br/>(fake data)"] -.->|"Storybook, now"| W["widget"]
+  FIX["fake data<br/>(in the stories)"] -.->|"Storybook"| W["widget panel"]
   WS["WebSocket client"] --> STORE["Zustand store"]
-  STORE -->|"live app, later"| W
+  STORE -->|"live wrapper, in the app"| W
   W -->|"commands<br/>(control mode only)"| WS
 ```
 
-Widgets are built against `fixtures.ts` first. Later, a WebSocket client fills a Zustand store, which also tracks link health, and widgets switch from fixtures to live data. The backend will have a mock/replay mode for bench testing without the rover.
+Widgets are built against fake data in Storybook first. In the app, a WebSocket client fills a Zustand store, which also tracks link health, and each widget's live wrapper feeds the panel from it. The backend will have a mock/replay mode for bench testing without the rover.
 
 ### Design
 
@@ -171,13 +171,13 @@ gui/
     ├── .storybook/
     ├── electron/             # Electron only: main.ts (windows), preload.ts (control-mode bridge)
     └── src/                  # the UI, in Electron and in the browser
-        ├── shell/            # app shell: screens, top bar, window controls, widget areas
-        ├── core/             # mode, widget registry (registry.ts), screen list
-        ├── components/       # base components: StatusPill, DataField, RingGauge, …; ui/ for shadcn
+        ├── shell/            # app shell: screens (which place the widgets), top bar, window controls
+        ├── core/             # mode, screen list
+        ├── components/       # one folder per widget, see widgets.md
+        │   └── ui/           # base components: StatusPill, DataField, RingGauge, shadcn's button and dialog, …
         ├── lib/              # formatting and status-color helpers
         ├── data/             # Zustand stores, backend clients, shared telemetry types
-        ├── styles/           # main.css: Tailwind theme tokens
-        └── widgets/          # one folder per widget, see widgets.md
+        └── styles/           # main.css: Tailwind theme tokens
 ```
 
 ## Widget backlog

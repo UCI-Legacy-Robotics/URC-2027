@@ -21,7 +21,7 @@ export const screenTitles: Record<ScreenId, string> = {
 export interface ScreenView {
   screen: ScreenId
   /**
-   * The instances of the screen's widgets to show, e.g. `['arm']`; every one when
+   * The tiles to show, e.g. `['arm']` for only the arm camera's; every one when
    * undefined. Kept in the URL hash, so a reload keeps the window's choice.
    */
   views?: readonly string[]
