@@ -1,0 +1,187 @@
+/**
+ * What the backend streams over `/ws/telemetry`, shared by the telemetry store and the
+ * widgets that show it. Part of the widgets' request to the message schema: keep it
+ * accurate when they change.
+ */
+
+/**
+ * Health of one radio link, as judged by the backend.
+ * - `ok`: packets arriving normally
+ * - `degraded`: packets late or lossy (threshold set by the backend)
+ * - `lost`: no packets for longer than the timeout
+ */
+export type LinkState = 'ok' | 'degraded' | 'lost'
+
+/**
+ * The rover Jetson's load, memory, temperatures and power: `JETSON_STATS`, about once a
+ * second. Null where the Jetson didn't report a value.
+ */
+export interface JetsonStats {
+  /** Mean load of the online CPU cores, %. */
+  cpuPercent: number | null
+  /** Load of each core slot (8), %; null for an offline or absent core. */
+  cpuCorePercent: (number | null)[]
+  /** GPU load, %. */
+  gpuPercent: number | null
+  /** RAM in use and total, MiB. */
+  ramUsedMiB: number
+  ramTotalMiB: number
+  /** Swap in use and total, MiB. Total 0 when the Jetson has no swap. */
+  swapUsedMiB: number
+  swapTotalMiB: number
+  /** CPU and GPU temperatures, °C. */
+  cpuTempC: number | null
+  gpuTempC: number | null
+  /** Hottest junction, °C. Thermal throttling acts on this. */
+  tjTempC: number | null
+  /** Total module input power, W. */
+  powerW: number | null
+  /** Fan speed, %. */
+  fanPercent: number | null
+  /** Root filesystem used and total, MiB. */
+  diskUsedMiB: number
+  diskTotalMiB: number
+  /** Power mode, e.g. `MAXN_SUPER`. */
+  nvpmodel: string
+  /** Whether jetson_clocks is on. */
+  jetsonClocks: boolean
+  /** Time since the Jetson booted, s. */
+  uptimeS: number
+}
+
+/** One past `JetsonStats`, for the history graphs. */
+export interface JetsonSample {
+  /** When the backend received it, `Date.now()` ms. */
+  receivedAt: number
+  stats: JetsonStats
+}
+
+/** Signal at one end of the 900 MHz radio link. Null where the radio reports it as unknown. */
+export interface RadioEnd {
+  /** Received signal strength, dBm. */
+  rssiDbm: number | null
+  /** Noise floor, dBm. */
+  noiseDbm: number | null
+  /** Signal above the noise floor, dB. Below about 10 dB the link is close to dropping. */
+  marginDb: number | null
+}
+
+/** The base radio's own `RADIO_STATUS`, about once a second. */
+export interface RadioStatus {
+  /** Age of this status at the backend, ms. */
+  ageMs: number
+  /** What the base radio hears from the rover. */
+  local: RadioEnd
+  /** What the rover's radio hears from the base. */
+  remote: RadioEnd
+  /**
+   * How full the base radio's transmit buffer is, %. High means we send more than the air
+   * rate carries. (RADIO_STATUS reports the free space; the backend turns it around.)
+   */
+  txBufferPercent: number
+  /** Packets the radio received damaged, counted since it powered on. */
+  rxErrors: number
+  /** Packets the radio repaired with error correction, counted since it powered on. */
+  corrected: number
+}
+
+/** The telemetry link's health as the backend judges it, about once a second. */
+export interface TelemetryLinkStatus {
+  state: LinkState
+  /** Time since the last packet from the rover, ms. Null if none since the backend started. */
+  lastSeenMs: number | null
+  /** Packets lost over the last 10 s, from MAVLink sequence gaps, %. Null until known. */
+  lossPercent: number | null
+  /** MAVLink messages per second from the rover, over the last 10 s. Null until known. */
+  messagesPerSecond: number | null
+  /** Bytes per second from the rover, over the last 10 s. Null until known. */
+  bytesPerSecond: number | null
+  /** Null if the radio sends no RADIO_STATUS (its MAVLink framing is off) or over UDP. */
+  radio: RadioStatus | null
+}
+
+/** One past link status, for the history graphs. */
+export interface LinkSample {
+  /** When it arrived, `Date.now()` ms. */
+  receivedAt: number
+  status: TelemetryLinkStatus
+}
+
+/** Signal at one end of the 5 GHz link. Null where the radio doesn't report it. */
+export interface VideoRadioEnd {
+  /** Received signal strength, dBm. */
+  signalDbm: number | null
+  /** Noise floor, dBm. */
+  noiseDbm: number | null
+  /** Signal above the noise floor, dB. */
+  marginDb: number | null
+  /** airMAX carrier to interference-plus-noise ratio, dB: how clean the signal is. */
+  cinrDb: number | null
+  /** This radio's transmit power, dBm. */
+  txPowerDbm: number | null
+}
+
+/** One direction of the 5 GHz link. */
+export interface VideoLinkDirection {
+  /** Data actually flowing, Mbit/s. */
+  throughputMbps: number | null
+  /** What the link could carry at its current rate, Mbit/s. */
+  capacityMbps: number | null
+  /** Modulation and coding index in use; higher is faster and needs a cleaner signal. */
+  mcs: number | null
+  /** Spatial streams in use (1 or 2). */
+  streams: number | null
+  /** airOS's own 0–100 link score. */
+  linkScore: number | null
+}
+
+/** The 5 GHz link as the base radio reports it. */
+export interface VideoLinkStats {
+  frequencyMhz: number | null
+  channelWidthMhz: number | null
+  /** How long the two radios have been linked, s. */
+  linkUptimeS: number | null
+  /** What the base radio hears from the rover. */
+  base: VideoRadioEnd
+  /** What the rover radio hears from the base. */
+  rover: VideoRadioEnd
+  /** The direction video travels. */
+  roverToBase: VideoLinkDirection
+  baseToRover: VideoLinkDirection
+  roverRadio: {
+    model: string | null
+    cpuPercent: number | null
+    temperatureC: number | null
+    uptimeS: number | null
+  }
+}
+
+/**
+ * - `ok`: the base radio answered and is linked to the rover radio
+ * - `no-link`: the base radio answered but has no link to the rover radio
+ * - `unreachable`: the base radio didn't answer
+ * - `login-failed`: the base radio rejected the backend's login
+ * - `unknown`: not polled yet
+ * - `off`: no radio configured in the backend
+ */
+export type VideoRadioState = 'ok' | 'no-link' | 'unreachable' | 'login-failed' | 'unknown' | 'off'
+
+/** The backend's poll of the base 5 GHz radio, every 2 s. */
+export interface VideoRadioStatus {
+  state: VideoRadioState
+  /** Why the radio couldn't be read, when it couldn't. */
+  detail: string | null
+  /** The base radio's address. */
+  host: string | null
+  /** Time since the radio last answered, ms. Null if it never has. */
+  ageMs: number | null
+  /** Null unless `state` is `ok`. */
+  link: VideoLinkStats | null
+}
+
+/** One past status, for the history graphs. */
+export interface VideoRadioSample {
+  /** When it arrived, `Date.now()` ms. */
+  receivedAt: number
+  status: VideoRadioStatus
+}

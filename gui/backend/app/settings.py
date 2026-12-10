@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -20,6 +20,18 @@ class Settings(BaseSettings):
     rover_stream_paths: list[str] = ["rover/front", "rover/arm"]
     """The rover's camera streams. The backend probes each to judge the 5 GHz link and
     which cameras are streaming. Keep in step with the paths in mediamtx/mediamtx.yml."""
+
+    telemetry_connection: str = "udpin:0.0.0.0:14550"
+    """pymavlink connection string for the telemetry link: `udpin:<addr>:<port>` while
+    the rover sends over UDP, or the RFD900x's serial device, e.g. `/dev/ttyUSB0,57600`."""
+    rover_system_id: int = 1
+    base_system_id: int = 255
+
+    video_radio_host: str | None = None
+    """The base 5 GHz radio (airOS 8), e.g. 192.168.1.20. Unset turns off its stats."""
+    video_radio_user: str = ""
+    """A read-only airOS account: the backend only reads /status.cgi."""
+    video_radio_password: SecretStr = SecretStr("")
 
     mediamtx_bin: Path = BACKEND_DIR / "bin" / "mediamtx"
     mediamtx_config: Path = BACKEND_DIR / "mediamtx" / "mediamtx.yml"

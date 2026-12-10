@@ -18,11 +18,12 @@ All in `mavlink/`:
 | What | Value |
 | ---- | ----- |
 | Rover system ID | `1` |
-| Base station system ID | `255` (ground station convention) |
+| Base station system ID | `255` (ground station convention), component `190` (`MAV_COMP_ID_MISSIONPLANNER`) |
+| RFD900x radio (its own `RADIO_STATUS`) | system `51`, component `68` (`'3'`, `'D'`), fixed by the SiK firmware |
 | Custom message IDs | `48000`–`48999` |
 | Custom `MAV_CMD` values | `48000`–`48999` |
 
-System IDs are configured in each side's settings (for the backend, `gui/backend/app/config.py`), not hardcoded. No dialect bundled with pymavlink uses the 48000–48999 range.
+System IDs are configured in each side's settings (for the backend, `gui/backend/app/settings.py`), not hardcoded. No dialect bundled with pymavlink uses the 48000–48999 range.
 
 Allocated so far:
 

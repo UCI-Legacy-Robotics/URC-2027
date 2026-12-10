@@ -90,6 +90,20 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 `GET /api/video/link` reports the rover's side of the 5 GHz link. Every 2 s the backend asks the rover's MediaMTX for each camera path (`BASE_ROVER_STREAM_PATHS`, default `["rover/front", "rover/arm"]`) with an RTSP `DESCRIBE` on port 8554. `state` is `ok` if the rover answered any of them and `unreachable` if it answered none. `streams` maps each path to whether the rover is streaming it (a 200 rather than a 404), e.g. `{"rover/front": true, "rover/arm": false}` when the arm camera isn't launched. The top bar's 5 GHz badge uses `state`; the video widget's error messages use both.
 
+`ws://<host>:8000/ws/telemetry` streams rover telemetry as JSON, read by `data/telemetry.ts` in the frontend. It's read-only: the backend ignores anything a client sends. Every event has a `type` and `data`:
+
+- **Rover messages**, pushed as soon as each MAVLink message is decoded, with `ageMs` since it arrived. A new client first gets the latest of each. The backend converts them to display units (°C, W, %), with `null` where the rover didn't report a value. Only `jetsonStats` (`JETSON_STATS`) so far; `app/messages.py` lists what's sent.
+- **`link`**, the telemetry link's health, every second and as soon as its state changes: `state` (`ok`, `degraded` or `lost`, the `LinkState` of the link-status widget), `lastSeenMs` since the last MAVLink packet from the rover, and `lossPercent` over the last 10 s, counted from gaps in MAVLink sequence numbers. It's `degraded` after 2.5 s of silence or above 20% loss, and `lost` after 5 s. Also `messagesPerSecond` and `bytesPerSecond` from the rover over the last 10 s, and `radio`: the RFD900x's own `RADIO_STATUS` (RSSI, noise floor and fade margin at each end in dBm and dB, `txBufferPercent` (how full; the radio reports the free space and the backend turns it around), and its `rxErrors` and `corrected` counters), or `null` when there is none. The radio only sends it with MAVLink framing on (`S6:MAVLINK=1`) and once it has seen MAVLink from the laptop, from its own system and component ID (`'3'`, `'D'`), and never over UDP. That's why the backend sends a ground-station `HEARTBEAT` once a second; the rover doesn't act on it yet. The backend logs the first message from each system and component it hears, which shows whether it arrives.
+
+```json
+{"type": "jetsonStats", "ageMs": 3, "data": {"cpuPercent": 1, "cpuTempC": 48.09, "powerW": 6.72, "nvpmodel": "MAXN_SUPER", ...}}
+{"type": "link", "data": {"state": "ok", "lastSeenMs": 340, "lossPercent": 0.0, "messagesPerSecond": 1.0, "bytesPerSecond": 68, "radio": {"ageMs": 400, "local": {"rssiDbm": -69.1, "noiseDbm": -102.8, "marginDb": 33.7}, "remote": {...}, "txBufferPercent": 4, "rxErrors": 3, "corrected": 41}}}
+```
+
+### Telemetry link
+
+The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), which is how it runs until the RFD900x is up (over Tailscale, the laptop must be on the Jetson's tailnet so the Jetson can reach it). For the radio, set the serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/ttyUSB0,57600`. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used.
+
 ### Base station video
 
 The backend runs the base station [MediaMTX](../system/video.md), which pulls the rover's camera streams over the 5 GHz link and serves them to the GUI over WebRTC on port 18889.
@@ -104,6 +118,22 @@ The backend runs the base station [MediaMTX](../system/video.md), which pulls th
    ```
 
 The rover sends video to UDP ports that the base MediaMTX picks at random, so the base's firewall must accept UDP from the rover.
+
+### 5 GHz radio
+
+The backend reads the base 5 GHz radio's stats from its airOS web interface every 2 s: signal, noise and fade margin at both ends, throughput and capacity in each direction, the data rate in use, and the rover radio's CPU and temperature. It sends them on the telemetry WebSocket as `{"type": "videoRadio", "data"}` every second, for the GUI's 5 GHz link widget. The base radio (a NanoBeam 5AC, the station) reports the rover radio's side (a Rocket 5AC Lite, the access point) too, so the backend only talks to the base radio.
+
+It needs the base radio's address and a login, in `gui/backend/.env`:
+
+```bash
+BASE_VIDEO_RADIO_HOST=192.168.1.20
+BASE_VIDEO_RADIO_USER=...
+BASE_VIDEO_RADIO_PASSWORD=...
+```
+
+Use the radio's read-only account (airOS: **System** → **System Accounts** → **Read-Only Account**, then **Save** and **Apply**), never the admin one: the backend only reads `/status.cgi`. Without `BASE_VIDEO_RADIO_HOST` the stats are off. The radio's HTTPS certificate is self-signed, so the backend doesn't verify it. After a rejected login the backend waits 30 s before trying again, since airOS can lock out repeated failures.
+
+`data.state` is `ok`, `no-link` (the base radio answers but isn't linked to the rover radio), `unreachable`, `login-failed`, `unknown` (not read yet) or `off`.
 
 ### Backend checks
 
@@ -120,4 +150,4 @@ After changing `mavlink/rover.xml`, see [MAVLink dialect](../system/mavlink.md#r
 
 ## Offline
 
-The field has no internet. Install all dependencies before you leave, and never add runtime downloads: no CDNs, web fonts or online map tiles. The production build loads nothing from outside its own folder, and the page's Content-Security-Policy (in `src/renderer/index.html`) blocks anything else.
+The field has no internet. Install all dependencies before you leave, and never add runtime downloads: no CDNs, web fonts or online map tiles. The production build loads nothing from outside its own folder, and the page's Content-Security-Policy (in `src/index.html`) blocks anything else.

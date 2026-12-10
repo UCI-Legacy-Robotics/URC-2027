@@ -1,121 +1,127 @@
 # Writing a GUI widget
 
-Everything you see in the base station GUI, apart from the shell, is a widget. This guide covers how to build one. For how widgets fit into the system, see [architecture.md](architecture.md); for the look, see [design.md](design.md).
+Everything you see in the base station GUI, apart from the shell, is a widget: a feature component such as the Jetson panel or a video tile. This guide covers how to build one and describes the ones that exist. For how widgets fit into the system, see [architecture.md](architecture.md); for the look, see [design.md](design.md).
 
 You don't need the rover or the backend: widgets are built in Storybook against fake data.
 
 ## Folder
 
-Each widget is one folder under `gui/frontend/src/renderer/src/widgets/`:
+Each widget is a folder under `gui/frontend/src/components/`, next to the base components in `components/ui/`:
 
 ```
-widgets/
+components/
 └── <widget-name>/
-    ├── index.ts                  # registers the widget with the shell
-    ├── <WidgetName>.tsx          # the component
-    ├── <WidgetName>.stories.tsx  # every state, control + viewer mode
-    ├── data.ts                   # type of the data this widget needs
-    ├── fixtures.ts               # fake data: normal, warning, link lost, missing data
-    └── README.md                 # what it shows, what commands it sends
+    ├── <WidgetName>.tsx          # the component, its data type and the live wrapper
+    ├── <WidgetName>.stories.tsx  # fake data and a story for every state
+    └── …                         # anything else it needs: a details modal, format helpers
 ```
 
-Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`DriveTeleop.tsx`).
+Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`DriveTeleop.tsx`). [`components/jetson-stats/`](../../gui/frontend/src/components/jetson-stats/) is a complete example to copy.
 
-[`widgets/link-status/`](../../gui/frontend/src/renderer/src/widgets/link-status/) is a complete example to copy.
+## The component
 
-## Files
+`<WidgetName>.tsx` exports three things:
 
-### `index.ts`
+- **A data type**, e.g. `JetsonStatsData`: what the widget shows. Comment each field with its units and, if known, update rate; make fields that may be missing optional (`?`).
+- **A panel that takes `data`**, e.g. `JetsonStatsPanel({ data })`. `data` is `undefined` until anything arrives. The stories render this with fake data.
+- **The live widget**, e.g. `JetsonStats()`, which reads the store in `data/` and renders the panel. The screens place this one.
 
-Registers the widget. The shell picks up every `widgets/*/index.ts` automatically, so adding the folder is all it takes: no shared list to edit.
-
-```ts
-import { defineWidget } from '@renderer/app/registry'
-import type { LinkStatusData } from './data'
-import { normal } from './fixtures'
-import { LinkStatus } from './LinkStatus'
-
-export default defineWidget<LinkStatusData>({
-  id: 'link-status', // same as the folder name
-  title: 'Link status',
-  area: 'top-bar', // shown on every screen; see "Placement" below
-  order: 10, // position within the area, lowest first
-  component: LinkStatus,
-  useData: () => normal // fixture data for now; reads the store once the backend exists
-})
-```
-
-**Placement.** A widget names a screen and an area of that screen. The type checker only accepts valid combinations:
-
-| Placement | Where |
-| --------- | ----- |
-| `area: 'top-bar'` | The top bar, on every screen |
-| `screen: 'main', area: 'left' \| 'center' \| 'right'` | Main screen: side panels or the map area |
-| `screen: 'video', area: 'grid'` | Video screen: one tile in the grid |
-
-**Instances.** To show a widget more than once, side by side, list its instances, e.g. `instances: ['front', 'arm']` for one video tile per camera. The shell renders one tile per entry and calls `useData(instance)` for each; the component gets the same string as its `instance` prop. Keep per-tile state keyed by it. Without `instances` the widget appears once and `instance` is `undefined`.
-
-### `<WidgetName>.tsx`
-
-The component. It gets its data as a `data` prop (`WidgetProps<YourData>`), which is `undefined` until any data arrives, and reads the mode with `useMode()` from `@renderer/app/mode`. Build it from the base components in `design/` (Panel, SectionHeader, StatusPill, Button, DataField) rather than raw elements.
-
-### `data.ts`
-
-A TypeScript type for the data the widget needs. **This is the widget's request to the message schema**: Ethan builds the telemetry messages from these files and the MAVLink dialect. Keep it accurate:
-
-- one field per value the widget shows
-- a comment on each field with its units and, if known, update rate
-- optional fields (`?`) for values that may be missing, e.g. before the first message arrives
-
-```ts
-/** Battery readout for the top status bar. */
-export type BatteryData = {
+```tsx
+export interface BatteryData {
   /** Pack voltage, volts. ~1 Hz. */
   voltage: number
   /** State of charge, 0–100 %. ~1 Hz. */
   percent?: number
 }
+
+export function BatteryPanel({ data }: { data: BatteryData | undefined }): React.JSX.Element {
+  // …
+}
+
+export function Battery(): React.JSX.Element {
+  const { battery } = useTelemetry()
+  return <BatteryPanel data={battery} />
+}
 ```
 
-If the widget sends commands, list them in its `README.md` too, with their parameters.
+Read the mode with `useMode()` from `@renderer/core/mode`. Build from the base components in `components/ui/` (SectionHeader, StatusPill, DataField, Button, …) rather than raw elements.
 
-### `fixtures.ts`
+**The message schema.** The types of what the backend sends live in one file, [`data/telemetryTypes.ts`](../../gui/frontend/src/data/telemetryTypes.ts). The telemetry and command messages are designed from it, the widgets' data types and the MAVLink dialect, so keep the comments accurate. A widget's data type builds on `telemetryTypes.ts` rather than on another widget.
 
-Fake data for each state the widget has to handle. At minimum:
+## Placing it
 
-| Fixture | What it covers |
-| ------- | -------------- |
+Import the live widget into its screen in `src/shell/`: `MainScreen.tsx` (left and right panels, map in the center), `VideoScreen.tsx` (the tile grid) or `TopBar.tsx` (every screen). The order in the file is the order on screen.
+
+## Stories
+
+`<WidgetName>.stories.tsx` holds the fake data at the top, not exported (Storybook treats every named export as a story), and one story per state. At minimum:
+
+| State | What it covers |
+| ----- | -------------- |
 | normal | Typical values while everything works |
 | warning | Values that should draw attention (low battery, high current) |
 | link lost | Stale data after the radio link drops |
 | missing data | Fields that haven't arrived yet |
 
-Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop).
-
-### `<WidgetName>.stories.tsx`
-
-One story per fixture. Use the Storybook toolbar toggle to check each story in both control and viewer mode.
-
-### `README.md`
-
-A short note: what the widget shows, which commands it sends, and its default panel location.
+Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). Use the Storybook toolbar toggle to check each story in both control and viewer mode.
 
 ## Rules
 
-- **Self-contained.** Everything a widget needs lives in its folder. Widgets register themselves with the shell through the widget registry and never import each other.
+- **Widgets don't import each other.** Shared types go in `data/`, shared helpers in `lib/`, shared pieces of UI in `components/ui/`.
 - **No commands in viewer mode.** Disable controls based on the mode flag. The backend blocks commands from viewers anyway, but the UI must not suggest viewers can control the rover.
 - **Theme tokens only.** All colors, spacing and font sizes come from the Tailwind theme. Don't hard-code hex values or arbitrary pixel values.
 - **No runtime internet.** No CDNs, web fonts or online map tiles. Bundle everything.
 - **No new libraries** outside the [tech stack](architecture.md#tech-stack) without checking with Ethan.
+- **Describe it below** in the same PR: what it shows, where it sits, where its data comes from, what its colors mean and which commands it sends.
 
 ## Checklist
 
 Before opening a PR for a widget:
 
-- [ ] Folder has all six files
-- [ ] `data.ts` fields are commented with units (and rates where known)
-- [ ] Fixtures for normal, warning, link lost and missing data
+- [ ] Data type fields are commented with units (and rates where known)
+- [ ] Stories for normal, warning, link lost and missing data
 - [ ] Each story looks right in both control and viewer mode
 - [ ] Controls are disabled in viewer mode
 - [ ] No hard-coded colors or sizes
+- [ ] Described under [Widgets](#widgets)
 - [ ] Checks pass (see [GUI setup](../setup/gui.md#frontend-checks))
+
+## Widgets
+
+None of these send commands.
+
+### Link status
+
+`components/link-status/`, in the top bar on every screen. Health of the two radio links as pills: **900 MHz** (MAVLink telemetry and commands) and **5 GHz** (video). Green when OK, amber when degraded, red when lost; once a link isn't OK, the pill also shows the time since the last packet.
+
+- **5 GHz:** the backend probes the rover's MediaMTX every 2 s (`GET /api/video/link`, read through `data/videoLink.ts`). Lost when the rover doesn't answer; OK when it answers, even if it isn't streaming. While OK, it also shows the signal at the base radio, from the backend's poll of the base 5 GHz radio when that's configured.
+- **900 MHz:** the backend's health of the MAVLink telemetry link, pushed over the telemetry WebSocket (`/ws/telemetry`, read through `data/telemetry.ts`). Shows `—` until the rover has been heard from since the backend started. While OK, it also shows the signal strength the base radio measures (RSSI, from the radio's `RADIO_STATUS`) when the radio sends one.
+
+### 900 MHz link
+
+`components/telemetry-link/`, main screen, top of the left panel. The telemetry link at a glance: packet loss and the base radio's transmit buffer as rings, the signal strength the base radio measures (RSSI), the fade margin (signal above the noise floor, the worse of the two ends) and the data rate from the rover. **DETAILS** opens a modal with what each radio hears (RSSI, noise floor, margin), the radio's error counters and graphs of the last minute of signal, margin, loss and transmit buffer.
+
+- **Data:** the `link` event of the telemetry WebSocket about once a second, read through `data/telemetry.ts`, which keeps the last minute. Loss, rate and packet age are measured by the backend; signal, noise, buffer and error counts come from the RFD900x's own `RADIO_STATUS`, which it only sends with MAVLink framing on (`S6:MAVLINK=1`) and once the backend's heartbeat reaches it. Over UDP there is none, and those fields show `—`.
+- **Colors:** margin red below 10 dB, amber below 20 dB; loss amber above 2 %, red above 20 % (where the backend calls the link degraded); the buffer by level (green below 50 %, amber from 50 %, red from 80 %).
+
+### 5 GHz link
+
+`components/video-link/`, main screen, left panel, under the 900 MHz link. The video link at a glance, as the base NanoBeam reports it: how much of the link's capacity toward the base video is using (ring), signal at the base, fade margin (signal above the noise floor, the worse of the two ends), video throughput, capacity and the data rate in use. **DETAILS** opens a modal with what each radio hears (signal, noise, margin, airMAX CINR, transmit power), both directions (throughput, capacity, rate, airOS's link score), the rover Rocket's CPU, temperature and uptime, and graphs of the last minute of signal, margin and video throughput against capacity.
+
+- **Data:** the `videoRadio` event of the telemetry WebSocket. The backend reads the base radio's airOS `/status.cgi` every 2 s with a read-only login from `gui/backend/.env`; see [GUI setup](../setup/gui.md#5-ghz-radio). `data/telemetry.ts` keeps the last minute of readings.
+- **Colors:** margin red below 10 dB, amber below 20 dB; the in-use ring by level (green below 50 %, amber from 50 %, red from 80 %).
+
+### Jetson stats
+
+`components/jetson-stats/`, main screen, left panel, under the links. The rover Jetson at a glance: CPU and GPU load as rings, junction temperature (TJ, the hottest point on the chip, which throttling acts on), power and RAM. **DETAILS** opens a modal with every value (per-core load bars, CPU/GPU/TJ temperatures, fan, disk, power mode, jetson_clocks, and uptime counting up each second) and graphs of the last minute of RAM, TJ and power, which zoom to the data.
+
+- **Data:** `JETSON_STATS` at about 1 Hz over the telemetry WebSocket, read through `data/telemetry.ts`. That store keeps the last minute for the graphs. See [Jetson stats](../rover/jetson-stats.md) for where the values come from.
+- **Colors:** rings and bars by level, green below 50 %, amber from 50 %, red from 80 % (`lib/level.ts`). TJ by its own limits: amber from 80 °C, red from 95 °C (the Orin throttles near 99 °C). A value the Jetson didn't report shows `—`.
+- **Stale:** when the 900 MHz link isn't OK, or no stats arrived for 3 s, the values dim, a `STALE` pill shows their age and the uptime stops counting.
+
+### Video feed
+
+`components/video-feed/`, the video screen's grid. One tile per rover camera (`tiles` in `source.ts`: front, arm), each playing from MediaMTX over WebRTC with its connection state, why it's missing when it is, and a stats panel of live graphs. See [Video feed widget](video-feed.md) for how to read it.
+
+- **Data:** `types.ts`. Video comes straight from MediaMTX (WHEP), not the message schema; the rover link and radio loss come from the backend (`/api/video/link`, `/api/video/stats/<path>`).
+- **Controls:** SOURCE and RELOAD only change what this tile plays, so they work in viewer mode too.

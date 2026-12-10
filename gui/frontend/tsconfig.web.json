@@ -1,10 +1,8 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
   "include": [
-    "src/renderer/src/env.d.ts",
-    "src/renderer/src/**/*",
-    "src/renderer/src/**/*.tsx",
-    "src/preload/*.d.ts",
+    "src/**/*",
+    "electron/bridge.d.ts",
     ".storybook/preview.tsx"
   ],
   "compilerOptions": {
@@ -13,7 +11,7 @@
     "baseUrl": ".",
     "paths": {
       "@renderer/*": [
-        "src/renderer/src/*"
+        "src/*"
       ]
     }
   }

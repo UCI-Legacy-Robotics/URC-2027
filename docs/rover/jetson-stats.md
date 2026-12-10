@@ -1,6 +1,6 @@
 # Jetson stats
 
-`jetson_stats` (`rover_ros2_ws/src/embedded/jetson_stats`) publishes the Jetson's CPU and GPU load, memory, temperatures, power and fan as [`rover_interfaces/JetsonStats`](../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/JetsonStats.msg). It reads them from [jtop](https://github.com/rbonghi/jetson_stats) and has no MAVLink code: `rover_telemetry` will carry them to the base station.
+`jetson_stats` (`rover_ros2_ws/src/embedded/jetson_stats`) publishes the Jetson's CPU and GPU load, memory, temperatures, power and fan as [`rover_interfaces/JetsonStats`](../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/JetsonStats.msg). It reads them from [jtop](https://github.com/rbonghi/jetson_stats) and has no MAVLink code: [`rover_telemetry`](rover-telemetry.md) carries them to the base station, where the GUI's `jetson-stats` widget shows them.
 
 | | |
 | - | - |

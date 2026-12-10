@@ -5,17 +5,17 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "src/renderer/src/assets/main.css",
+    "css": "src/styles/main.css",
     "baseColor": "neutral",
     "cssVariables": true,
     "prefix": ""
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@renderer/design",
-    "ui": "@renderer/design/ui",
+    "components": "@renderer/components",
+    "ui": "@renderer/components/ui",
     "utils": "cn",
-    "lib": "@renderer/design",
-    "hooks": "@renderer/design/hooks"
+    "lib": "@renderer/components",
+    "hooks": "@renderer/components/hooks"
   }
 }
