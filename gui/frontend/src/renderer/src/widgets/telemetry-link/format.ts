@@ -10,14 +10,6 @@ export function freshRadio(status: TelemetryLinkStatus | undefined): TelemetryLi
   return radio && radio.ageMs <= radioStaleAfterMs ? radio : null
 }
 
-/** Fade margin: about 10 dB is the least a radio link needs to hold. */
-export function marginTone(db: number | null | undefined): StatusTone {
-  if (db === null || db === undefined) return 'neutral'
-  if (db < 10) return 'fault'
-  if (db < 20) return 'caution'
-  return 'ok'
-}
-
 /** Packet loss: the backend calls the link degraded above 20 %. */
 export function lossTone(percent: number | null | undefined): StatusTone {
   if (percent === null || percent === undefined) return 'neutral'

@@ -119,6 +119,22 @@ The backend runs the base station [MediaMTX](../system/video.md), which pulls th
 
 The rover sends video to UDP ports that the base MediaMTX picks at random, so the base's firewall must accept UDP from the rover.
 
+### 5 GHz radio
+
+The backend reads the base 5 GHz radio's stats from its airOS web interface every 2 s: signal, noise and fade margin at both ends, throughput and capacity in each direction, the data rate in use, and the rover radio's CPU and temperature. It sends them on the telemetry WebSocket as `{"type": "videoRadio", "data"}` every second, for the GUI's 5 GHz link widget. The base radio (a NanoBeam 5AC, the station) reports the rover radio's side (a Rocket 5AC Lite, the access point) too, so the backend only talks to the base radio.
+
+It needs the base radio's address and a login, in `gui/backend/.env`:
+
+```bash
+BASE_VIDEO_RADIO_HOST=192.168.1.20
+BASE_VIDEO_RADIO_USER=...
+BASE_VIDEO_RADIO_PASSWORD=...
+```
+
+Use the radio's read-only account (airOS: **System** → **System Accounts** → **Read-Only Account**, then **Save** and **Apply**), never the admin one: the backend only reads `/status.cgi`. Without `BASE_VIDEO_RADIO_HOST` the stats are off. The radio's HTTPS certificate is self-signed, so the backend doesn't verify it. After a rejected login the backend waits 30 s before trying again, since airOS can lock out repeated failures.
+
+`data.state` is `ok`, `no-link` (the base radio answers but isn't linked to the rover radio), `unreachable`, `login-failed`, `unknown` (not read yet) or `off`.
+
 ### Backend checks
 
 From `gui/backend`:

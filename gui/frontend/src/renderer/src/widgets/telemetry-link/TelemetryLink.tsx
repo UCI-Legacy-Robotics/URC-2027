@@ -1,12 +1,13 @@
 import type { WidgetProps } from '@renderer/app/registry'
 import { DataField } from '@renderer/components/DataField'
 import { formatAge } from '@renderer/components/format'
+import { marginTone } from '@renderer/components/level'
 import { RingGauge } from '@renderer/components/RingGauge'
 import { SectionHeader } from '@renderer/components/SectionHeader'
 import { StatusPill } from '@renderer/components/StatusPill'
 import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
 import type { TelemetryLinkData } from './data'
-import { formatRate, freshRadio, lossTone, marginTone, stateTone } from './format'
+import { formatRate, freshRadio, lossTone, stateTone } from './format'
 import { LinkDetails } from './LinkDetails'
 
 /**

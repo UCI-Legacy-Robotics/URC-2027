@@ -11,6 +11,7 @@ from app.rover_link import RoverLink
 from app.settings import Settings
 from app.telemetry import TelemetryLink
 from app.telemetry_stream import TelemetryStream
+from app.video_radio import VideoRadio
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -32,16 +33,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     telemetry = TelemetryLink(
         settings.telemetry_connection, settings.rover_system_id, settings.base_system_id
     )
-    stream = TelemetryStream(telemetry)
+    video_radio = VideoRadio(
+        settings.video_radio_host,
+        settings.video_radio_user,
+        settings.video_radio_password.get_secret_value(),
+    )
+    stream = TelemetryStream(telemetry, video_radio)
     video.start()
     rover.start()
     telemetry.start()
+    video_radio.start()
     stream.start()
     app.state.video = video
     app.state.rover = rover
     app.state.stream = stream
     yield
     await stream.stop()
+    await video_radio.stop()
     telemetry.stop()
     await rover.stop()
     await video.stop()

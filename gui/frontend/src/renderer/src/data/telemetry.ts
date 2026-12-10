@@ -2,9 +2,10 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import type { JetsonSample, JetsonStats } from '@renderer/widgets/jetson-stats/data'
 import type { LinkSample, TelemetryLinkStatus } from '@renderer/widgets/telemetry-link/data'
+import type { VideoRadioSample, VideoRadioStatus } from '@renderer/widgets/video-link/data'
 import { backendUrl } from './backend'
 
-export type { TelemetryLinkStatus }
+export type { TelemetryLinkStatus, VideoRadioStatus }
 
 /** A rover message and when it arrived at the backend, as `Date.now()` ms. */
 export interface Received<T> {
@@ -14,6 +15,7 @@ export interface Received<T> {
 
 type TelemetryEvent =
   | { type: 'link'; data: TelemetryLinkStatus }
+  | { type: 'videoRadio'; data: VideoRadioStatus }
   | { type: 'jetsonStats'; ageMs: number; data: JetsonStats }
 
 interface TelemetryStore {
@@ -27,6 +29,10 @@ interface TelemetryStore {
   link?: TelemetryLinkStatus
   /** The last `historyMs` of `link`, oldest first. */
   linkHistory: LinkSample[]
+  /** The base 5 GHz radio, polled by the backend. */
+  videoRadio?: VideoRadioStatus
+  /** The last `historyMs` of `videoRadio`, oldest first. */
+  videoRadioHistory: VideoRadioSample[]
   jetsonStats?: Received<JetsonStats>
   /** The last `historyMs` of `jetsonStats`, oldest first. */
   jetsonHistory: JetsonSample[]
@@ -39,6 +45,7 @@ export const useTelemetryStore = create<TelemetryStore>()(() => ({
   backend: 'unknown',
   updatedAt: 0,
   linkHistory: [],
+  videoRadioHistory: [],
   jetsonHistory: []
 }))
 
@@ -59,6 +66,26 @@ function handle(event: TelemetryEvent): void {
           ...history.filter((sample) => sample.receivedAt > now - historyMs),
           { receivedAt: now, status: event.data }
         ]
+      })
+      break
+    }
+    case 'videoRadio': {
+      const now = Date.now()
+      const { videoRadio: previous, videoRadioHistory: history } = useTelemetryStore.getState()
+      // The backend sends this every second but polls the radio every 2 s: only a fresher
+      // reading (a smaller age) goes into the history.
+      const fresh =
+        event.data.ageMs !== null &&
+        (previous?.ageMs === null || previous === undefined || event.data.ageMs < previous.ageMs)
+      useTelemetryStore.setState({
+        videoRadio: event.data,
+        updatedAt: now,
+        videoRadioHistory: fresh
+          ? [
+              ...history.filter((sample) => sample.receivedAt > now - historyMs),
+              { receivedAt: now - (event.data.ageMs ?? 0), status: event.data }
+            ]
+          : history
       })
       break
     }
@@ -93,6 +120,8 @@ function connect(): void {
       backend: 'down',
       link: undefined,
       linkHistory: [],
+      videoRadio: undefined,
+      videoRadioHistory: [],
       jetsonStats: undefined,
       jetsonHistory: []
     })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatUptime } from './format'
+import { formatUptime } from '@renderer/components/format'
 
 /**
  * The Jetson's uptime, counting up every second from `seconds` while `running`. Remount it

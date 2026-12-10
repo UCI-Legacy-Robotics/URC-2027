@@ -1,12 +1,13 @@
 import { DataField } from '@renderer/components/DataField'
 import { formatAge } from '@renderer/components/format'
+import { marginTone } from '@renderer/components/level'
 import { RingGauge } from '@renderer/components/RingGauge'
 import { StatusPill } from '@renderer/components/StatusPill'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/TimeSeriesChart'
 import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
 import type { LinkSample, RadioEnd, TelemetryLinkData } from './data'
-import { formatRate, freshRadio, lossTone, marginTone, stateTone } from './format'
+import { formatRate, freshRadio, lossTone, stateTone } from './format'
 
 const charts: ChartSpec<LinkSample>[] = [
   {

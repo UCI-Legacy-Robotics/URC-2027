@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.messages import jetson_stats
 from app.telemetry import MessageListener
 from app.telemetry_stream import TelemetryStream
+from app.video_radio import VideoRadio
 
 JETSON_FIELDS: dict[str, Any] = {
     "cpu_load": 20,
@@ -53,8 +54,8 @@ class FakeLink:
             listener(msg_type, now, fields)
 
 
-def _client(link: FakeLink) -> TestClient:
-    stream = TelemetryStream(link, check_interval_s=0.02)  # type: ignore[arg-type]
+def _client(link: FakeLink, video_radio: VideoRadio | None = None) -> TestClient:
+    stream = TelemetryStream(link, video_radio, check_interval_s=0.02)  # type: ignore[arg-type]
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -94,6 +95,18 @@ def test_new_client_gets_latest_then_link() -> None:
             "type": "link",
             "data": {"state": "lost", "lastSeenMs": None, "lossPercent": None},
         }
+
+
+def test_new_client_gets_the_video_radio_after_the_link() -> None:
+    link = FakeLink()
+    with (
+        _client(link, VideoRadio(None, "", "")) as client,
+        client.websocket_connect("/ws") as ws,
+    ):
+        assert ws.receive_json()["type"] == "link"
+        event = ws.receive_json()
+        assert event["type"] == "videoRadio"
+        assert event["data"]["state"] == "off"
 
 
 def test_pushes_messages_and_link_changes() -> None:

@@ -8,6 +8,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from app.messages import to_frontend
 from app.telemetry import TelemetryLink
+from app.video_radio import VideoRadio
 
 log = logging.getLogger(__name__)
 
@@ -19,17 +20,20 @@ class TelemetryStream:
 
     Each rover message goes out as `{"type", "ageMs", "data"}` as soon as it's decoded,
     and a new client first gets the latest of each. The link's health goes out as
-    `{"type": "link", "data"}` every `link_interval_s` and as soon as its state changes.
+    `{"type": "link", "data"}` every `link_interval_s` and as soon as its state changes,
+    followed by the 5 GHz radio's stats as `{"type": "videoRadio", "data"}`.
     """
 
     def __init__(
         self,
         link: TelemetryLink,
+        video_radio: VideoRadio | None = None,
         link_interval_s: float = 1.0,
         check_interval_s: float = 0.2,
         client_queue_size: int = 100,
     ) -> None:
         self._link = link
+        self._video_radio = video_radio
         self._link_interval_s = link_interval_s
         self._check_interval_s = check_interval_s
         self._client_queue_size = client_queue_size
@@ -57,7 +61,8 @@ class TelemetryStream:
             event = _message_event(msg_type, received_at, fields, now)
             if event:
                 await websocket.send_json(event)
-        await websocket.send_json({"type": "link", "data": self._link.status()})
+        for event in self._status_events():
+            await websocket.send_json(event)
         self._clients.add(queue)
         try:
             while True:
@@ -81,6 +86,12 @@ class TelemetryStream:
         if event and self._loop:
             self._loop.call_soon_threadsafe(self._broadcast, event)
 
+    def _status_events(self, link: dict[str, Any] | None = None) -> list[Event]:
+        events: list[Event] = [{"type": "link", "data": link or self._link.status()}]
+        if self._video_radio:
+            events.append({"type": "videoRadio", "data": self._video_radio.status()})
+        return events
+
     async def _send_link_status(self) -> None:
         last_state = None
         last_sent = 0.0
@@ -91,7 +102,8 @@ class TelemetryStream:
                 status["state"] != last_state
                 or now - last_sent >= self._link_interval_s
             ):
-                self._broadcast({"type": "link", "data": status})
+                for event in self._status_events(status):
+                    self._broadcast(event)
                 last_state, last_sent = status["state"], now
             await asyncio.sleep(self._check_interval_s)
 
