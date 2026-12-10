@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { DataField } from '@renderer/components/DataField'
+import { formatAge } from '@renderer/components/format'
 import { ProgressBar } from '@renderer/components/ProgressBar'
 import { RingGauge } from '@renderer/components/RingGauge'
 import { StatusPill } from '@renderer/components/StatusPill'
@@ -7,7 +8,7 @@ import { TimeSeriesChart, type ChartSpec } from '@renderer/components/TimeSeries
 import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
 import type { JetsonSample, JetsonStats, JetsonStatsData } from './data'
-import { formatAge, gib, isStale, tjTone } from './format'
+import { gib, isStale, tjTone } from './format'
 import { Uptime } from './Uptime'
 
 // Zoom floors: a steady value draws as a calm line, a real change still fills the graph.

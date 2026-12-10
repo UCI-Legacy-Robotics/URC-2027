@@ -63,7 +63,7 @@ function areaFill(color: string): uPlot.Series.Fill {
 
 /**
  * The y-axis range for the visible data: zoomed to it, so small changes fill the plot, but
- * never narrower than `minSpan`. Values are assumed non-negative.
+ * never narrower than `minSpan`, and never below 0 unless the data is.
  */
 function fitRange<T>(
   spec: ChartSpec<T>,
@@ -74,7 +74,8 @@ function fitRange<T>(
   if (spec.zeroBased) return [0, Math.max(max, spec.minSpan) * 1.08]
   const span = Math.max(max - min, spec.minSpan)
   const pad = span * 0.08
-  const low = Math.max(0, (min + max) / 2 - span / 2 - pad)
+  const centered = (min + max) / 2 - span / 2 - pad
+  const low = min >= 0 ? Math.max(0, centered) : centered
   return [low, low + span + 2 * pad]
 }
 
@@ -191,6 +192,8 @@ export function TimeSeriesChart<T>({
               label: line.label,
               stroke: color,
               fill: areaFill(color),
+              // To the bottom of the plot, not to 0, so negative values (dBm) fill below the line.
+              fillTo: (u: uPlot) => u.scales.y.min ?? 0,
               width: 1.5,
               points: { show: false }
             }

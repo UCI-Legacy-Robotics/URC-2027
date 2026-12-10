@@ -23,6 +23,9 @@ function LinkPill({ label, link }: { label: string; link?: RadioLink }): React.J
       {link.state !== 'ok' && link.lastSeenMs !== undefined && (
         <span className="opacity-70">{formatAge(link.lastSeenMs)}</span>
       )}
+      {link.state === 'ok' && link.rssiDbm !== undefined && (
+        <span className="opacity-70">{Math.round(link.rssiDbm)} dBm</span>
+      )}
     </StatusPill>
   )
 }

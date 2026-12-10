@@ -1,17 +1,10 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import type { JetsonSample, JetsonStats } from '@renderer/widgets/jetson-stats/data'
-import type { LinkState } from '@renderer/widgets/link-status/data'
+import type { LinkSample, TelemetryLinkStatus } from '@renderer/widgets/telemetry-link/data'
 import { backendUrl } from './backend'
 
-/** The telemetry link's health, as the backend judges it from MAVLink packets. */
-export interface TelemetryLinkStatus {
-  state: LinkState
-  /** Time since the last packet from the rover, ms. Null if none since the backend started. */
-  lastSeenMs: number | null
-  /** Packets lost over the last 10 s, from MAVLink sequence gaps. Null until known. */
-  lossPercent: number | null
-}
+export type { TelemetryLinkStatus }
 
 /** A rover message and when it arrived at the backend, as `Date.now()` ms. */
 export interface Received<T> {
@@ -32,6 +25,8 @@ interface TelemetryStore {
    */
   updatedAt: number
   link?: TelemetryLinkStatus
+  /** The last `historyMs` of `link`, oldest first. */
+  linkHistory: LinkSample[]
   jetsonStats?: Received<JetsonStats>
   /** The last `historyMs` of `jetsonStats`, oldest first. */
   jetsonHistory: JetsonSample[]
@@ -43,6 +38,7 @@ export const historyMs = 5 * 60 * 1000
 export const useTelemetryStore = create<TelemetryStore>()(() => ({
   backend: 'unknown',
   updatedAt: 0,
+  linkHistory: [],
   jetsonHistory: []
 }))
 
@@ -53,9 +49,19 @@ let reconnectTimer: ReturnType<typeof setTimeout> | undefined
 
 function handle(event: TelemetryEvent): void {
   switch (event.type) {
-    case 'link':
-      useTelemetryStore.setState({ link: event.data, updatedAt: Date.now() })
+    case 'link': {
+      const now = Date.now()
+      const history = useTelemetryStore.getState().linkHistory
+      useTelemetryStore.setState({
+        link: event.data,
+        updatedAt: now,
+        linkHistory: [
+          ...history.filter((sample) => sample.receivedAt > now - historyMs),
+          { receivedAt: now, status: event.data }
+        ]
+      })
       break
+    }
     case 'jetsonStats': {
       const now = Date.now()
       const receivedAt = now - event.ageMs
@@ -86,6 +92,7 @@ function connect(): void {
     useTelemetryStore.setState({
       backend: 'down',
       link: undefined,
+      linkHistory: [],
       jetsonStats: undefined,
       jetsonHistory: []
     })

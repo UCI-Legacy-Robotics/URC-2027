@@ -18,7 +18,8 @@ All in `mavlink/`:
 | What | Value |
 | ---- | ----- |
 | Rover system ID | `1` |
-| Base station system ID | `255` (ground station convention) |
+| Base station system ID | `255` (ground station convention), component `190` (`MAV_COMP_ID_MISSIONPLANNER`) |
+| RFD900x radio (its own `RADIO_STATUS`) | system `51`, component `68` (`'3'`, `'D'`), fixed by the SiK firmware |
 | Custom message IDs | `48000`–`48999` |
 | Custom `MAV_CMD` values | `48000`–`48999` |
 

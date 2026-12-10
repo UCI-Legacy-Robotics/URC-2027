@@ -1,13 +1,14 @@
 import { cn } from 'cn'
 import type { WidgetProps } from '@renderer/app/registry'
 import { DataField } from '@renderer/components/DataField'
+import { formatAge } from '@renderer/components/format'
 import { ProgressBar } from '@renderer/components/ProgressBar'
 import { RingGauge } from '@renderer/components/RingGauge'
 import { SectionHeader } from '@renderer/components/SectionHeader'
 import { StatusPill } from '@renderer/components/StatusPill'
 import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
 import type { JetsonStatsData } from './data'
-import { formatAge, gib, isStale, tjTone } from './format'
+import { gib, isStale, tjTone } from './format'
 import { JetsonDetails } from './JetsonDetails'
 
 /**

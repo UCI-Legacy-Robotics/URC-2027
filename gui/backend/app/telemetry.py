@@ -16,10 +16,38 @@ LinkState = Literal["ok", "degraded", "lost"]
 MessageListener = Callable[[str, float, dict[str, Any]], None]
 """Called with a message's type, monotonic arrival time and fields."""
 
+RADIO_SOURCE = (ord("3"), ord("D"))
+"""System and component ID the RFD900x (SiK firmware) sends its own RADIO_STATUS from."""
+
+
+def _sik_dbm(value: int) -> float | None:
+    """SiK's RSSI and noise units to dBm. UINT8_MAX means unknown."""
+    return None if value == 255 else round(value / 1.9 - 127, 1)
+
+
+def _sik_end(rssi: int, noise: int) -> dict[str, float | None]:
+    margin = None if 255 in (rssi, noise) else round((rssi - noise) / 1.9, 1)
+    return {"rssiDbm": _sik_dbm(rssi), "noiseDbm": _sik_dbm(noise), "marginDb": margin}
+
+
+def _radio_status(fields: dict[str, Any], age_s: float) -> dict[str, Any]:
+    """RADIO_STATUS from the base's radio: `local` is what the base radio hears, `remote`
+    what the rover's radio hears. Margin is signal above the noise floor."""
+    return {
+        "ageMs": round(age_s * 1000),
+        "local": _sik_end(fields["rssi"], fields["noise"]),
+        "remote": _sik_end(fields["remrssi"], fields["remnoise"]),
+        # RADIO_STATUS reports the free space; we show how full it is.
+        "txBufferPercent": 100 - fields["txbuf"],
+        "rxErrors": fields["rxerrors"],
+        "corrected": fields["fixed"],
+    }
+
 
 class TelemetryLink:
     """Reads MAVLink from the rover on the telemetry link and keeps the latest of each
-    message, plus the link's health.
+    message, plus the link's health: loss, data rate and, when the radio sends it, its own
+    RADIO_STATUS. Sends a ground-station HEARTBEAT once a second.
 
     The link is `degraded` once nothing has arrived for `degraded_after_s` or more than
     `degraded_loss_percent` of packets were lost over the last `loss_window_s`, and
@@ -36,6 +64,7 @@ class TelemetryLink:
         lost_after_s: float = 5.0,
         degraded_loss_percent: float = 20.0,
         loss_window_s: float = 10.0,
+        heartbeat_interval_s: float = 1.0,
     ) -> None:
         self._connection = connection
         self._rover_system_id = rover_system_id
@@ -44,10 +73,15 @@ class TelemetryLink:
         self._lost_after_s = lost_after_s
         self._degraded_loss_percent = degraded_loss_percent
         self._loss_window_s = loss_window_s
+        self._heartbeat_interval_s = heartbeat_interval_s
+        self._next_heartbeat = 0.0
         self._lock = threading.Lock()
         self._latest: dict[str, tuple[float, dict[str, Any]]] = {}
         self._last_seen: float | None = None
         self._counts: deque[tuple[float, int, int]] = deque()
+        self._received: deque[tuple[float, int]] = deque()
+        self._radio: tuple[float, dict[str, Any]] | None = None
+        self._sources: set[tuple[int, int]] = set()
         self._stopping = threading.Event()
         self._thread: threading.Thread | None = None
         self._link: mavutil.mavfile | None = None
@@ -59,7 +93,11 @@ class TelemetryLink:
             self._connection, source_system=self._base_system_id
         )
         # mavutil only knows the dialects bundled with pymavlink, so swap in ours.
-        self._link.mav = dialect.MAVLink(self._link, srcSystem=self._base_system_id)
+        self._link.mav = dialect.MAVLink(
+            self._link,
+            srcSystem=self._base_system_id,
+            srcComponent=dialect.MAV_COMP_ID_MISSIONPLANNER,
+        )
         # A serial radio delivers stray bytes and partial packets. mavutil sets this on the
         # decoder it creates; without it, the first non-MAVLink byte raises.
         self._link.mav.robust_parsing = True
@@ -97,8 +135,14 @@ class TelemetryLink:
         with self._lock:
             last_seen = self._last_seen
             loss = self._loss_percent(now)
+            rates = self._rates(now)
+            radio = self._radio
+        extra = {
+            **rates,
+            "radio": _radio_status(radio[1], now - radio[0]) if radio else None,
+        }
         if last_seen is None:
-            return {"state": "lost", "lastSeenMs": None, "lossPercent": None}
+            return {"state": "lost", "lastSeenMs": None, "lossPercent": None, **extra}
         since = now - last_seen
         state: LinkState
         if since >= self._lost_after_s:
@@ -116,6 +160,22 @@ class TelemetryLink:
             "state": state,
             "lastSeenMs": round(since * 1000),
             "lossPercent": loss,
+            **extra,
+        }
+
+    def _rates(self, now: float) -> dict[str, float | None]:
+        """Messages and bytes per second from the rover over the last `loss_window_s`."""
+        while self._received and now - self._received[0][0] > self._loss_window_s:
+            self._received.popleft()
+        if not self._received:
+            return {"messagesPerSecond": 0.0, "bytesPerSecond": 0.0}
+        span = min(self._loss_window_s, now - self._received[0][0])
+        if span < 1.0:
+            return {"messagesPerSecond": None, "bytesPerSecond": None}
+        total = sum(size for _, size in self._received)
+        return {
+            "messagesPerSecond": round(len(self._received) / span, 1),
+            "bytesPerSecond": round(total / span),
         }
 
     def _loss_percent(self, now: float) -> float | None:
@@ -131,9 +191,30 @@ class TelemetryLink:
             return None
         return round(100 * lost / (received + lost), 1)
 
+    def _send_heartbeat(self) -> None:
+        """A ground-station HEARTBEAT every `heartbeat_interval_s`. The RFD900x only sends its
+        RADIO_STATUS once it has seen MAVLink from this side. Sent from the read thread so
+        nothing else writes to the link. The rover doesn't act on it yet."""
+        now = time.monotonic()
+        if now < self._next_heartbeat:
+            return
+        self._next_heartbeat = now + self._heartbeat_interval_s
+        assert self._link is not None
+        try:
+            self._link.mav.heartbeat_send(
+                dialect.MAV_TYPE_GCS,
+                dialect.MAV_AUTOPILOT_INVALID,
+                0,
+                0,
+                dialect.MAV_STATE_ACTIVE,
+            )
+        except OSError as err:
+            log.warning("telemetry link heartbeat failed: %s", err)
+
     def _run(self) -> None:
         assert self._link is not None
         while not self._stopping.is_set():
+            self._send_heartbeat()
             try:
                 msg = self._link.recv_match(blocking=True, timeout=0.5)
             except (OSError, dialect.MAVError) as err:
@@ -142,13 +223,27 @@ class TelemetryLink:
                 continue
             if msg is None or msg.get_type() == "BAD_DATA":
                 continue
-            if msg.get_srcSystem() != self._rover_system_id:
-                continue
             now = time.monotonic()
             msg_type, fields = msg.get_type(), msg.to_dict()
+            source = (msg.get_srcSystem(), msg.get_srcComponent())
+            if source not in self._sources:
+                self._sources.add(source)
+                log.info(
+                    "telemetry link: first %s from system %d component %d",
+                    msg_type,
+                    *source,
+                )
+            if source == RADIO_SOURCE:
+                if msg_type == "RADIO_STATUS":
+                    with self._lock:
+                        self._radio = (now, fields)
+                continue
+            if source[0] != self._rover_system_id:
+                continue
             with self._lock:
                 self._latest[msg_type] = (now, fields)
                 self._last_seen = now
                 self._counts.append((now, self._link.mav_count, self._link.mav_loss))
+                self._received.append((now, len(msg.get_msgbuf())))
             for listener in self._listeners:
                 listener(msg_type, now, fields)

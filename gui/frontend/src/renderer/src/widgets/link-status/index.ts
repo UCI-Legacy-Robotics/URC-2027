@@ -15,7 +15,13 @@ function videoRadioLink(link: VideoLinkStatus | undefined): RadioLink | undefine
 
 function telemetryRadioLink(link: TelemetryLinkStatus | undefined): RadioLink | undefined {
   if (!link || link.lastSeenMs === null) return undefined
-  return { state: link.state, lastSeenMs: link.lastSeenMs }
+  // RADIO_STATUS older than a few seconds no longer describes the link.
+  const radio = link.radio && link.radio.ageMs <= 3000 ? link.radio : undefined
+  return {
+    state: link.state,
+    lastSeenMs: link.lastSeenMs,
+    rssiDbm: radio?.local.rssiDbm ?? undefined
+  }
 }
 
 function useLinkStatusData(): LinkStatusData {
