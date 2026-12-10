@@ -29,6 +29,12 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
+Some dependencies, such as pymavlink for `rover_telemetry`, come from pip. Ubuntu 24.04 refuses system-wide pip installs by default, so let rosdep do them:
+
+```bash
+PIP_BREAK_SYSTEM_PACKAGES=1 rosdep install --from-paths src --ignore-src -y
+```
+
 If a build works for you but not for others, check that every dependency is listed in the package's `package.xml`.
 
 ### Third-party packages (Jetson only)

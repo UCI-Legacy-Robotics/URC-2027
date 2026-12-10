@@ -29,6 +29,8 @@ All project docs live in this folder. READMEs next to the code only hold a one-l
 **Rover**
 
 - [Drive description](rover/drive-description.md): URDF frames, joints and known gaps
+- [Jetson stats](rover/jetson-stats.md): `jetson_stats` node, jtop install, `JetsonStats` message
+- [rover_telemetry](rover/rover-telemetry.md): the ROS ↔ MAVLink bridge, its parameters and testing over Tailscale
 - [Video stream manager](rover/video-stream-manager.md): camera topic to H.264 to MediaMTX, camera launch files, the arm OV9281 and `mjpeg_camera`
 
 **GUI**
