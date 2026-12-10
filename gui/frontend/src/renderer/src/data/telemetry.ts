@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
+import type { JetsonSample, JetsonStats } from '@renderer/widgets/jetson-stats/data'
 import type { LinkState } from '@renderer/widgets/link-status/data'
 import { backendUrl } from './backend'
 
@@ -10,30 +11,6 @@ export interface TelemetryLinkStatus {
   lastSeenMs: number | null
   /** Packets lost over the last 10 s, from MAVLink sequence gaps. Null until known. */
   lossPercent: number | null
-}
-
-/** `JETSON_STATS` from the rover, about once a second. Null where the Jetson didn't report. */
-export interface JetsonStats {
-  cpuPercent: number | null
-  /** One per core slot (8); null for an offline or absent core. */
-  cpuCorePercent: (number | null)[]
-  gpuPercent: number | null
-  ramUsedMiB: number
-  ramTotalMiB: number
-  swapUsedMiB: number
-  swapTotalMiB: number
-  cpuTempC: number | null
-  gpuTempC: number | null
-  /** Hottest junction; thermal throttling acts on this. */
-  tjTempC: number | null
-  powerW: number | null
-  fanPercent: number | null
-  diskUsedMiB: number
-  diskTotalMiB: number
-  /** Power mode, e.g. `MAXN_SUPER`. */
-  nvpmodel: string
-  jetsonClocks: boolean
-  uptimeS: number
 }
 
 /** A rover message and when it arrived at the backend, as `Date.now()` ms. */
@@ -49,11 +26,25 @@ type TelemetryEvent =
 interface TelemetryStore {
   /** Whether this window's WebSocket to the backend is open. */
   backend: 'unknown' | 'up' | 'down'
+  /**
+   * When the last event arrived from the backend, `Date.now()` ms: at least once a second
+   * while connected. Ages are measured against this so they're computed outside render.
+   */
+  updatedAt: number
   link?: TelemetryLinkStatus
   jetsonStats?: Received<JetsonStats>
+  /** The last `historyMs` of `jetsonStats`, oldest first. */
+  jetsonHistory: JetsonSample[]
 }
 
-export const useTelemetryStore = create<TelemetryStore>()(() => ({ backend: 'unknown' }))
+/** How much history the store keeps, ms. */
+export const historyMs = 5 * 60 * 1000
+
+export const useTelemetryStore = create<TelemetryStore>()(() => ({
+  backend: 'unknown',
+  updatedAt: 0,
+  jetsonHistory: []
+}))
 
 const reconnectDelayMs = 1000
 let users = 0
@@ -63,13 +54,23 @@ let reconnectTimer: ReturnType<typeof setTimeout> | undefined
 function handle(event: TelemetryEvent): void {
   switch (event.type) {
     case 'link':
-      useTelemetryStore.setState({ link: event.data })
+      useTelemetryStore.setState({ link: event.data, updatedAt: Date.now() })
       break
-    case 'jetsonStats':
+    case 'jetsonStats': {
+      const now = Date.now()
+      const receivedAt = now - event.ageMs
+      const history = useTelemetryStore.getState().jetsonHistory
+      const since = receivedAt - historyMs
       useTelemetryStore.setState({
-        jetsonStats: { receivedAt: Date.now() - event.ageMs, data: event.data }
+        updatedAt: now,
+        jetsonStats: { receivedAt, data: event.data },
+        jetsonHistory: [
+          ...history.filter((sample) => sample.receivedAt > since),
+          { receivedAt, stats: event.data }
+        ]
       })
       break
+    }
   }
 }
 
@@ -82,7 +83,12 @@ function connect(): void {
     if (socket !== ws) return
     socket = undefined
     // Stale data would look live, so drop it until the backend is back.
-    useTelemetryStore.setState({ backend: 'down', link: undefined, jetsonStats: undefined })
+    useTelemetryStore.setState({
+      backend: 'down',
+      link: undefined,
+      jetsonStats: undefined,
+      jetsonHistory: []
+    })
     if (users > 0) reconnectTimer = setTimeout(connect, reconnectDelayMs)
   }
 }

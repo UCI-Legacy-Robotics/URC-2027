@@ -5,22 +5,26 @@ The base station GUI is a dark, dense, map-centered operator console, inspired b
 ## Look
 
 - Near-black background, dark gray panels, 1px subtle borders, square corners, dense spacing.
-- Small UPPERCASE section headers with collapse arrows.
+- Small UPPERCASE section headers, without collapse arrows: sections stay open.
 - Label-over-value data grids.
+- Separate values in a row with space and their own labels (`MODE MAXN_SUPER   CLOCKS ON`), not with `·`, `/` or `|`.
+- Percentages show as a ring (`RingGauge`) or a bar (`ProgressBar`).
+- Graphs are light: a line with a soft fill under it, a few faint horizontal gridlines, small axis labels, and the legend and latest values in the header. The y-axis zooms to the data so small changes are visible.
 - Monospace UTC clock and numeric readouts in the top bar.
 
 ## Color
 
 Semantic colors, used sparingly:
 
-| Color | Meaning |
-| ----- | ------- |
-| Green | OK, online, executing |
+| Color | Meaning                                |
+| ----- | -------------------------------------- |
+| Green | OK, online, executing                  |
 | Amber | Primary action, selected item, caution |
-| Red | Stop, cancel, fault |
+| Red   | Stop, cancel, fault                    |
 
 - One amber primary-action button per panel.
 - Status is shown as small outlined pills, e.g. `ONLINE`, `AUTONOMOUS`.
+- Levels (load, fill) in rings and bars: green below 50 %, amber from 50 %, red from 80 % (`levelTone` in `components/level.ts`). Values with their own limits, such as temperatures, use those instead.
 
 ## Layout
 
@@ -32,23 +36,23 @@ Semantic colors, used sparingly:
 
 Design tokens are named values (colors, spacing, font sizes, borders) that every widget uses instead of raw values. They're defined once in the Tailwind theme, so the whole app can be restyled in one place. Widgets never hard-code hex values or pixel sizes.
 
-To see every token and base component rendered, open the **style guide** in Storybook (`pnpm storybook`, then *Design / Style guide*). It reads the live values, so it always matches the theme.
+To see every token and base component rendered, open the **style guide** in Storybook (`pnpm storybook`, then _Design / Style guide_). It reads the live values, so it always matches the theme.
 
 The theme is the `@theme` block in `gui/frontend/src/renderer/src/assets/main.css`. Tailwind's default color palette is removed, so only these colors exist: `bg-panel` works, `bg-zinc-900` doesn't. The values are placeholders until task A2.
 
-| Token | Tailwind classes | Use |
-| ----- | ---------------- | --- |
-| `bg` | `bg-bg` | App background |
-| `panel` | `bg-panel` | Panels, top bar |
-| `panel-raised` | `bg-panel-raised` | Hover, selected rows |
-| `border` | `border-border` | 1px borders |
-| `fg` | `text-fg` | Body text |
-| `fg-muted` | `text-fg-muted` | Labels, secondary text |
-| `fg-strong` | `text-fg-strong` | Values, emphasis |
-| `ok` | `text-ok`, `bg-ok` | Green: OK, online, executing |
-| `primary` | `text-primary`, `bg-primary` | Amber: primary action, selected item |
-| `caution` | `text-caution`, `bg-caution` | Amber: caution |
-| `fault` | `text-fault`, `bg-fault` | Red: stop, cancel, fault |
+| Token          | Tailwind classes             | Use                                  |
+| -------------- | ---------------------------- | ------------------------------------ |
+| `bg`           | `bg-bg`                      | App background                       |
+| `panel`        | `bg-panel`                   | Panels, top bar                      |
+| `panel-raised` | `bg-panel-raised`            | Hover, selected rows                 |
+| `border`       | `border-border`              | 1px borders                          |
+| `fg`           | `text-fg`                    | Body text                            |
+| `fg-muted`     | `text-fg-muted`              | Labels, secondary text               |
+| `fg-strong`    | `text-fg-strong`             | Values, emphasis                     |
+| `ok`           | `text-ok`, `bg-ok`           | Green: OK, online, executing         |
+| `primary`      | `text-primary`, `bg-primary` | Amber: primary action, selected item |
+| `caution`      | `text-caution`, `bg-caution` | Amber: caution                       |
+| `fault`        | `text-fault`, `bg-fault`     | Red: stop, cancel, fault             |
 
 Fonts are system stacks (`font-sans`, `font-mono`), because the field has no internet for web fonts. Spacing and text sizes use Tailwind's default scales (`p-2`, `gap-3`, `text-xs`).
 
@@ -70,12 +74,15 @@ pnpm dlx shadcn@latest add <component>
 
 Widgets are built from these, which live in `gui/frontend/src/renderer/src/components/` (shadcn/Radix, restyled):
 
-| Component | Use |
-| --------- | --- |
-| Panel | Container for a widget, with border and header |
-| SectionHeader | Small uppercase header with collapse arrow |
-| StatusPill | Outlined status label |
-| Button | Primary (amber), destructive (red) and plain variants |
-| DataField | Label-over-value cell for data grids |
-| TimeSeriesChart | Scrolling uPlot graph of recent values with the latest in its header, e.g. the video STATS panel |
-| TopBar | The top status bar |
+| Component         | Use                                                                                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Panel             | Container for a widget, with border and header (planned)                                                                                                    |
+| `SectionHeader`   | Small uppercase header with optional actions on the right                                                                                                   |
+| `StatusPill`      | Outlined status label                                                                                                                                       |
+| `ui/button`       | Primary (amber), destructive (red) and plain variants (shadcn, not yet restyled)                                                                            |
+| `DataField`       | Label-over-value cell for data grids; a missing value shows `—`                                                                                             |
+| `RingGauge`       | A percentage as a ring with the number inside, colored by level                                                                                             |
+| `ProgressBar`     | A thin bar filled to a percentage, colored by level                                                                                                         |
+| `TimeSeriesChart` | Scrolling uPlot graph of recent values with the latest in its header and a y-axis that zooms to the data, e.g. the video STATS panel and the Jetson details |
+| `ui/dialog`       | Modal over the window, e.g. a widget's detail view. shadcn's Dialog, restyled; its close button matches the window's                                        |
+| TopBar            | The top status bar (in `app/`)                                                                                                                              |
