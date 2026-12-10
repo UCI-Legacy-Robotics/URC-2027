@@ -24,7 +24,7 @@ Semantic colors, used sparingly:
 
 - One amber primary-action button per panel.
 - Status is shown as small outlined pills, e.g. `ONLINE`, `AUTONOMOUS`.
-- Levels (load, fill) in rings and bars: green below 50 %, amber from 50 %, red from 80 % (`levelTone` in `components/level.ts`). Values with their own limits, such as temperatures, use those instead.
+- Levels (load, fill) in rings and bars: green below 50 %, amber from 50 %, red from 80 % (`levelTone` in `lib/level.ts`). Values with their own limits, such as temperatures, use those instead.
 
 ## Layout
 
@@ -38,7 +38,7 @@ Design tokens are named values (colors, spacing, font sizes, borders) that every
 
 To see every token and base component rendered, open the **style guide** in Storybook (`pnpm storybook`, then _Design / Style guide_). It reads the live values, so it always matches the theme.
 
-The theme is the `@theme` block in `gui/frontend/src/renderer/src/assets/main.css`. Tailwind's default color palette is removed, so only these colors exist: `bg-panel` works, `bg-zinc-900` doesn't. The values are placeholders until task A2.
+The theme is the `@theme` block in `gui/frontend/src/styles/main.css`. Tailwind's default color palette is removed, so only these colors exist: `bg-panel` works, `bg-zinc-900` doesn't. The values are placeholders until task A2.
 
 | Token          | Tailwind classes             | Use                                  |
 | -------------- | ---------------------------- | ------------------------------------ |
@@ -64,7 +64,7 @@ Fonts are system stacks (`font-sans`, `font-mono`), because the field has no int
 pnpm dlx shadcn@latest add <component>
 ```
 
-- The source lands in `src/renderer/src/components/ui/` and is committed. It's ours from then on: restyle it there.
+- The source lands in `src/components/ui/` and is committed. It's ours from then on: restyle it there.
 - Any packages it needs (Radix primitives, `cn`) are added to `package.json` and bundled at build time, so the app still runs offline. Only adding a component needs internet.
 - shadcn's color names (`bg-background`, `bg-card`, `text-muted-foreground`, `bg-destructive`, …) are aliases of our tokens in `main.css`, so its components follow our theme. Use our token names in our own code.
 - `cn()` (from shadcn's `cn` package) joins class names and lets later Tailwind classes override earlier ones: `cn('px-2', isWide && 'px-4')`.
@@ -72,7 +72,7 @@ pnpm dlx shadcn@latest add <component>
 
 ## Base components
 
-Widgets are built from these, which live in `gui/frontend/src/renderer/src/components/` (shadcn/Radix, restyled):
+Widgets are built from these, which live in `gui/frontend/src/components/` (shadcn/Radix, restyled):
 
 | Component         | Use                                                                                                                                                         |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,4 +85,4 @@ Widgets are built from these, which live in `gui/frontend/src/renderer/src/compo
 | `ProgressBar`     | A thin bar filled to a percentage, colored by level                                                                                                         |
 | `TimeSeriesChart` | Scrolling uPlot graph of recent values with the latest in its header and a y-axis that zooms to the data, e.g. the video STATS panel and the Jetson details |
 | `ui/dialog`       | Modal over the window, e.g. a widget's detail view. shadcn's Dialog, restyled; its close button matches the window's                                        |
-| TopBar            | The top status bar (in `app/`)                                                                                                                              |
+| TopBar            | The top status bar (in `shell/`)                                                                                                                            |

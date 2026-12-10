@@ -1,9 +1,9 @@
-import '../src/renderer/src/assets/main.css'
+import '../src/styles/main.css'
 
 import type { Preview } from '@storybook/react-vite'
 import { themes } from 'storybook/theming'
-import type { Mode } from '../src/renderer/src/app/mode'
-import { ModeProvider } from '../src/renderer/src/app/ModeProvider'
+import type { Mode } from '../src/core/mode'
+import { ModeProvider } from '../src/core/ModeProvider'
 
 const preview: Preview = {
   // Toolbar toggle: preview every story as the Electron control app or a browser viewer.

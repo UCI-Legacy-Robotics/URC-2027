@@ -6,7 +6,7 @@ You don't need the rover or the backend: widgets are built in Storybook against 
 
 ## Folder
 
-Each widget is one folder under `gui/frontend/src/renderer/src/widgets/`:
+Each widget is one folder under `gui/frontend/src/widgets/`:
 
 ```
 widgets/
@@ -21,7 +21,7 @@ widgets/
 
 Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`DriveTeleop.tsx`).
 
-[`widgets/link-status/`](../../gui/frontend/src/renderer/src/widgets/link-status/) is a complete example to copy.
+[`widgets/link-status/`](../../gui/frontend/src/widgets/link-status/) is a complete example to copy.
 
 ## Files
 
@@ -30,7 +30,7 @@ Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`D
 Registers the widget. The shell picks up every `widgets/*/index.ts` automatically, so adding the folder is all it takes: no shared list to edit.
 
 ```ts
-import { defineWidget } from '@renderer/app/registry'
+import { defineWidget } from '@renderer/core/registry'
 import type { LinkStatusData } from './data'
 import { normal } from './fixtures'
 import { LinkStatus } from './LinkStatus'
@@ -57,7 +57,7 @@ export default defineWidget<LinkStatusData>({
 
 ### `<WidgetName>.tsx`
 
-The component. It gets its data as a `data` prop (`WidgetProps<YourData>`), which is `undefined` until any data arrives, and reads the mode with `useMode()` from `@renderer/app/mode`. Build it from the base components in `components/` (Panel, SectionHeader, StatusPill, Button, DataField) rather than raw elements.
+The component. It gets its data as a `data` prop (`WidgetProps<YourData>`), which is `undefined` until any data arrives, and reads the mode with `useMode()` from `@renderer/core/mode`. Build it from the base components in `components/` (Panel, SectionHeader, StatusPill, Button, DataField) rather than raw elements.
 
 ### `data.ts`
 
@@ -76,6 +76,8 @@ export type BatteryData = {
   percent?: number
 }
 ```
+
+Types for what the backend sends that more than one widget or the telemetry store uses (`LinkState`, `JetsonStats`, `TelemetryLinkStatus`, …) live in [`data/telemetryTypes.ts`](../../gui/frontend/src/data/telemetryTypes.ts), with the same comments. A widget's `data.ts` builds on them instead of importing another widget's `data.ts`.
 
 If the widget sends commands, list them in its `README.md` too, with their parameters.
 

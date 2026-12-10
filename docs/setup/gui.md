@@ -150,4 +150,4 @@ After changing `mavlink/rover.xml`, see [MAVLink dialect](../system/mavlink.md#r
 
 ## Offline
 
-The field has no internet. Install all dependencies before you leave, and never add runtime downloads: no CDNs, web fonts or online map tiles. The production build loads nothing from outside its own folder, and the page's Content-Security-Policy (in `src/renderer/index.html`) blocks anything else.
+The field has no internet. Install all dependencies before you leave, and never add runtime downloads: no CDNs, web fonts or online map tiles. The production build loads nothing from outside its own folder, and the page's Content-Security-Policy (in `src/index.html`) blocks anything else.

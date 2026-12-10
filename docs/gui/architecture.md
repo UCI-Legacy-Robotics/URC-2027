@@ -101,7 +101,7 @@ The UI doesn't have to fit on one monitor. It's split into **screens**: full-win
 
 Every feature is a self-contained widget folder with its component, Storybook stories, a `data.ts` type for the data it needs and `fixtures.ts` fake data. The shell builds its layout from a **widget registry**, so adding a widget never means editing other widgets. Every widget knows whether it's in control or viewer mode and disables its controls in viewer mode.
 
-The widgets' `data.ts` files are the input to the message schema: the telemetry and command messages are designed from them and the MAVLink dialect.
+The widgets' `data.ts` files, with the shared types in `data/telemetryTypes.ts`, are the input to the message schema: the telemetry and command messages are designed from them and the MAVLink dialect.
 
 See [widgets.md](widgets.md) for how to write one.
 
@@ -169,14 +169,15 @@ gui/
 │   └── pyproject.toml
 └── frontend/
     ├── .storybook/
-    └── src/
-        ├── main/             # Electron main process
-        ├── preload/          # exposes the control/viewer mode flag
-        └── renderer/src/
-            ├── app/          # screens, top bar, mode, widget registry (registry.ts)
-            ├── components/   # base components: Panel, SectionHeader, StatusPill, Button, DataField, TopBar
-            ├── data/         # Zustand store; later the WebSocket client
-            └── widgets/      # one folder per widget, see widgets.md
+    ├── electron/             # Electron only: main.ts (windows), preload.ts (control-mode bridge)
+    └── src/                  # the UI, in Electron and in the browser
+        ├── shell/            # app shell: screens, top bar, window controls, widget areas
+        ├── core/             # mode, widget registry (registry.ts), screen list
+        ├── components/       # base components: StatusPill, DataField, RingGauge, …; ui/ for shadcn
+        ├── lib/              # formatting and status-color helpers
+        ├── data/             # Zustand stores, backend clients, shared telemetry types
+        ├── styles/           # main.css: Tailwind theme tokens
+        └── widgets/          # one folder per widget, see widgets.md
 ```
 
 ## Widget backlog
