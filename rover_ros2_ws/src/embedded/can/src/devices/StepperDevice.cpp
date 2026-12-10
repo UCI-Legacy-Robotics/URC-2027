@@ -9,7 +9,8 @@ StepperDevice::StepperDevice(
     uint8_t node_id,
     std::chrono::milliseconds rx_timeout,
     std::chrono::milliseconds control_timeout,
-    std::string manager_name)
+    std::string manager_name,
+    int32_t max_vel_steps_s)
     : CanDeviceFactory<StepperDevice>(
           name,
           CanFilter::can_simple(node_id),
@@ -18,6 +19,7 @@ StepperDevice::StepperDevice(
           std::move(manager_name),
           node_id),
       node_id_(node_id),
+      max_vel_steps_s_(max_vel_steps_s),
       setpoint_periodic_(create_periodic(
           std::chrono::microseconds(20000),  // 50 Hz
           [this]() { return build_normal_setpoint_frame(); },
@@ -41,7 +43,7 @@ bool StepperDevice::set_pos(int32_t pos_steps) noexcept {
 
 // rejects speeds over the limit; sends the mode only when switching into velocity mode
 bool StepperDevice::set_vel(int32_t vel_steps_s) noexcept {
-  if (vel_steps_s > kMaxVelStepsPerSec || vel_steps_s < -kMaxVelStepsPerSec) {
+  if (vel_steps_s > max_vel_steps_s_ || vel_steps_s < -max_vel_steps_s_) {
     return false;
   }
 
@@ -87,7 +89,7 @@ void StepperDevice::on_rx(const CanFrame& frame) {
 
 // --- Watchdog ---
 // on stale commands: switch to velocity 0 (skipped if the motor was never commanded)
-void StepperDevice::on_soft_block() {
+void StepperDevice::on_soft_block_trigger() {
   if (control_mode_.load(std::memory_order_acquire) == ControlMode::NO_CONTROL) {
     return;
   }

@@ -47,7 +47,8 @@ private:
       uint8_t node_id,
       std::chrono::milliseconds rx_timeout = std::chrono::milliseconds(100),
       std::chrono::milliseconds control_timeout = std::chrono::milliseconds(50),
-      std::string manager_name = "can0");
+      std::string manager_name = "can0",
+      int32_t max_vel_steps_s = 180);
 
   // Stepper CANSimple Command IDs
   static constexpr uint8_t kCmdHeartbeat = 0x001;
@@ -55,9 +56,6 @@ private:
   static constexpr uint8_t kCmdSetControllerMode = 0x00B;
   static constexpr uint8_t kCmdSetInputPos = 0x00C;
   static constexpr uint8_t kCmdSetInputVel = 0x00D;
-  // velocity limit
-  // TODO: make into parameter
-  static constexpr int32_t kMaxVelStepsPerSec = 180;
 
   std::optional<CanFrame> build_normal_setpoint_frame() const noexcept;
   std::optional<CanFrame> build_safe_setpoint_frame() const noexcept;
@@ -69,6 +67,8 @@ private:
   static int32_t unpack_i32(const uint8_t* src) noexcept;
 
   const uint8_t node_id_;
+  // velocity limit
+  const int32_t max_vel_steps_s_;
 
   std::atomic<ControlMode> control_mode_{ControlMode::NO_CONTROL};
   std::atomic<int32_t> target_pos_{0};
