@@ -12,7 +12,7 @@ import { VideoLinkDetails } from './VideoLinkDetails'
 /**
  * The 5 GHz video link at a glance, from the base radio: how much of the link video uses,
  * signal, fade margin, throughput and capacity toward the base. DETAILS opens both ends
- * with 5-minute graphs. Read-only: sends no commands.
+ * with graphs of the last minute. Read-only: sends no commands.
  */
 export function VideoLinkPanel({ data }: WidgetProps<VideoLinkData>): React.JSX.Element {
   const status = data?.status

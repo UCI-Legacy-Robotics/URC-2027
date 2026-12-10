@@ -13,8 +13,7 @@ const charts: ChartSpec<VideoRadioSample>[] = [
   {
     title: 'Signal',
     unit: 'dBm',
-    minSpan: 6,
-    smoothSeconds: 6,
+    minSpan: 2,
     lines: [
       { label: 'base', value: (s) => s.status.link?.base.signalDbm ?? null, color: 'fg-strong' },
       { label: 'rover', value: (s) => s.status.link?.rover.signalDbm ?? null, color: 'primary' }
@@ -23,8 +22,7 @@ const charts: ChartSpec<VideoRadioSample>[] = [
   {
     title: 'Fade margin',
     unit: 'dB',
-    minSpan: 6,
-    smoothSeconds: 6,
+    minSpan: 2,
     lines: [
       { label: 'base', value: (s) => s.status.link?.base.marginDb ?? null, color: 'fg-strong' },
       { label: 'rover', value: (s) => s.status.link?.rover.marginDb ?? null, color: 'primary' }
@@ -35,7 +33,7 @@ const charts: ChartSpec<VideoRadioSample>[] = [
     unit: 'Mb/s',
     digits: 1,
     zeroBased: true,
-    minSpan: 5,
+    minSpan: 1,
     lines: [
       {
         label: 'video',
@@ -116,12 +114,12 @@ function Direction({
   )
 }
 
-/** The 5 GHz link detail modal: both ends and both directions plus 5-minute graphs. */
+/** The 5 GHz link detail modal: both ends and both directions plus graphs of the last minute. */
 export function VideoLinkDetails({ data }: { data: VideoLinkData | undefined }): React.JSX.Element {
   const status = data?.status
   const link = status?.link ?? undefined
   return (
-    <DialogContent>
+    <DialogContent className="max-w-5xl">
       <div className="flex h-8 items-center gap-4 border-b border-border pr-12 pl-3">
         <DialogTitle>5 GHz link</DialogTitle>
         <DialogDescription asChild>
@@ -176,8 +174,8 @@ export function VideoLinkDetails({ data }: { data: VideoLinkData | undefined }):
         </div>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-xs tracking-wider text-fg-muted uppercase">Last 5 minutes</h3>
-          <div className="grid grid-cols-3 gap-2">
+          <h3 className="text-xs tracking-wider text-fg-muted uppercase">Last minute</h3>
+          <div className="grid grid-cols-2 gap-2">
             {charts.map((spec) => (
               <TimeSeriesChart
                 key={spec.title}
@@ -186,7 +184,7 @@ export function VideoLinkDetails({ data }: { data: VideoLinkData | undefined }):
                 time={sampleTime}
                 windowSeconds={windowSeconds}
                 syncKey="video-link"
-                className="h-32 bg-bg"
+                className="aspect-video border border-border bg-panel"
               />
             ))}
           </div>

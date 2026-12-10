@@ -38,9 +38,9 @@ const hot: JetsonStats = {
 
 const end = Date.UTC(2027, 4, 30, 15, 0, 0)
 
-/** Five minutes at 1 Hz, easing from `from` to `to` with a little deterministic wobble. */
+/** A minute at 1 Hz, easing from `from` to `to` with a little deterministic wobble. */
 function history(from: JetsonStats, to: JetsonStats): JetsonSample[] {
-  const count = 300
+  const count = 60
   const mix = (a: number | null, b: number | null, k: number, i: number): number | null =>
     a === null || b === null
       ? null

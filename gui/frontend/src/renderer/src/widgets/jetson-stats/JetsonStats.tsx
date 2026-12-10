@@ -13,7 +13,7 @@ import { JetsonDetails } from './JetsonDetails'
 
 /**
  * The rover Jetson at a glance: CPU and GPU load, junction temperature, power and RAM.
- * DETAILS opens every value with 5-minute graphs. Read-only: sends no commands.
+ * DETAILS opens every value with graphs of the last minute. Read-only: sends no commands.
  */
 export function JetsonStatsPanel({ data }: WidgetProps<JetsonStatsData>): React.JSX.Element {
   const stats = data?.stats

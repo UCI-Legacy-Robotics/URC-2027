@@ -85,6 +85,6 @@ export interface VideoRadioSample {
 export interface VideoLinkData {
   /** Missing until the backend sends the first. */
   status?: VideoRadioStatus
-  /** The last 5 minutes of statuses, oldest first. */
+  /** The last minute of statuses, oldest first. */
   history: VideoRadioSample[]
 }

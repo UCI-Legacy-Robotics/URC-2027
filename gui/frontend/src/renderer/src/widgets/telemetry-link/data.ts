@@ -59,6 +59,6 @@ export interface LinkSample {
 export interface TelemetryLinkData {
   /** Missing until the backend sends the first. */
   status?: TelemetryLinkStatus
-  /** The last 5 minutes of statuses, oldest first, about one per second. */
+  /** The last minute of statuses, oldest first, about one per second. */
   history: LinkSample[]
 }

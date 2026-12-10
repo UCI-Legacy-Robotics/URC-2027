@@ -37,9 +37,9 @@ const weak: TelemetryLinkStatus = {
 
 const end = Date.UTC(2027, 4, 30, 15, 0, 0)
 
-/** Five minutes at 1 Hz, easing from `from` to `to` with a little deterministic wobble. */
+/** A minute at 1 Hz, easing from `from` to `to` with a little deterministic wobble. */
 function history(from: TelemetryLinkStatus, to: TelemetryLinkStatus): LinkSample[] {
-  const count = 300
+  const count = 60
   const mix = (a: number | null, b: number | null, k: number, i: number, wobble: number): number =>
     (a ?? 0) + ((b ?? 0) - (a ?? 0)) * k + Math.sin(i * 0.9) * wobble
   return Array.from({ length: count }, (_, i) => {

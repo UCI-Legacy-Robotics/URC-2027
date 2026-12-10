@@ -31,11 +31,6 @@ export interface ChartSpec<T> {
   range?: (latest: T | undefined) => uPlot.Range.MinMax
   /** Smallest y-axis span when fitting, so small noise doesn't look like big swings. */
   minSpan: number
-  /**
-   * Draw each line as the mean of the last this many seconds, so sensor steps and noise
-   * don't hide the trend. The header still shows the latest raw value.
-   */
-  smoothSeconds?: number
 }
 
 /** Theme colors, read from the CSS variables the Tailwind theme defines. */
@@ -79,45 +74,12 @@ function fitRange<T>(
   return [low, low + span + 2 * pad]
 }
 
-/** The mean of each value and the non-null values within `seconds` before it. */
-function rollingMean(
-  times: number[],
-  values: (number | null)[],
-  seconds: number
-): (number | null)[] {
-  let start = 0
-  let sum = 0
-  let count = 0
-  return values.map((value, i) => {
-    if (value !== null) {
-      sum += value
-      count += 1
-    }
-    while (times[start] < times[i] - seconds) {
-      const old = values[start]
-      if (old !== null) {
-        sum -= old
-        count -= 1
-      }
-      start += 1
-    }
-    return value === null || count === 0 ? null : sum / count
-  })
-}
-
 function toData<T>(
   spec: ChartSpec<T>,
   samples: T[],
   time: (sample: T) => number
 ): uPlot.AlignedData {
-  const times = samples.map(time)
-  return [
-    times,
-    ...spec.lines.map((line) => {
-      const values = samples.map(line.value)
-      return spec.smoothSeconds ? rollingMean(times, values, spec.smoothSeconds) : values
-    })
-  ]
+  return [samples.map(time), ...spec.lines.map((line) => samples.map(line.value))]
 }
 
 /**

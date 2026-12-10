@@ -39,7 +39,7 @@ interface TelemetryStore {
 }
 
 /** How much history the store keeps, ms. */
-export const historyMs = 5 * 60 * 1000
+export const historyMs = 60 * 1000
 
 export const useTelemetryStore = create<TelemetryStore>()(() => ({
   backend: 'unknown',

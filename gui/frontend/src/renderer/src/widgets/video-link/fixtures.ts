@@ -31,9 +31,9 @@ const ok = (link: VideoLinkStats): VideoRadioStatus => ({
 
 const end = Date.UTC(2027, 4, 30, 15, 0, 0)
 
-/** Five minutes every 2 s, easing from `from` to `to` with a little deterministic wobble. */
+/** A minute every 2 s, easing from `from` to `to` with a little deterministic wobble. */
 function history(from: VideoLinkStats, to: VideoLinkStats): VideoRadioSample[] {
-  const count = 150
+  const count = 30
   const mix = (a: number | null, b: number | null, k: number, i: number, wobble: number): number =>
     (a ?? 0) + ((b ?? 0) - (a ?? 0)) * k + Math.sin(i * 0.8) * wobble
   return Array.from({ length: count }, (_, i) => {

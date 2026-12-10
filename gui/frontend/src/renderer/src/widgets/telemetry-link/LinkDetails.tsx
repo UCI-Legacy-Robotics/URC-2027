@@ -13,8 +13,7 @@ const charts: ChartSpec<LinkSample>[] = [
   {
     title: 'Signal',
     unit: 'dBm',
-    minSpan: 6,
-    smoothSeconds: 5,
+    minSpan: 2,
     lines: [
       { label: 'base', value: (s) => s.status.radio?.local.rssiDbm ?? null, color: 'fg-strong' },
       { label: 'rover', value: (s) => s.status.radio?.remote.rssiDbm ?? null, color: 'primary' }
@@ -23,8 +22,7 @@ const charts: ChartSpec<LinkSample>[] = [
   {
     title: 'Fade margin',
     unit: 'dB',
-    minSpan: 6,
-    smoothSeconds: 5,
+    minSpan: 2,
     lines: [
       { label: 'base', value: (s) => s.status.radio?.local.marginDb ?? null, color: 'fg-strong' },
       { label: 'rover', value: (s) => s.status.radio?.remote.marginDb ?? null, color: 'primary' }
@@ -35,14 +33,14 @@ const charts: ChartSpec<LinkSample>[] = [
     unit: '%',
     digits: 1,
     zeroBased: true,
-    minSpan: 5,
+    minSpan: 1,
     lines: [{ label: 'loss', value: (s) => s.status.lossPercent, color: 'fault' }]
   },
   {
     title: 'TX buffer',
     unit: '%',
     zeroBased: true,
-    minSpan: 10,
+    minSpan: 5,
     lines: [
       { label: 'buffer', value: (s) => s.status.radio?.txBufferPercent ?? null, color: 'caution' }
     ]
@@ -101,12 +99,12 @@ function End({ end }: { end: RadioEnd | undefined }): React.JSX.Element {
   )
 }
 
-/** The telemetry link detail modal: both ends of the radio link plus 5-minute graphs. */
+/** The telemetry link detail modal: both ends of the radio link plus graphs of the last minute. */
 export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): React.JSX.Element {
   const status = data?.status
   const radio = freshRadio(status)
   return (
-    <DialogContent>
+    <DialogContent className="max-w-4xl">
       <div className="flex h-8 items-center gap-4 border-b border-border pr-12 pl-3">
         <DialogTitle>900 MHz link</DialogTitle>
         <DialogDescription asChild>
@@ -172,7 +170,7 @@ export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): 
           </p>
         )}
 
-        <Section title="Last 5 minutes">
+        <Section title="Last minute">
           <div className="grid grid-cols-2 gap-2">
             {charts.map((spec) => (
               <TimeSeriesChart
@@ -182,7 +180,7 @@ export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): 
                 time={sampleTime}
                 windowSeconds={windowSeconds}
                 syncKey="telemetry-link"
-                className="h-32 bg-bg"
+                className="aspect-video border border-border bg-panel"
               />
             ))}
           </div>

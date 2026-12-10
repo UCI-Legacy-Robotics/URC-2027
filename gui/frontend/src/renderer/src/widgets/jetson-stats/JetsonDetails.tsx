@@ -11,30 +11,26 @@ import type { JetsonSample, JetsonStats, JetsonStatsData } from './data'
 import { gib, isStale, tjTone } from './format'
 import { Uptime } from './Uptime'
 
-// Zoom floors: a steady value draws as a calm line, a real change still fills the graph.
 const charts: ChartSpec<JetsonSample>[] = [
   {
     title: 'RAM',
     unit: 'GiB',
     digits: 2,
-    minSpan: 0.25,
-    smoothSeconds: 5,
+    minSpan: 0.05,
     lines: [{ label: 'used', value: (s) => gib(s.stats.ramUsedMiB), color: 'ok' }]
   },
   {
     title: 'Junction temp',
     unit: '°C',
     digits: 1,
-    minSpan: 2,
-    smoothSeconds: 5,
+    minSpan: 0.5,
     lines: [{ label: 'TJ', value: (s) => s.stats.tjTempC, color: 'caution' }]
   },
   {
     title: 'Power',
     unit: 'W',
     digits: 2,
-    minSpan: 1,
-    smoothSeconds: 5,
+    minSpan: 0.2,
     lines: [{ label: 'total', value: (s) => s.stats.powerW, color: 'fg-strong' }]
   }
 ]
@@ -105,12 +101,12 @@ function HeaderField({
   )
 }
 
-/** The Jetson detail modal: every value plus the last 5 minutes as graphs. */
+/** The Jetson detail modal: every value plus the last minute as graphs. */
 export function JetsonDetails({ data }: { data: JetsonStatsData | undefined }): React.JSX.Element {
   const stats = data?.stats
   const stale = isStale(data)
   return (
-    <DialogContent>
+    <DialogContent className="max-w-4xl">
       <div className="flex h-8 items-center gap-4 border-b border-border pr-12 pl-3">
         <DialogTitle>Jetson</DialogTitle>
         <DialogDescription asChild>
@@ -182,8 +178,8 @@ export function JetsonDetails({ data }: { data: JetsonStatsData | undefined }): 
           </div>
         )}
 
-        <Section title="Last 5 minutes">
-          <div className="grid grid-cols-3 gap-2">
+        <Section title="Last minute">
+          <div className="grid grid-cols-2 gap-2">
             {charts.map((spec) => (
               <TimeSeriesChart
                 key={spec.title}
@@ -192,7 +188,7 @@ export function JetsonDetails({ data }: { data: JetsonStatsData | undefined }): 
                 time={sampleTime}
                 windowSeconds={windowSeconds}
                 syncKey="jetson-stats"
-                className="h-32 bg-bg"
+                className="aspect-video border border-border bg-panel"
               />
             ))}
           </div>

@@ -56,6 +56,6 @@ export interface JetsonStatsData {
   ageMs?: number
   /** Health of the telemetry link the stats come over; they're stale unless `ok`. */
   link?: LinkState
-  /** The last 5 minutes of stats, oldest first, about one per second. */
+  /** The last minute of stats, oldest first, about one per second. */
   history: JetsonSample[]
 }

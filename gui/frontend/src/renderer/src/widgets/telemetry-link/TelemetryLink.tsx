@@ -12,8 +12,8 @@ import { LinkDetails } from './LinkDetails'
 
 /**
  * The 900 MHz telemetry link at a glance: signal, fade margin, packet loss, the radio's
- * transmit buffer and the data rate. DETAILS opens both ends of the link with 5-minute
- * graphs. Read-only: sends no commands.
+ * transmit buffer and the data rate. DETAILS opens both ends of the link with graphs of
+ * the last minute. Read-only: sends no commands.
  */
 export function TelemetryLinkPanel({ data }: WidgetProps<TelemetryLinkData>): React.JSX.Element {
   const status = data?.status
