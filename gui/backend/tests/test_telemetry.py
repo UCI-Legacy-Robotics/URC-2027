@@ -79,3 +79,9 @@ def test_sequence_gaps_count_as_loss(link_and_sender) -> None:  # type: ignore[n
     _wait_for(lambda: link.status()["lossPercent"] is not None)
     _wait_for(lambda: link.status()["lossPercent"] == pytest.approx(50.0))
     assert link.status()["state"] == "degraded"
+
+
+def test_skips_bytes_that_are_not_mavlink(link_and_sender) -> None:  # type: ignore[no-untyped-def]
+    link, send = link_and_sender
+    send(b"\x00\x30garbage" + _jetson_stats(0))
+    _wait_for(lambda: link.latest("JETSON_STATS") is not None)

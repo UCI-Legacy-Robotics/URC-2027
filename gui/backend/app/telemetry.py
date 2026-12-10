@@ -60,6 +60,9 @@ class TelemetryLink:
         )
         # mavutil only knows the dialects bundled with pymavlink, so swap in ours.
         self._link.mav = dialect.MAVLink(self._link, srcSystem=self._base_system_id)
+        # A serial radio delivers stray bytes and partial packets. mavutil sets this on the
+        # decoder it creates; without it, the first non-MAVLink byte raises.
+        self._link.mav.robust_parsing = True
         # Otherwise mavutil replaces it with its own dialect on the first packet when it
         # detects the MAVLink version.
         self._link.first_byte = False
@@ -133,7 +136,7 @@ class TelemetryLink:
         while not self._stopping.is_set():
             try:
                 msg = self._link.recv_match(blocking=True, timeout=0.5)
-            except OSError as err:
+            except (OSError, dialect.MAVError) as err:
                 log.warning("telemetry link read failed: %s", err)
                 self._stopping.wait(1.0)
                 continue
