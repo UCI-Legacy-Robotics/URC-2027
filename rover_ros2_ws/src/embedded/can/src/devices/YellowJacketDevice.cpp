@@ -29,8 +29,8 @@ YellowJacketDevice::YellowJacketDevice(
 
 void YellowJacketDevice::set_pos(float pos_rev) noexcept {
   target_pos_.store(pos_rev, std::memory_order_release);
-  if (control_mode_.load(std::memory_order_acquire) != ControlMode::POSITION) {
-    control_mode_.store(ControlMode::POSITION, std::memory_order_release);
+  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::POSITION) {
+    target_control_mode_.store(ControlMode::POSITION, std::memory_order_release);
     set_controller_mode_cmd_.send();
   }
   mark_control_updated();
@@ -38,8 +38,8 @@ void YellowJacketDevice::set_pos(float pos_rev) noexcept {
 
 void YellowJacketDevice::set_vel(float vel_rev_s) noexcept {
   target_vel_.store(vel_rev_s, std::memory_order_release);
-  if (control_mode_.load(std::memory_order_acquire) != ControlMode::VELOCITY) {
-    control_mode_.store(ControlMode::VELOCITY, std::memory_order_release);
+  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::VELOCITY) {
+    target_control_mode_.store(ControlMode::VELOCITY, std::memory_order_release);
     set_controller_mode_cmd_.send();
   }
   mark_control_updated();
@@ -48,8 +48,8 @@ void YellowJacketDevice::set_vel(float vel_rev_s) noexcept {
 void YellowJacketDevice::set_duty(int32_t duty_pwm) noexcept {
   // -32768 to 32767 range corresponding to -100% to 100% duty cycle
   target_duty_.store(duty_pwm, std::memory_order_release);
-  if (control_mode_.load(std::memory_order_acquire) != ControlMode::DUTY_CYCLE) {
-    control_mode_.store(ControlMode::DUTY_CYCLE, std::memory_order_release);
+  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::DUTY_CYCLE) {
+    target_control_mode_.store(ControlMode::DUTY_CYCLE, std::memory_order_release);
     set_controller_mode_cmd_.send();
   }
   mark_control_updated();
@@ -57,28 +57,51 @@ void YellowJacketDevice::set_duty(int32_t duty_pwm) noexcept {
 
 void YellowJacketDevice::on_rx(const CanFrame& frame) {
   switch (frame.can_simple_cmd_id()) {
-    case kCmdHeartbeat:
+    case kCmdHeartbeat: {
+      MotorState state = static_cast<MotorState>(frame.data[0]);
+      motor_state_.store(state, std::memory_order_release);
+
+      int16_t temp_0_1C;
+      std::memcpy(&temp_0_1C, &frame.data[1], sizeof(int16_t));
+      temp_est_.store(static_cast<float>(temp_0_1C) / 10.0f, std::memory_order_release);
+
+      int16_t current_10mA;
+      std::memcpy(&current_10mA, &frame.data[3], sizeof(int16_t));
+      current_est_.store(static_cast<float>(current_10mA) / 100.0f, std::memory_order_release);
+
+      // TODO: Handle error bitmask later
+
+      ControlMode mode = static_cast<ControlMode>(frame.data[7]);
+      motor_control_mode_.store(mode, std::memory_order_release);
       break;
-    case kCmdGetEncoderEstimates:
+    }
+    case kCmdGetEncoderEstimates: {
+      int32_t enc_tick_pos;
+      int32_t enc_tick_vel;
+      std::memcpy(&enc_tick_pos, &frame.data[0], sizeof(int32_t));
+      std::memcpy(&enc_tick_vel, &frame.data[4], sizeof(int32_t));
+      pos_est_.store(static_cast<float>(enc_tick_pos) / (motorToOutputRatio_ * encoderTicksPerRev_), std::memory_order_release);
+      vel_est_.store(static_cast<float>(enc_tick_vel) / (motorToOutputRatio_ * encoderTicksPerRev_), std::memory_order_release);
       break;
+    }
     default:
       break;
   }
 }
 
 std::optional<CanFrame> YellowJacketDevice::build_normal_setpoint_frame() const noexcept {
-  switch (control_mode_.load(std::memory_order_acquire)) {
+  switch (target_control_mode_.load(std::memory_order_acquire)) {
     case ControlMode::POSITION: {
       CanFrame f = CanFrame::make_can_simple(node_id_, kCmdSetInputPos, 8);
-      // float pos = target_pos_.load(std::memory_order_acquire);
-      // std::memcpy(&f.data[0], &target_pos_.load(std::memory_order_acquire), sizeof(int32_t));
+      int32_t enc_tick_pos = target_pos_.load(std::memory_order_acquire) * motorToOutputRatio_ * encoderTicksPerRev_;
+      std::memcpy(&f.data[0], &enc_tick_pos, sizeof(int32_t));
       return f;
     }
 
     case ControlMode::VELOCITY: {
       CanFrame f = CanFrame::make_can_simple(node_id_, kCmdSetInputVelandDuty, 8);
-      // float vel = target_vel_.load(std::memory_order_acquire);
-      // std::memcpy(&f.data[0], &target_vel_.load(std::memory_order_acquire), sizeof(int32_t));
+      int32_t enc_tick_vel = target_vel_.load(std::memory_order_acquire) * motorToOutputRatio_ * encoderTicksPerRev_;
+      std::memcpy(&f.data[0], &enc_tick_vel, sizeof(int32_t));
       return f;
     }
 
@@ -101,7 +124,7 @@ std::optional<CanFrame> YellowJacketDevice::build_safe_setpoint_frame() const no
 
 std::optional<CanFrame> YellowJacketDevice::build_control_mode_frame() const noexcept {
   CanFrame frame = CanFrame::make_can_simple(node_id_, kCmdSetControllerMode, 8);
-  const uint8_t control_mode_bytes[8] = {0x05, 0, 0, 0, static_cast<uint8_t>(control_mode_.load(std::memory_order_acquire)), 0, 0, 0};
+  const uint8_t control_mode_bytes[8] = {5, 0, 0, 0, static_cast<uint8_t>(target_control_mode_.load(std::memory_order_acquire)), 0, 0, 0};
   std::memcpy(frame.data.data(), control_mode_bytes, sizeof(control_mode_bytes));
   return frame;
 }

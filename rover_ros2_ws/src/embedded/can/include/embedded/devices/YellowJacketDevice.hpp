@@ -16,10 +16,18 @@
 class YellowJacketDevice : public CanDeviceFactory<YellowJacketDevice> {
 public:
   enum class ControlMode : uint8_t {
-    POSITION = 4,
-    VELOCITY = 3,
+    NO_CONTROL = 0,
     DUTY_CYCLE = 1,
-    NO_CONTROL = 0
+    CURRENT_LOOP = 2,
+    VELOCITY = 3,
+    POSITION = 4
+  };
+
+  enum class MotorState : uint8_t {
+    DISABLED = 0,
+    ENABLED = 1,
+    ESTOP = 2,
+    FAULT = 3
   };
 
   // --- Continuous Setpoints (Sampled at 200 Hz by setpoint_periodic_) ---
@@ -30,6 +38,10 @@ public:
   // --- Lock-Free Telemetry Getters (Updated by rx_loop) ---
   float get_pos() const noexcept { return pos_est_.load(std::memory_order_acquire); }
   float get_vel() const noexcept { return vel_est_.load(std::memory_order_acquire); }
+  float get_current() const noexcept { return current_est_.load(std::memory_order_acquire); }
+  float get_temp() const noexcept { return temp_est_.load(std::memory_order_acquire); }
+  MotorState get_motor_state() const noexcept { return motor_state_.load(std::memory_order_acquire); }
+  ControlMode get_motor_control_mode() const noexcept { return motor_control_mode_.load(std::memory_order_acquire); }
 
 protected:
   void on_rx(const CanFrame& frame) override;
@@ -42,7 +54,7 @@ private:
       uint8_t node_id,
       std::chrono::milliseconds rx_timeout = std::chrono::milliseconds(200),
       std::chrono::milliseconds control_timeout = std::chrono::milliseconds(100),
-      float motorToOutputRatio = 26.9,
+      float motorToOutputRatio = 188.61f,
       uint8_t encoderTicksPerRev = 28,
       std::string manager_name = "can0");
 
@@ -61,13 +73,17 @@ private:
   const float motorToOutputRatio_;
   const uint8_t encoderTicksPerRev_;
   
-  std::atomic<ControlMode> control_mode_{ControlMode::NO_CONTROL};
+  std::atomic<ControlMode> target_control_mode_{ControlMode::NO_CONTROL};
   std::atomic<float> target_pos_{0.0f};
   std::atomic<float> target_vel_{0.0f};
   std::atomic<int32_t> target_duty_{0};
 
-  std::atomic<float> pos_est_{0.0f};
-  std::atomic<float> vel_est_{0.0f};
+  std::atomic<float> pos_est_{0.0f}; // output shaft revolutions
+  std::atomic<float> vel_est_{0.0f}; // output shaft revolutions per second
+  std::atomic<float> current_est_{0.0f}; // A
+  std::atomic<float> temp_est_{0.0f}; // C
+  std::atomic<MotorState> motor_state_{MotorState::DISABLED};
+  std::atomic<ControlMode> motor_control_mode_{ControlMode::NO_CONTROL};
 
   // Explicit TX Message Members
   std::shared_ptr<PeriodicMessage> setpoint_periodic_;
