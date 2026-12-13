@@ -38,7 +38,7 @@ target_link_libraries(CanManagerCore
 # ==============================================================================
 add_library(CanDevices SHARED
   src/devices/ODriveDevice.cpp
-  src/devices/YellowJacketDevice.cpp
+  src/devices/RoboclawMotorDevice.cpp
 )
 
 target_link_libraries(CanDevices

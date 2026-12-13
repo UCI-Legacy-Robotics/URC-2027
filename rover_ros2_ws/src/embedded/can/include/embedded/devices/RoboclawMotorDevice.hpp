@@ -13,7 +13,7 @@
 #include <optional>
 #include <string>
 
-class YellowJacketDevice : public CanDeviceFactory<YellowJacketDevice> {
+class RoboclawMotorDevice : public CanDeviceFactory<RoboclawMotorDevice> {
 public:
   enum class ControlMode : uint8_t {
     NO_CONTROL = 0,
@@ -47,9 +47,9 @@ protected:
   void on_rx(const CanFrame& frame) override;
 
 private:
-  friend class CanDeviceFactory<YellowJacketDevice>;
+  friend class CanDeviceFactory<RoboclawMotorDevice>;
 
-  YellowJacketDevice(
+  RoboclawMotorDevice(
       const std::string& name,
       uint8_t node_id,
       std::chrono::milliseconds rx_timeout = std::chrono::milliseconds(200),
