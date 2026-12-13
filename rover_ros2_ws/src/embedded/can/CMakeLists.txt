@@ -61,6 +61,12 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/dev/test_control.cpp")
   install(TARGETS test_control DESTINATION lib/${PROJECT_NAME})
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/dev/test_roboclaw.cpp")
+  add_executable(test_roboclaw dev/test_roboclaw.cpp)
+  target_link_libraries(test_roboclaw PRIVATE CanDevices)
+  install(TARGETS test_roboclaw DESTINATION lib/${PROJECT_NAME})
+endif()
+
 # ==============================================================================
 # 4. INSTALLATION & AMENT EXPORTS
 # ==============================================================================
