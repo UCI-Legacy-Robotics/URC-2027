@@ -25,19 +25,19 @@ int main(int argc, char** argv) {
   std::cout << "Registered '" << rc2->name() << "' on " << interface_name << "\n";
 
 
-  for (int step = 0; step < 1000; ++step) {
-    if (step < 333) {
-      // First 3.3s: SLOW SPEED
-      rc1->set_vel(0.25);  
+  for (int step = 0; step < 2000; ++step) {
+    if (step < 666) {
+      // First 6.6s: VEL
+      rc1->set_vel(0.5);  
       rc2->set_vel(0.25);     
-    } else if (step < 666) {
-      // Next 3.3s: MID SPEED
-      rc1->set_vel(0.5);    
-      rc2->set_vel(0.5);
+    } else if (step < 1332) {
+      // Next 6.6s: POS
+      rc1->set_pos(0);    
+      rc2->set_pos(0);
     } else {
-      // Last 3.3s: FAST SPEED
-      rc1->set_duty(20000);
-      rc2->set_duty(20000);
+      // Last 3.3s: DUTY
+      rc1->set_duty(10000);
+      rc2->set_duty(10000);
     }
 
     if (step % 20 == 0) {
