@@ -56,6 +56,13 @@ int main(int argc, char** argv) {
 
   rc1->set_duty(0);
   rc2->set_duty(0);
+  
+  // Test to see of error flag of motor idle is reported
+  std::this_thread::sleep_for(5000ms);
+
+  for (const auto& error : rc1->get_errors()) {
+    std::cout << "Error: " << (error.isError ? "YES" : "NO") << " | Flag: " << static_cast<int>(error.errorFlag) << "\n";
+  }
 
   std::this_thread::sleep_for(50ms); // Wait for the last command to be sent before shutting down
   std::cout << "Shutdown complete.\n";

@@ -30,6 +30,30 @@ public:
     FAULT = 3
   };
 
+  enum class ErrorFlag : uint16_t {
+    NONE = 0,
+    ESTOP_ERROR = 1,
+    OVER_TEMP_ERROR = 2,
+    LOGIC_BATT_HIGH_ERROR = 3,
+    LOGIC_BATT_LOW_ERROR = 4,
+    MOTOR_ERROR = 5,
+    MOTOR_SPEED_ERROR = 6,
+    MOTOR_POSITION_ERROR = 7,
+    MOTOR_CURRENT_ERROR = 8,
+    OVER_CURRENT_WARN = 9,
+    MAIN_BATT_HIGH_WARN = 10,
+    MAIN_BATT_LOW_WARN = 11,
+    TEMP_WARN = 12,
+    IDLE_WARN = 13,
+    RESET_WARN = 14,
+    OVER_REGEN_WARN = 15
+  };
+
+  struct ErrorStatus {
+    bool isError;
+    ErrorFlag errorFlag;
+  };
+
   // --- Continuous Setpoints (Sampled at 200 Hz by setpoint_periodic_) ---
   void set_pos(float pos_rev) noexcept;
   void set_vel(float vel_rev_s) noexcept;
@@ -42,6 +66,7 @@ public:
   float get_temp() const noexcept { return temp_est_.load(std::memory_order_acquire); }
   MotorState get_motor_state() const noexcept { return motor_state_.load(std::memory_order_acquire); }
   ControlMode get_motor_control_mode() const noexcept { return motor_control_mode_.load(std::memory_order_acquire); }
+  std::vector<ErrorStatus> get_errors() noexcept;
 
 protected:
   void on_rx(const CanFrame& frame) override;
@@ -82,6 +107,7 @@ private:
   std::atomic<float> vel_est_{0.0f}; // output shaft revolutions per second
   std::atomic<float> current_est_{0.0f}; // A
   std::atomic<float> temp_est_{0.0f}; // C
+  std::atomic<uint16_t> error_flags_{0}; // bitfield of Roboclaw error flags
   std::atomic<MotorState> motor_state_{MotorState::DISABLED};
   std::atomic<ControlMode> motor_control_mode_{ControlMode::NO_CONTROL};
 

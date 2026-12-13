@@ -55,6 +55,22 @@ void RoboclawMotorDevice::set_duty(int32_t duty_pwm) noexcept {
   mark_control_updated();
 }
 
+std::vector<RoboclawMotorDevice::ErrorStatus> RoboclawMotorDevice::get_errors() noexcept {
+  uint16_t error_flags = error_flags_.fetch_and(0x00FF, std::memory_order_acq_rel); // Clear the upper byte of error flags after reading
+  std::vector<RoboclawMotorDevice::ErrorStatus> errors;
+  for (uint16_t i = 0; i < 8; ++i) {
+    if (error_flags & (1 << i)) {
+      errors.push_back({true, static_cast<RoboclawMotorDevice::ErrorFlag>(i+1)});
+    }
+  }
+  for (uint16_t i = 8; i < 15; ++i) {
+    if (error_flags & (1 << i)) {
+      errors.push_back({false, static_cast<RoboclawMotorDevice::ErrorFlag>(i+1)});
+    }
+  }
+  return errors;
+}
+
 void RoboclawMotorDevice::on_rx(const CanFrame& frame) {
   switch (frame.can_simple_cmd_id()) {
     case kCmdHeartbeat: {
@@ -69,7 +85,9 @@ void RoboclawMotorDevice::on_rx(const CanFrame& frame) {
       std::memcpy(&current_10mA, &frame.data[3], sizeof(int16_t));
       current_est_.store(static_cast<float>(current_10mA) / 100.0f, std::memory_order_release);
 
-      // TODO: Handle error bitmask later
+      uint16_t error_flags;
+      std::memcpy(&error_flags, &frame.data[5], sizeof(uint16_t));
+      error_flags_.fetch_or(error_flags, std::memory_order_release);
 
       ControlMode mode = static_cast<ControlMode>(frame.data[7]);
       motor_control_mode_.store(mode, std::memory_order_release);
