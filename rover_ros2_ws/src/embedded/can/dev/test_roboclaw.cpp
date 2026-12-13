@@ -32,12 +32,12 @@ int main(int argc, char** argv) {
       rc2->set_vel(0.25);     
     } else if (step < 666) {
       // Next 3.3s: MID SPEED
-      rc1->set_duty(20000);    
-      rc2->set_duty(20000);
+      rc1->set_vel(0.5);    
+      rc2->set_vel(0.5);
     } else {
-      // Last 3.3s: MAX SPEED
-      rc1->set_vel(1.5);
-      rc2->set_vel(1.5);
+      // Last 3.3s: FAST SPEED
+      rc1->set_duty(20000);
+      rc2->set_duty(20000);
     }
 
     if (step % 20 == 0) {
@@ -54,8 +54,8 @@ int main(int argc, char** argv) {
     std::this_thread::sleep_for(10ms);
   }
 
-  rc1->set_vel(0);
-  rc2->set_vel(0);
+  rc1->set_duty(0);
+  rc2->set_duty(0);
 
   std::this_thread::sleep_for(50ms); // Wait for the last command to be sent before shutting down
   std::cout << "Shutdown complete.\n";
