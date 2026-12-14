@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from rover_telemetry.telemetry_node import main
+
+main()

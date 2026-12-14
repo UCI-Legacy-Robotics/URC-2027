@@ -4,12 +4,18 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  main: {},
-  preload: {},
+  main: {
+    build: { rolldownOptions: { input: { index: resolve('electron/main.ts') } } }
+  },
+  preload: {
+    build: { rolldownOptions: { input: { index: resolve('electron/preload.ts') } } }
+  },
   renderer: {
+    root: resolve('src'),
+    build: { rolldownOptions: { input: resolve('src/index.html') } },
     resolve: {
       alias: {
-        '@renderer': resolve('src/renderer/src')
+        '@renderer': resolve('src')
       }
     },
     plugins: [react(), tailwindcss()]

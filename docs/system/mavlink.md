@@ -18,21 +18,18 @@ All in `mavlink/`:
 | What | Value |
 | ---- | ----- |
 | Rover system ID | `1` |
-| Base station system ID | `255` (ground station convention) |
+| Base station system ID | `255` (ground station convention), component `190` (`MAV_COMP_ID_MISSIONPLANNER`) |
+| RFD900x radio (its own `RADIO_STATUS`) | system `51`, component `68` (`'3'`, `'D'`), fixed by the SiK firmware |
 | Custom message IDs | `48000`–`48999` |
 | Custom `MAV_CMD` values | `48000`–`48999` |
 
-System IDs are configured in each side's settings (for the backend, `gui/backend/app/config.py`), not hardcoded. No dialect bundled with pymavlink uses the 48000–48999 range.
+System IDs are configured in each side's settings (for the backend, `gui/backend/app/settings.py`), not hardcoded. No dialect bundled with pymavlink uses the 48000–48999 range.
 
 Allocated so far:
 
 | ID | Name | Kind |
 | -- | ---- | ---- |
-| 48000 | `ROVER_STATUS` | message (placeholder fields) |
-| 48001 | `ROVER_VIDEO_STATUS` | message |
-| 48000 | `MAV_CMD_ROVER_VIDEO_SELECT_CAMERA` | command |
-| 48001 | `MAV_CMD_ROVER_VIDEO_SET_BITRATE` | command |
-| 48002 | `MAV_CMD_ROVER_VIDEO_SET_RESOLUTION` | command |
+| 48000 | `JETSON_STATS` | message, 1 Hz, 56-byte payload (see [Jetson stats](../rover/jetson-stats.md)) |
 
 ## Adding a message
 
@@ -54,4 +51,4 @@ gui/backend/scripts/gen_mavlink.sh
 
 Commit the regenerated `gui/backend/app/generated/rover.py` with the XML change.
 
-The rover's `rover_telemetry` package will generate from the same `rover.xml` when it's written.
+Rover: `rover_telemetry` generates `rover_dialect.py` from `rover.xml` with mavgen on every `colcon build`, so nothing is committed. Rebuild it after a dialect change. See [rover_telemetry](../rover/rover-telemetry.md).

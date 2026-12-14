@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>jetson_stats</name>
+  <version>0.1.0</version>
+  <description>Publishes the Jetson's load, memory, temperatures and power from jtop as rover_interfaces/JetsonStats.</description>
+  <maintainer email="TODO@todo.com">Ethan Shih</maintainer>
+  <license>BSD-3-Clause</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>rover_interfaces</exec_depend>
+  <!-- jtop (pip package jetson-stats) isn't listed: it has no rosdep key and
+       is installed by hand on the Jetson only. See docs/rover/jetson-stats.md. -->
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

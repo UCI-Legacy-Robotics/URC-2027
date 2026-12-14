@@ -5,8 +5,7 @@
     "vite.web.config.*",
     ".storybook/main.ts",
     ".storybook/manager.ts",
-    "src/main/**/*",
-    "src/preload/**/*"
+    "electron/**/*"
   ],
   "compilerOptions": {
     "composite": true,
