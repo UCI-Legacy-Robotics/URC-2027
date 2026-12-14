@@ -12,6 +12,7 @@
   <exec_depend>robot_localization</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>ros2_control_drive</exec_depend>
 
 
   <test_depend>ament_lint_auto</test_depend>
