@@ -8,6 +8,9 @@
 #include <cstring>
 #include <optional>
 #include <string>
+#include <iostream>
+#include <memory>
+#include <thread>
 
 #include <linux/can.h>
 #include <linux/can/raw.h>
@@ -20,6 +23,8 @@
 // Mock Odrive Device to simulate real device when testing in virtual CAN interface (vcan0)
 // This is useful for testing the ODriveDevice class without requiring a physical ODrive device 
 // connected to the system.
+
+using namespace std::chrono_literals;
 
 namespace {
 constexpr uint8_t kCmdHeartbeat = 0x01;
@@ -85,6 +90,7 @@ std::optional<CanFrame> respond(const CanFrame& request, std::array<MockDrive, 6
       if (request.dlc >= 4) {
         drive.axis_state = static_cast<uint8_t>(read_u32(request.data.data()));
       }
+      std::this_thread::sleep_for(5000ms); // Wait for 5s before sending ack response
       return heartbeat(node_id, drive);
     case kCmdSetInputPosition:
       if (request.dlc >= 4) {
