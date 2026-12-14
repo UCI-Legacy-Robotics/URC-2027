@@ -358,6 +358,16 @@ class Enum(Dict[int, EnumEntry]):
 
 enums: Dict[str, Enum] = {}
 
+# ROVER_PI
+enums["ROVER_PI"] = Enum()
+enums["ROVER_PI"].bitmask = False
+ROVER_PI_TELEM = 0
+enums["ROVER_PI"][0] = EnumEntry("ROVER_PI_TELEM", """Telemetry Pi: the RFD900x radio and rover_telemetry.""")
+ROVER_PI_CAN = 1
+enums["ROVER_PI"][1] = EnumEntry("ROVER_PI_CAN", """CAN Pi: the CAN HAT, drive motor nodes and ros2_control.""")
+ROVER_PI_ENUM_END = 2
+enums["ROVER_PI"][2] = EnumEntry("ROVER_PI_ENUM_END", """""")
+
 # HL_FAILURE_FLAG
 enums["HL_FAILURE_FLAG"] = Enum()
 enums["HL_FAILURE_FLAG"].bitmask = True
@@ -6317,6 +6327,7 @@ enums["MAV_COMPONENT"][251] = EnumEntry("MAV_COMPONENT_ENUM_END", """""")
 MAVLINK_MSG_ID_BAD_DATA = -1
 MAVLINK_MSG_ID_UNKNOWN = -2
 MAVLINK_MSG_ID_JETSON_STATS = 48000
+MAVLINK_MSG_ID_PI_STATS = 48001
 MAVLINK_MSG_ID_SYS_STATUS = 1
 MAVLINK_MSG_ID_SYSTEM_TIME = 2
 MAVLINK_MSG_ID_PING = 4
@@ -6583,6 +6594,58 @@ class MAVLink_jetson_stats_message(MAVLink_message):
 # Define name on the class for backwards compatibility (it is now msgname).
 # Done with setattr to hide the class variable from mypy.
 setattr(MAVLink_jetson_stats_message, "name", mavlink_msg_deprecated_name_property())
+
+
+class MAVLink_pi_stats_message(MAVLink_message):
+    """
+    Raspberry Pi 4 load, memory, temperature and throttle flags, from
+    the pi_stats node on each Pi. Sent at 1 Hz per Pi.
+    """
+
+    id = MAVLINK_MSG_ID_PI_STATS
+    msgname = "PI_STATS"
+    fieldnames = ["pi_id", "cpu_load", "cpu_core_load", "cpu_freq", "ram_used", "ram_total", "swap_used", "swap_total", "cpu_temp", "core_voltage", "throttled", "disk_used", "disk_total", "uptime"]
+    ordered_fieldnames = ["throttled", "disk_used", "disk_total", "uptime", "cpu_freq", "ram_used", "ram_total", "swap_used", "swap_total", "cpu_temp", "core_voltage", "pi_id", "cpu_load", "cpu_core_load"]
+    fieldtypes = ["uint8_t", "uint8_t", "uint8_t", "uint16_t", "uint16_t", "uint16_t", "uint16_t", "uint16_t", "int16_t", "uint16_t", "uint32_t", "uint32_t", "uint32_t", "uint32_t"]
+    fielddisplays_by_name: Dict[str, str] = {}
+    fieldenums_by_name: Dict[str, str] = {"pi_id": "ROVER_PI"}
+    fieldunits_by_name: Dict[str, str] = {"cpu_load": "%", "cpu_core_load": "%", "cpu_freq": "MHz", "ram_used": "MiB", "ram_total": "MiB", "swap_used": "MiB", "swap_total": "MiB", "cpu_temp": "cdegC", "core_voltage": "mV", "disk_used": "MiB", "disk_total": "MiB", "uptime": "s"}
+    native_format = bytearray(b"<IIIIHHHHHhHBBB")
+    orders = [11, 12, 13, 4, 5, 6, 7, 8, 9, 10, 0, 1, 2, 3]
+    lengths = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4]
+    array_lengths = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4]
+    crc_extra = 39
+    unpacker = struct.Struct("<IIIIHHHHHhHBB4B")
+    instance_field = None
+    instance_offset = -1
+
+    def __init__(self, pi_id: int, cpu_load: int, cpu_core_load: Sequence[int], cpu_freq: int, ram_used: int, ram_total: int, swap_used: int, swap_total: int, cpu_temp: int, core_voltage: int, throttled: int, disk_used: int, disk_total: int, uptime: int):
+        MAVLink_message.__init__(self, MAVLink_pi_stats_message.id, MAVLink_pi_stats_message.msgname)
+        self._fieldnames = MAVLink_pi_stats_message.fieldnames
+        self._instance_field = MAVLink_pi_stats_message.instance_field
+        self._instance_offset = MAVLink_pi_stats_message.instance_offset
+        self.pi_id = pi_id
+        self.cpu_load = cpu_load
+        self.cpu_core_load = cpu_core_load
+        self.cpu_freq = cpu_freq
+        self.ram_used = ram_used
+        self.ram_total = ram_total
+        self.swap_used = swap_used
+        self.swap_total = swap_total
+        self.cpu_temp = cpu_temp
+        self.core_voltage = core_voltage
+        self.throttled = throttled
+        self.disk_used = disk_used
+        self.disk_total = disk_total
+        self.uptime = uptime
+
+    def pack(self, mav: "MAVLink", force_mavlink1: bool = False) -> bytes:
+        return self._pack(mav, self.crc_extra, self.unpacker.pack(self.throttled, self.disk_used, self.disk_total, self.uptime, self.cpu_freq, self.ram_used, self.ram_total, self.swap_used, self.swap_total, self.cpu_temp, self.core_voltage, self.pi_id, self.cpu_load, self.cpu_core_load[0], self.cpu_core_load[1], self.cpu_core_load[2], self.cpu_core_load[3]), force_mavlink1=force_mavlink1)
+
+
+# Define name on the class for backwards compatibility (it is now msgname).
+# Done with setattr to hide the class variable from mypy.
+setattr(MAVLink_pi_stats_message, "name", mavlink_msg_deprecated_name_property())
 
 
 class MAVLink_sys_status_message(MAVLink_message):
@@ -16659,6 +16722,7 @@ setattr(MAVLink_heartbeat_message, "name", mavlink_msg_deprecated_name_property(
 
 mavlink_map: Dict[int, Type[MAVLink_message]] = {
     MAVLINK_MSG_ID_JETSON_STATS: MAVLink_jetson_stats_message,
+    MAVLINK_MSG_ID_PI_STATS: MAVLink_pi_stats_message,
     MAVLINK_MSG_ID_SYS_STATUS: MAVLink_sys_status_message,
     MAVLINK_MSG_ID_SYSTEM_TIME: MAVLink_system_time_message,
     MAVLINK_MSG_ID_PING: MAVLink_ping_message,
@@ -17316,6 +17380,52 @@ class MAVLink(object):
 
         """
         self.send(self.jetson_stats_encode(cpu_load, cpu_core_load, gpu_load, ram_used, ram_total, swap_used, swap_total, cpu_temp, gpu_temp, tj_temp, power, fan, disk_used, disk_total, nvpmodel, jetson_clocks, uptime), force_mavlink1=force_mavlink1)
+
+    def pi_stats_encode(self, pi_id: int, cpu_load: int, cpu_core_load: Sequence[int], cpu_freq: int, ram_used: int, ram_total: int, swap_used: int, swap_total: int, cpu_temp: int, core_voltage: int, throttled: int, disk_used: int, disk_total: int, uptime: int) -> MAVLink_pi_stats_message:
+        """
+        Raspberry Pi 4 load, memory, temperature and throttle flags, from the
+        pi_stats node on each Pi. Sent at 1 Hz per Pi.
+
+        pi_id                     : Which Pi this is. (type:uint8_t, values:ROVER_PI)
+        cpu_load                  : Mean load of the CPU cores. [%] (type:uint8_t)
+        cpu_core_load             : Load of each CPU core. [%] (type:uint8_t)
+        cpu_freq                  : Current ARM clock. Drops when the Pi throttles. [MHz] (type:uint16_t)
+        ram_used                  : RAM in use. [MiB] (type:uint16_t)
+        ram_total                 : Total RAM. [MiB] (type:uint16_t)
+        swap_used                 : Swap in use. [MiB] (type:uint16_t)
+        swap_total                : Total swap. [MiB] (type:uint16_t)
+        cpu_temp                  : SoC temperature. [cdegC] (type:int16_t)
+        core_voltage              : SoC core voltage. [mV] (type:uint16_t)
+        throttled                 : Raw vcgencmd get_throttled bitmask. Bits 0-3 now, 16-19 since boot: under-voltage, frequency capped, throttled, soft temperature limit. (type:uint32_t)
+        disk_used                 : Root filesystem space in use. [MiB] (type:uint32_t)
+        disk_total                : Root filesystem size. [MiB] (type:uint32_t)
+        uptime                    : Time since the Pi booted. [s] (type:uint32_t)
+
+        """
+        return MAVLink_pi_stats_message(pi_id, cpu_load, cpu_core_load, cpu_freq, ram_used, ram_total, swap_used, swap_total, cpu_temp, core_voltage, throttled, disk_used, disk_total, uptime)
+
+    def pi_stats_send(self, pi_id: int, cpu_load: int, cpu_core_load: Sequence[int], cpu_freq: int, ram_used: int, ram_total: int, swap_used: int, swap_total: int, cpu_temp: int, core_voltage: int, throttled: int, disk_used: int, disk_total: int, uptime: int, force_mavlink1: bool = False) -> None:
+        """
+        Raspberry Pi 4 load, memory, temperature and throttle flags, from the
+        pi_stats node on each Pi. Sent at 1 Hz per Pi.
+
+        pi_id                     : Which Pi this is. (type:uint8_t, values:ROVER_PI)
+        cpu_load                  : Mean load of the CPU cores. [%] (type:uint8_t)
+        cpu_core_load             : Load of each CPU core. [%] (type:uint8_t)
+        cpu_freq                  : Current ARM clock. Drops when the Pi throttles. [MHz] (type:uint16_t)
+        ram_used                  : RAM in use. [MiB] (type:uint16_t)
+        ram_total                 : Total RAM. [MiB] (type:uint16_t)
+        swap_used                 : Swap in use. [MiB] (type:uint16_t)
+        swap_total                : Total swap. [MiB] (type:uint16_t)
+        cpu_temp                  : SoC temperature. [cdegC] (type:int16_t)
+        core_voltage              : SoC core voltage. [mV] (type:uint16_t)
+        throttled                 : Raw vcgencmd get_throttled bitmask. Bits 0-3 now, 16-19 since boot: under-voltage, frequency capped, throttled, soft temperature limit. (type:uint32_t)
+        disk_used                 : Root filesystem space in use. [MiB] (type:uint32_t)
+        disk_total                : Root filesystem size. [MiB] (type:uint32_t)
+        uptime                    : Time since the Pi booted. [s] (type:uint32_t)
+
+        """
+        self.send(self.pi_stats_encode(pi_id, cpu_load, cpu_core_load, cpu_freq, ram_used, ram_total, swap_used, swap_total, cpu_temp, core_voltage, throttled, disk_used, disk_total, uptime), force_mavlink1=force_mavlink1)
 
     def sys_status_encode(self, onboard_control_sensors_present: int, onboard_control_sensors_enabled: int, onboard_control_sensors_health: int, load: int, voltage_battery: int, current_battery: int, battery_remaining: int, drop_rate_comm: int, errors_comm: int, errors_count1: int, errors_count2: int, errors_count3: int, errors_count4: int, onboard_control_sensors_present_extended: int = 0, onboard_control_sensors_enabled_extended: int = 0, onboard_control_sensors_health_extended: int = 0) -> MAVLink_sys_status_message:
         """

@@ -30,6 +30,7 @@ Allocated so far:
 | ID | Name | Kind |
 | -- | ---- | ---- |
 | 48000 | `JETSON_STATS` | message, 1 Hz, 56-byte payload (see [Jetson stats](../rover/jetson-stats.md)) |
+| 48001 | `PI_STATS` | message, 1 Hz per Pi, 36-byte payload; `pi_id` is a `ROVER_PI` enum (see [Pi stats](../rover/pi-stats.md)) |
 
 ## Adding a message
 
