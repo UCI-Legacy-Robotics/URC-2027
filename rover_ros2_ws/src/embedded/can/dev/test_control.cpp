@@ -37,11 +37,19 @@ int main(int argc, char** argv) {
   }
 
   // 3. Send service message with ACK: put ODrive into CLOSED_LOOP_CONTROL (8)
-  std::cout << "[Service] Requesting CLOSED_LOOP_CONTROL...\n";
+  std::cout << "[Service] Requesting CLOSED_LOOP_CONTROL, this time nonblocking...\n";
   const auto service_status = odrive->set_axis(ODriveDevice::kAxisStateClosedLoop);
   if (service_status == ServiceStatus::STARTED) {
     while (odrive->axis_service_state() == ServiceState::WAITING) {
-      std::this_thread::sleep_for(10ms);
+      std::cout << "[Service] Awaiting response... \n";
+      const auto new_service_status = odrive->set_axis(ODriveDevice::kAxisStateIdle);
+      if (new_service_status == ServiceStatus::BUSY) {
+        std::cout << "[Service] GOOD: Sending new serive request while old active reports BUSY... \n";
+      }
+      else {
+        std::cout << "[Service] BAD: Sending new serive request while old active doesn't report BUSY... \n";
+      }
+      std::this_thread::sleep_for(200ms);
     }
 
     if (odrive->axis_service_state() == ServiceState::RECEIVED) {
@@ -54,6 +62,29 @@ int main(int argc, char** argv) {
     std::cout << "[Service] Request not sent: service channel is busy.\n";
   } else {
     std::cout << "[Service] Request not sent: CAN manager is unavailable.\n";
+  }
+
+  std::cout << "[Service] Requesting CLOSED_LOOP_CONTROL again, this time blocking...\n";
+  const auto blocking_status = odrive->set_axis_blocking(ODriveDevice::kAxisStateClosedLoop);
+  switch (blocking_status) {
+    case ServiceStatus::RECEIVED:
+      std::cout << "[Service] ACK received! Axis is in CLOSED_LOOP_CONTROL.\n";
+      break;
+    case ServiceStatus::BUSY:
+      std::cout << "[Service] Request not sent: service channel is busy.\n";
+      break;
+    case ServiceStatus::TIMEOUT:
+      std::cout << "[Service] Timed out waiting for ODrive heartbeat ACK.\n";
+      break;
+    case ServiceStatus::UNAVAILABLE:
+      std::cout << "[Service] Request not sent: CAN manager is unavailable.\n";
+      break;
+    case ServiceStatus::CANCELLED:
+      std::cout << "[Service] Request was cancelled.\n";
+      break;
+    case ServiceStatus::STARTED:
+      std::cout << "[Service] Unexpected status for a blocking request.\n";
+      break;
   }
 
   std::array<float, 20> positions{};
