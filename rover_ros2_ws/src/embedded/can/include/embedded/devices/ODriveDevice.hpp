@@ -45,9 +45,9 @@ public:
 
   // --- Service Message With ACK (Retries until Heartbeat confirms target state) ---
   /// @brief Blocking request until timed out or response received
-  /// @return Timed out or receied response state with response message if applicable
+  /// @return The request outcome; RECEIVED means the requested state was confirmed
   /// @warning Function will halt the calling thread until completed, don't use in time-critical loops such as subsystem motor control
-  ServiceResponse set_axis_blocking(uint32_t requested_state, std::chrono::milliseconds retry_interval = std::chrono::milliseconds(1000), uint8_t max_retries = 5);
+  ServiceStatus set_axis_blocking(uint32_t requested_state, std::chrono::milliseconds retry_interval = std::chrono::milliseconds(1000), uint8_t max_retries = 5);
 
   /// @brief Nonblocking request run asynchronously, use only if blocking behavior not feasible
   /// @return Whether message started, busy, or unavailable

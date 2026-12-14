@@ -58,7 +58,7 @@ ServiceStatus ODriveDevice::set_axis(uint32_t requested_state, std::chrono::mill
       build_axis_ack_matcher(requested_state));
 }
 
-ServiceResponse ODriveDevice::set_axis_blocking(uint32_t requested_state, std::chrono::milliseconds retry_interval, uint8_t max_retries) {
+ServiceStatus ODriveDevice::set_axis_blocking(uint32_t requested_state, std::chrono::milliseconds retry_interval, uint8_t max_retries) {
   CanFrame req = CanFrame::make_can_simple(node_id_, kCmdSetAxisState, 4);
   pack_u32(req.data.data(), requested_state);
 
@@ -66,7 +66,7 @@ ServiceResponse ODriveDevice::set_axis_blocking(uint32_t requested_state, std::c
       req,
       retry_interval,
       max_retries,
-      build_axis_ack_matcher(requested_state));
+      build_axis_ack_matcher(requested_state)).status;
 }
 
 bool ODriveDevice::set_origin(float origin_pos_rev) {
