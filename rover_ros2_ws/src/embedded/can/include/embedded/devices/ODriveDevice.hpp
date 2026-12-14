@@ -44,12 +44,21 @@ public:
   }
 
   // --- Service Message With ACK (Retries until Heartbeat confirms target state) ---
-  bool set_axis(uint32_t requested_state);
+  /// @brief Blocking request until timed out or response received
+  /// @return Timed out or receied response state with response message if applicable
+  /// @warning Function will halt the calling thread until completed, don't use in time-critical loops such as subsystem motor control
+  ServiceResponse set_axis_blocking(uint32_t requested_state, std::chrono::milliseconds retry_interval = std::chrono::milliseconds(1000), uint8_t max_retries = 5);
+
+  /// @brief Nonblocking request run asynchronously, use only if blocking behavior not feasible
+  /// @return Whether message started, busy, or unavailable
+  ServiceStatus set_axis(uint32_t requested_state, std::chrono::milliseconds retry_interval = std::chrono::milliseconds(1000), uint8_t max_retries = 5);
+  /// @brief  Used to poll state of current request in caller thread, mainly used for nonblocking response checking
   ServiceState axis_service_state() const noexcept { return axis_service_->state(); }
+  /// @brief  Used to collect and then reset response if request state is RECEIVED, mainly used for nonblocking response collection
   bool check_and_clear_axis_ack() { return axis_service_->take_response().has_value(); }
 
   // --- Immediate One-Shot Commands ---
-  bool set_origin(float origin_pos_rev = 0.0f);
+  bool set_origin(float origin_pos_rev);
   bool clear_errors();
 
 protected:
@@ -78,6 +87,7 @@ private:
 
   std::optional<CanFrame> build_normal_setpoint_frame() const noexcept;
   std::optional<CanFrame> build_safe_setpoint_frame() const noexcept;
+  static ServiceChannel::AckMatcher build_axis_ack_matcher(uint32_t requested_state);
 
   static void pack_float(uint8_t* dst, float val) noexcept;
   static void pack_u32(uint8_t* dst, uint32_t val) noexcept;
@@ -96,7 +106,6 @@ private:
   std::atomic<float> torque_est_{0.0f};
   std::atomic<uint32_t> current_axis_state_{0};
   std::atomic<uint32_t> axis_error_{0};
-  std::atomic<uint32_t> expected_axis_state_{0};
 
   // Explicit TX Message Members
   std::shared_ptr<PeriodicMessage> setpoint_periodic_;

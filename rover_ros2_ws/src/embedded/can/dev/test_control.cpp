@@ -38,16 +38,22 @@ int main(int argc, char** argv) {
 
   // 3. Send service message with ACK: put ODrive into CLOSED_LOOP_CONTROL (8)
   std::cout << "[Service] Requesting CLOSED_LOOP_CONTROL...\n";
-  if (odrive->set_axis(ODriveDevice::kAxisStateClosedLoop)) {
+  const auto service_status = odrive->set_axis(ODriveDevice::kAxisStateClosedLoop);
+  if (service_status == ServiceStatus::STARTED) {
     while (odrive->axis_service_state() == ServiceState::WAITING) {
       std::this_thread::sleep_for(10ms);
     }
 
     if (odrive->axis_service_state() == ServiceState::RECEIVED) {
       std::cout << "[Service] ACK received! Axis is in CLOSED_LOOP_CONTROL.\n";
+      odrive->check_and_clear_axis_ack();
     } else {
       std::cout << "[Service] Timed out waiting for ODrive heartbeat ACK.\n";
     }
+  } else if (service_status == ServiceStatus::BUSY) {
+    std::cout << "[Service] Request not sent: service channel is busy.\n";
+  } else {
+    std::cout << "[Service] Request not sent: CAN manager is unavailable.\n";
   }
 
   std::array<float, 20> positions{};

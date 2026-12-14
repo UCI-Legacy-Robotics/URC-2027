@@ -21,12 +21,7 @@ ODriveDevice::ODriveDevice(
           std::chrono::microseconds(20000), // 50 Hz
           [this]() { return build_normal_setpoint_frame(); },
           [this]() { return build_safe_setpoint_frame(); })),
-      axis_service_(create_service([this](const CanFrame& f) {
-        // ODrive acknowledges Set_Axis_State when Heartbeat byte[4] matches requested state
-        return f.can_simple_cmd_id() == kCmdHeartbeat && f.dlc >= 5 &&
-               f.data[4] ==
-                   static_cast<uint8_t>(expected_axis_state_.load(std::memory_order_acquire));
-      })),
+          axis_service_(create_service(ServiceChannel::AckMatcher{})),
       set_origin_cmd_(create_immediate([this]() -> std::optional<CanFrame> {
         return CanFrame::make_can_simple(node_id_, kCmdSetAbsolutePos, 4);
       })),
@@ -52,14 +47,26 @@ void ODriveDevice::set_torque(float torque_nm) noexcept {
   mark_control_updated();
 }
 
-bool ODriveDevice::set_axis(uint32_t requested_state) {
-  expected_axis_state_.store(requested_state, std::memory_order_release);
-
+ServiceStatus ODriveDevice::set_axis(uint32_t requested_state, std::chrono::milliseconds retry_interval, uint8_t max_retries) {
   CanFrame req = CanFrame::make_can_simple(node_id_, kCmdSetAxisState, 4);
   pack_u32(req.data.data(), requested_state);
 
-  // Dispatches immediately and retries every 1 s up to 5 times until Heartbeat confirms state
-  return axis_service_->send(req, std::chrono::milliseconds(1000), 5);
+  return axis_service_->send(
+      req,
+      retry_interval,
+      max_retries,
+      build_axis_ack_matcher(requested_state));
+}
+
+ServiceResponse ODriveDevice::set_axis_blocking(uint32_t requested_state, std::chrono::milliseconds retry_interval, uint8_t max_retries) {
+  CanFrame req = CanFrame::make_can_simple(node_id_, kCmdSetAxisState, 4);
+  pack_u32(req.data.data(), requested_state);
+
+  return axis_service_->send_blocking(
+      req,
+      retry_interval,
+      max_retries,
+      build_axis_ack_matcher(requested_state));
 }
 
 bool ODriveDevice::set_origin(float origin_pos_rev) {
@@ -131,6 +138,13 @@ std::optional<CanFrame> ODriveDevice::build_safe_setpoint_frame() const noexcept
   pack_float(&f.data[0], 0.0f);
   pack_float(&f.data[4], 0.0f);
   return f;
+}
+
+ServiceChannel::AckMatcher ODriveDevice::build_axis_ack_matcher(uint32_t requested_state) {
+  return [requested_state](const CanFrame& frame) {
+    return frame.can_simple_cmd_id() == kCmdHeartbeat && frame.dlc >= 5 &&
+           frame.data[4] == static_cast<uint8_t>(requested_state);
+  };
 }
 
 void ODriveDevice::pack_float(uint8_t* dst, float val) noexcept {
