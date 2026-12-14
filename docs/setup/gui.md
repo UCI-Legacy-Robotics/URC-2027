@@ -92,17 +92,20 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 `ws://<host>:8000/ws/telemetry` streams rover telemetry as JSON, read by `data/telemetry.ts` in the frontend. It's read-only: the backend ignores anything a client sends. Every event has a `type` and `data`:
 
-- **Rover messages**, pushed as soon as each MAVLink message is decoded, with `ageMs` since it arrived. A new client first gets the latest of each. The backend converts them to display units (°C, W, %), with `null` where the rover didn't report a value. Only `jetsonStats` (`JETSON_STATS`) so far; `app/messages.py` lists what's sent.
+- **Rover messages**, pushed as soon as each MAVLink message is decoded, with `ageMs` since it arrived. A new client first gets the latest of each, and of `PI_STATS` the latest from each Pi. The backend converts them to display units (°C, W, V, %), with `null` where the rover didn't report a value. `app/messages.py` lists what's sent:
+  - `jetsonStats` (`JETSON_STATS`, see [Jetson stats](../rover/jetson-stats.md)).
+  - `piStats` (`PI_STATS`, see [Pi stats](../rover/pi-stats.md)), one per Pi. `pi` says which: `telem` or `can`. `throttle` is the throttle bitmask as named flags, `underVoltage`, `freqCapped`, `throttled` and `softTempLimit`, each under `now` and `sinceBoot`; it's `null` when the Pi couldn't read it.
 - **`link`**, the telemetry link's health, every second and as soon as its state changes: `state` (`ok`, `degraded` or `lost`, the `LinkState` of the link-status widget), `lastSeenMs` since the last MAVLink packet from the rover, and `lossPercent` over the last 10 s, counted from gaps in MAVLink sequence numbers. It's `degraded` after 2.5 s of silence or above 20% loss, and `lost` after 5 s. Also `messagesPerSecond` and `bytesPerSecond` from the rover over the last 10 s, and `radio`: the RFD900x's own `RADIO_STATUS` (RSSI, noise floor and fade margin at each end in dBm and dB, `txBufferPercent` (how full; the radio reports the free space and the backend turns it around), and its `rxErrors` and `corrected` counters), or `null` when there is none. The radio only sends it with MAVLink framing on (`S6:MAVLINK=1`) and once it has seen MAVLink from the laptop, from its own system and component ID (`'3'`, `'D'`), and never over UDP. That's why the backend sends a ground-station `HEARTBEAT` once a second; the rover doesn't act on it yet. The backend logs the first message from each system and component it hears, which shows whether it arrives.
 
 ```json
 {"type": "jetsonStats", "ageMs": 3, "data": {"cpuPercent": 1, "cpuTempC": 48.09, "powerW": 6.72, "nvpmodel": "MAXN_SUPER", ...}}
+{"type": "piStats", "ageMs": 2, "data": {"pi": "telem", "cpuPercent": 1, "cpuFreqMHz": 600, "cpuTempC": 43.82, "coreVolts": 0.914, "throttle": {"now": {"underVoltage": false, ...}, "sinceBoot": {...}}, ...}}
 {"type": "link", "data": {"state": "ok", "lastSeenMs": 340, "lossPercent": 0.0, "messagesPerSecond": 1.0, "bytesPerSecond": 68, "radio": {"ageMs": 400, "local": {"rssiDbm": -69.1, "noiseDbm": -102.8, "marginDb": 33.7}, "remote": {...}, "txBufferPercent": 4, "rxErrors": 3, "corrected": 41}}}
 ```
 
 ### Telemetry link
 
-The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), which is how it runs until the RFD900x is up (over Tailscale, the laptop must be on the Jetson's tailnet so the Jetson can reach it). For the radio, set the serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/ttyUSB0,57600`. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used.
+The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), which is how it runs until the RFD900x is up (over Tailscale, the laptop must be on the telemetry Pi's tailnet so the Pi can reach it). For the radio, set the serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/ttyUSB0,57600`. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used.
 
 ### Base station video
 

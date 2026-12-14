@@ -23,6 +23,15 @@ def _jetson_stats(seq: int, system_id: int = 1) -> bytes:
     return bytes(msg.pack(mav))
 
 
+def _pi_stats(pi_id: int, seq: int = 0) -> bytes:
+    mav = dialect.MAVLink(None, srcSystem=1, srcComponent=191)
+    mav.seq = seq
+    msg = dialect.MAVLink_pi_stats_message(
+        pi_id, 3, [1, 2, 0, 7], 600, 681, 7802, 0, 0, 4382, 914, 0, 6126, 59362, 3939,
+    )  # fmt: skip
+    return bytes(msg.pack(mav))
+
+
 def _wait_for(condition, timeout_s: float = 2.0) -> None:  # type: ignore[no-untyped-def]
     deadline = time.monotonic() + timeout_s
     while not condition():
@@ -66,6 +75,20 @@ def test_decodes_jetson_stats(link_and_sender) -> None:  # type: ignore[no-untyp
     assert fields["cpu_core_load"][:2] == [10, 30]
     assert fields["nvpmodel"] == "MAXN_SUPER"
     assert link.status()["state"] == "ok"
+
+
+def test_keeps_the_latest_from_each_pi(link_and_sender) -> None:  # type: ignore[no-untyped-def]
+    link, send = link_and_sender
+    send(_pi_stats(dialect.ROVER_PI_TELEM, seq=0))
+    send(_pi_stats(dialect.ROVER_PI_CAN, seq=1))
+    _wait_for(lambda: link.latest("PI_STATS", dialect.ROVER_PI_CAN) is not None)
+
+    _received_at, fields = link.latest("PI_STATS", dialect.ROVER_PI_TELEM)
+    assert fields["pi_id"] == dialect.ROVER_PI_TELEM
+    assert sorted(f["pi_id"] for t, _, f in link.latest_all() if t == "PI_STATS") == [
+        dialect.ROVER_PI_TELEM,
+        dialect.ROVER_PI_CAN,
+    ]
 
 
 def test_ignores_other_systems(link_and_sender) -> None:  # type: ignore[no-untyped-def]
