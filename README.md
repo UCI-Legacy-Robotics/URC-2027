@@ -23,14 +23,16 @@ gui/                      # base station GUI (no ROS)
 └── frontend/             # Electron + React + TypeScript app (control) / browser viewer
 mavlink/                  # MAVLink dialect XML shared by the rover and gui/backend
 docs/                     # all docs, start at docs/README.md
+docs-site/                # the docs site that renders docs/ (Fumadocs, Vercel)
 ```
 
 The rover runs ROS 2. The base station doesn't: `gui/backend` decodes MAVLink from the radio and streams it to the GUI, which runs as an Electron app (the only control client) on the base laptop and as a read-only viewer in browsers on the base Wi-Fi.
 
 ## Docs
 
-All docs are in [`docs/`](docs/README.md). Start with:
+All docs are in [`docs/`](docs/README.md), and on the docs site at https://legacy.ethanshih.com/docs. Start with:
 
+- [Comms setup](docs/setup/comms.md): the rover computers and the telemetry link, on one page
 - [Rover setup](docs/setup/rover.md): Ubuntu/WSL, ROS 2 Jazzy, building the workspace
 - [GUI setup](docs/setup/gui.md): native on macOS, Windows or Linux
 - [System overview](docs/system/overview.md)

@@ -7,6 +7,7 @@ UCI Legacy Robotics rover software for the University Rover Challenge 2027. The 
 - `gui/backend/`: FastAPI server that owns the radio, decodes MAVLink and streams telemetry over WebSockets. Python with uv. See `gui/backend/AGENTS.md`.
 - `mavlink/`: the MAVLink dialect (`rover.xml`) shared by the rover and `gui/backend`.
 - `docs/`: all developer docs, indexed in `docs/README.md`. READMEs next to code hold only a one-line description, commands and links back to `docs/`.
+- `docs-site/`: the docs site (Fumadocs on Next.js, Vercel) that renders `docs/` at https://legacy.ethanshih.com/docs. See `docs-site/AGENTS.md`.
 
 Setup, branch naming, commit format and the PR process for humans are in `CONTRIBUTING.md`. Read the doc for the area you're working in before changing it; this file only adds what an agent needs on top.
 
@@ -17,7 +18,7 @@ Setup, branch naming, commit format and the PR process for humans are in `CONTRI
 - Commits and PR titles are Conventional Commits: `type(scope): summary`, lowercase, imperative, no trailing period, scope matching the branch's subsystem. Use `!` plus a body for breaking changes such as a renamed topic or message field.
 - Write PR descriptions, commit messages and issue bodies for a reviewer who wasn't in your session: say what changed and why, name the packages, nodes, topics, messages, widgets and files that changed and what changed about each. Don't refer to the conversation, intermediate attempts or your own process.
 - Don't add `Co-Authored-By` trailers or AI-attribution lines (such as "Generated with Claude Code" or "Written by Codex") to commits, PRs or issues. Commits are authored by the user's git identity.
-- Update `docs/` in the same change as the code it describes. Write each fact once and link to it; use Mermaid for diagrams.
+- Update `docs/` in the same change as the code it describes. Write each fact once and link to it, or pull its section into a how-to guide with `::embed` (see `docs/README.md#writing-docs`); use Mermaid for diagrams.
 - Do small steps when the user asks for them: finish one, verify it, summarize, and stop for review.
 
 ## MAVLink dialect
