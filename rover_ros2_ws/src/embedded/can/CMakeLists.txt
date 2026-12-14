@@ -8,6 +8,8 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(Threads REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_components REQUIRED)
+find_package(rover_interfaces REQUIRED)
 
 # ==============================================================================
 # 1. CORE LIBRARY (SocketCAN Manager, Base Device, & Polymorphic TxMessages)
@@ -47,7 +49,30 @@ target_link_libraries(CanDevices
 )
 
 # ==============================================================================
-# 3. OPTIONAL STANDALONE TEST EXECUTABLE
+# 3. ROS 2 COMPONENT
+# ==============================================================================
+add_library(RoboclawMotorComponent SHARED
+  src/components/RoboclawMotorComponent.cpp
+)
+
+target_compile_features(RoboclawMotorComponent PUBLIC cxx_std_17)
+
+target_link_libraries(RoboclawMotorComponent
+  PUBLIC
+    CanDevices
+    rclcpp::rclcpp
+    rclcpp_components::component
+    rover_interfaces::rover_interfaces
+)
+
+rclcpp_components_register_node(
+  RoboclawMotorComponent
+  PLUGIN "embedded_can::RoboclawMotorComponent"
+  EXECUTABLE roboclaw_motor_component
+)
+
+# ==============================================================================
+# 4. OPTIONAL STANDALONE TEST EXECUTABLE
 # ==============================================================================
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/dev/mock_device.cpp")
   add_executable(mock_device dev/mock_device.cpp)
@@ -68,10 +93,10 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/dev/test_roboclaw.cpp")
 endif()
 
 # ==============================================================================
-# 4. INSTALLATION & AMENT EXPORTS
+# 5. INSTALLATION & AMENT EXPORTS
 # ==============================================================================
 install(
-  TARGETS CanManagerCore CanDevices
+  TARGETS CanManagerCore CanDevices RoboclawMotorComponent
   EXPORT export_embedded_pkg
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib

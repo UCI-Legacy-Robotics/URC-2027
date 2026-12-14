@@ -29,7 +29,8 @@ RoboclawMotorDevice::RoboclawMotorDevice(
 
 void RoboclawMotorDevice::set_pos(float pos_rev) noexcept {
   target_pos_.store(pos_rev, std::memory_order_release);
-  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::POSITION) {
+  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::POSITION 
+    || get_motor_control_mode() != ControlMode::POSITION) {
     target_control_mode_.store(ControlMode::POSITION, std::memory_order_release);
     set_controller_mode_cmd_.send();
   }
@@ -38,7 +39,8 @@ void RoboclawMotorDevice::set_pos(float pos_rev) noexcept {
 
 void RoboclawMotorDevice::set_vel(float vel_rev_s) noexcept {
   target_vel_.store(vel_rev_s, std::memory_order_release);
-  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::VELOCITY) {
+  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::VELOCITY 
+    || get_motor_control_mode() != ControlMode::VELOCITY) {
     target_control_mode_.store(ControlMode::VELOCITY, std::memory_order_release);
     set_controller_mode_cmd_.send();
   }
@@ -48,8 +50,18 @@ void RoboclawMotorDevice::set_vel(float vel_rev_s) noexcept {
 void RoboclawMotorDevice::set_duty(int32_t duty_pwm) noexcept {
   // -32768 to 32767 range corresponding to -100% to 100% duty cycle
   target_duty_.store(duty_pwm, std::memory_order_release);
-  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::DUTY_CYCLE) {
+  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::DUTY_CYCLE 
+    || get_motor_control_mode() != ControlMode::DUTY_CYCLE) {
     target_control_mode_.store(ControlMode::DUTY_CYCLE, std::memory_order_release);
+    set_controller_mode_cmd_.send();
+  }
+  mark_control_updated();
+}
+
+void RoboclawMotorDevice::disable_control() noexcept {
+  if (target_control_mode_.load(std::memory_order_acquire) != ControlMode::NO_CONTROL 
+    || get_motor_control_mode() != ControlMode::NO_CONTROL) {
+    target_control_mode_.store(ControlMode::NO_CONTROL, std::memory_order_release);
     set_controller_mode_cmd_.send();
   }
   mark_control_updated();
@@ -129,7 +141,8 @@ std::optional<CanFrame> RoboclawMotorDevice::build_normal_setpoint_frame() const
       std::memcpy(&f.data[0], &duty, sizeof(int32_t));
       return f;
     }
-
+    case ControlMode::NO_CONTROL: {}
+    case ControlMode::CURRENT_LOOP: {}
     default: {}
   }
   return std::nullopt;
