@@ -57,7 +57,7 @@
       <field type="uint32_t" name="throttled" invalid="UINT32_MAX">Raw vcgencmd get_throttled bitmask. Bits 0-3 now, 16-19 since boot: under-voltage, frequency capped, throttled, soft temperature limit.</field>
       <field type="uint32_t" name="disk_used" units="MiB">Root filesystem space in use.</field>
       <field type="uint32_t" name="disk_total" units="MiB">Root filesystem size.</field>
-      <field type="uint32_t" name="uptime" units="s">Time since the Pi booted.</field>
+      <field type="uint32_t" name="uptime" units="s" invalid="UINT32_MAX">Time since the Pi booted.</field>
     </message>
   </messages>
 </mavlink>
