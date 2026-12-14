@@ -1,12 +1,16 @@
 #ifndef YELLOWJACKET_HARDWARE__YELLOWJACKET_SYSTEM_HPP_
 #define YELLOWJACKET_HARDWARE__YELLOWJACKET_SYSTEM_HPP_
 
+#include <chrono>
 #include <string>
 #include <vector>
 
 #include "hardware_interface/system_interface.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/state.hpp"
+#include <memory>
+#include "embedded/core/CanManager.hpp"
+#include "embedded/devices/YellowJacketDevice.hpp"
 
 namespace yellowjacket_hardware
 {
@@ -38,11 +42,16 @@ private:
   bool stop_motors();
   void close_transport();
   bool connected_{false};
+  std::shared_ptr<CanManager> can_manager_;
+  std::vector<std::shared_ptr<YellowJacketDevice>> motors_;
   std::string can_interface_{"can0"};
   // Never resize these after exporting pointers into them.
   std::vector<double> commands_;    // Wheel rad/s.
   std::vector<double> positions_;   // Wheel radians, from encoder feedback.
   std::vector<double> velocities_;  // Wheel rad/s, from encoder feedback.
+  // Log every motor once per second, independently for read and write.
+  std::chrono::steady_clock::time_point next_read_log_{};
+  std::chrono::steady_clock::time_point next_write_log_{};
 };
 
 }  // namespace yellowjacket_hardware

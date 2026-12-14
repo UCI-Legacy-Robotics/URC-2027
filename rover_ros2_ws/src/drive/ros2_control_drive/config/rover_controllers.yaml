@@ -1,0 +1,23 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 50
+    use_sim_time: false
+    diff_cont:
+      type: diff_drive_controller/DiffDriveController
+    joint_broad:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+diff_cont:
+  ros__parameters:
+    left_wheel_names: ['left_front_wheel_joint', 'left_middle_wheel_joint', 'left_back_wheel_joint']
+    right_wheel_names: ['right_front_wheel_joint', 'right_middle_wheel_joint', 'right_back_wheel_joint']
+    # Measured from drive_description URDF/meshes: middle/back track 0.6453 m (front 0.6524 m);
+    # tire radius 0.115 m front, 0.116 m middle/back.
+    wheel_separation: 0.6453
+    wheel_radius: 0.115
+    position_feedback: false
+    open_loop: false
+    enable_odom_tf: false
+
+    publish_rate: 50.0
+    
