@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<!-- Flat ground with a few static boxes, for checking that Nav2 sees and avoids obstacles.
+     The rover spawns at the origin facing +x. Sensors/IMU systems come from the rover URDF. -->
+<sdf version="1.10">
+  <world name="obstacles">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- Declaring any system turns off Gazebo's defaults, so list the ones we need. -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>
+          <material>
+            <ambient>0.6 0.5 0.4 1</ambient>
+            <diffuse>0.6 0.5 0.4 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Directly ahead: blocks a straight 5 m goal so the planner must go around. -->
+    <model name="box_ahead">
+      <static>true</static>
+      <pose>3 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1 1 1</size></box></geometry>
+          <material><ambient>0.8 0.2 0.2 1</ambient><diffuse>0.8 0.2 0.2 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Off to the left: a long low wall. -->
+    <model name="wall_left">
+      <static>true</static>
+      <pose>2 3 0.4 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>4 0.3 0.8</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>4 0.3 0.8</size></box></geometry>
+          <material><ambient>0.2 0.4 0.8 1</ambient><diffuse>0.2 0.4 0.8 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Behind-right, rotated: something to see during a 360 spin. -->
+    <model name="box_right">
+      <static>true</static>
+      <pose>-2 -3 0.75 0 0 0.6</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>1.5 1.5 1.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>1.5 1.5 1.5</size></box></geometry>
+          <material><ambient>0.2 0.7 0.3 1</ambient><diffuse>0.2 0.7 0.3 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Further out: a small box below the camera's near view when close. -->
+    <model name="box_small">
+      <static>true</static>
+      <pose>6 -1.5 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.5 0.5 0.5</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.5 0.5 0.5</size></box></geometry>
+          <material><ambient>0.9 0.7 0.1 1</ambient><diffuse>0.9 0.7 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

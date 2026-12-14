@@ -8,8 +8,19 @@
 <robot name="drive_description"
        xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:arg name="hardware_plugin" default="mock_components/GenericSystem"/>
+  <xacro:arg name="sim" default="false"/>
   <xacro:include filename="ros2_control.xacro"/>
-  <xacro:rover_ros2_control hardware_plugin="$(arg hardware_plugin)"/>
+  <xacro:if value="$(arg sim)">
+    <xacro:rover_ros2_control hardware_plugin="gz_ros2_control/GazeboSimSystem"/>
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(find ros2_control_drive)/config/rover_controllers.yaml</parameters>
+      </plugin>
+    </gazebo>
+  </xacro:if>
+  <xacro:unless value="$(arg sim)">
+    <xacro:rover_ros2_control hardware_plugin="$(arg hardware_plugin)"/>
+  </xacro:unless>
 
   <link name="base_link"/>
 
@@ -359,6 +370,32 @@
     <axis xyz="0 1 0"/>
     <limit effort="30" velocity="20"/>
   </joint>
+
+  <gazebo reference="zed_camera_link">
+    <sensor name="zed_depth" type="rgbd_camera">
+      <update_rate>15</update_rate>
+      <topic>zed</topic>
+      <gz_frame_id>zed_camera_link</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.91</horizontal_fov>
+        <image><width>640</width><height>360</height></image>
+        <clip><near>0.3</near><far>20</far></clip>
+      </camera>
+    </sensor>
+  </gazebo>
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <update_rate>100</update_rate>
+      <topic>imu/data</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+    </sensor>
+  </gazebo>
+  <gazebo>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+  </gazebo>
 
 </robot>
 

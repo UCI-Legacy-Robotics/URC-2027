@@ -24,6 +24,11 @@
   <exec_depend>hardware_interface</exec_depend>
   <exec_depend>yellowjacket_hardware</exec_depend>
 
+  <!-- Gazebo simulation dependencies -->
+  <exec_depend>gz_ros2_control</exec_depend>
+  <exec_depend>ros_gz_sim</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+
   <!-- Meshes referenced by package://drive_description/... URIs in the URDF. -->
   <exec_depend>drive_description</exec_depend>
 
