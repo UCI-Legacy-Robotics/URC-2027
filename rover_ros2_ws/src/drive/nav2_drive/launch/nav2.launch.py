@@ -8,18 +8,20 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-static_map_odom = Node(
-    package='tf2_ros',
-    executable='static_transform_publisher',
-    arguments=['--frame-id', 'map', '--child-frame-id', 'odom'],
-    condition=UnlessCondition(use_gps),
-)
 
 def generate_launch_description():
     pkg = get_package_share_directory('nav2_drive')
     nav2_bringup = get_package_share_directory('nav2_bringup')
     ekf_yaml = os.path.join(pkg, 'config', 'ekf.yaml')
     use_gps = LaunchConfiguration('use_gps')
+
+    # Without GPS, nothing provides map -> odom, so pin them together.
+    static_map_odom = Node(
+        package='tf2_ros',
+        executable='static_transform_publisher',
+        arguments=['--frame-id', 'map', '--child-frame-id', 'odom'],
+        condition=UnlessCondition(use_gps),
+    )
 
     # Node names must match the top-level blocks in ekf.yaml.
     ekf_local = Node(
@@ -66,6 +68,7 @@ def generate_launch_description():
             'use_gps', default_value='false',
             description='Start ekf_global + navsat_transform (map -> odom). Needs GPS and IMU.'),
         ekf_local,
+        static_map_odom,
         ekf_global,
         navsat_transform,
         nav2,
