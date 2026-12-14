@@ -105,7 +105,7 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ### Telemetry link
 
-The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), which is how it runs until the RFD900x is up (over Tailscale, the laptop must be on the telemetry Pi's tailnet so the Pi can reach it). For the radio, set the serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/ttyUSB0,57600`. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used.
+The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), for bench tests without the radio (see [Test without the radio](../rover/rover-telemetry.md#test-without-the-radio)). For the radio, set the base RFD900x's serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/serial/by-id/<radio>,57600`. On Linux, your user must be in the `dialout` group to open it. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used.
 
 ### Base station video
 
