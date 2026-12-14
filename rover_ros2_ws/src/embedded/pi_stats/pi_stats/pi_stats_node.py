@@ -1,4 +1,4 @@
-"""Publish a Raspberry Pi 4's stats as rover_interfaces/PiStats on pi/stats."""
+"""Publish a Raspberry Pi 4's stats as rover_interfaces/PiStats on stats, in the Pi's namespace."""
 
 import rclpy
 from rclpy.executors import ExternalShutdownException
@@ -16,9 +16,9 @@ class PiStatsNode(Node):
         interval = self.declare_parameter('interval', 1.0).value
         self.host = self.declare_parameter('host', '').value
         if not self.host:
-            raise ValueError('Set the host parameter, e.g. -p host:=radio_pi')
+            raise ValueError('Set the host parameter, e.g. -p host:=telem_pi')
         self.reader = PiStatsReader()
-        self.publisher = self.create_publisher(PiStats, 'pi/stats', qos_profile_sensor_data)
+        self.publisher = self.create_publisher(PiStats, 'stats', qos_profile_sensor_data)
         self.create_timer(interval, self.publish)
 
     def publish(self):

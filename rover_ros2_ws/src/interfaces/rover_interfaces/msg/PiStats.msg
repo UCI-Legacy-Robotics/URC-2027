@@ -3,7 +3,7 @@
 
 std_msgs/Header header
 
-string host                      # which Pi, e.g. radio_pi, can_pi
+string host                      # which Pi, e.g. telem_pi, can_pi
 
 float32 cpu_percent              # mean over cores
 float32[] cpu_core_percent       # one per core

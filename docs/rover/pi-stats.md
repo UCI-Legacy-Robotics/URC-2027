@@ -1,10 +1,10 @@
 # Pi stats
 
-`pi_stats` (`rover_ros2_ws/src/embedded/pi_stats`) publishes a Raspberry Pi 4's CPU load and clock, memory, SoC temperature, core voltage, throttle flags, disk and uptime as [`rover_interfaces/PiStats`](../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/PiStats.msg). One instance runs on each rover Pi: the radio Pi and the CAN Pi. It has no MAVLink code; it is the Pi counterpart of [Jetson stats](jetson-stats.md).
+`pi_stats` (`rover_ros2_ws/src/embedded/pi_stats`) publishes a Raspberry Pi 4's CPU load and clock, memory, SoC temperature, core voltage, throttle flags, disk and uptime as [`rover_interfaces/PiStats`](../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/PiStats.msg). One instance runs on each rover Pi: the telemetry Pi and the CAN Pi. It has no MAVLink code; it is the Pi counterpart of [Jetson stats](jetson-stats.md).
 
 | | |
 | - | - |
-| Topic | `pi/stats` in the Pi's namespace: `/radio_pi/pi/stats`, `/can_pi/pi/stats` |
+| Topic | `stats` in the Pi's namespace: `/telem_pi/stats`, `/can_pi/stats` |
 | QoS | sensor data: best effort, keep last 5 |
 | Rate | one message per `interval` |
 | Language | Python, reading `/proc`, `/sys` and `vcgencmd` directly (no psutil) |
@@ -42,7 +42,7 @@ On battery power, a supply sagging under load shows up here (bit 0, then bit 16)
 | Name | Default | |
 | ---- | ------- | - |
 | `interval` | `1.0` | Publish period, in seconds. |
-| `host` | none, required | Which Pi this is: `radio_pi` or `can_pi`. Copied into each message. |
+| `host` | none, required | Which Pi this is: `telem_pi` or `can_pi`. Copied into each message. |
 
 Set the namespace to match `host`, so each Pi's topic is distinct across the switch.
 
@@ -77,14 +77,14 @@ Without `vcgencmd` the node still runs and publishes everything else; it logs a 
 cd rover_ros2_ws
 colcon build --symlink-install --packages-up-to pi_stats
 source install/setup.bash
-ros2 run pi_stats pi_stats --ros-args -r __ns:=/radio_pi -p host:=radio_pi
+ros2 run pi_stats pi_stats --ros-args -r __ns:=/telem_pi -p host:=telem_pi
 ```
 
 On the CAN Pi use `__ns:=/can_pi` and `host:=can_pi`. From any rover computer (`ROS_DOMAIN_ID=42`, see [Rover setup](../setup/rover.md#ros-domain)):
 
 ```bash
-ros2 topic echo /can_pi/pi/stats
-ros2 topic hz /radio_pi/pi/stats
+ros2 topic echo /can_pi/stats
+ros2 topic hz /telem_pi/stats
 ```
 
 The parsing is tested with fake `/proc`, `/sys` and `vcgencmd` output, so the tests run on any machine:
