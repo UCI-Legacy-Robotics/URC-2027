@@ -147,13 +147,13 @@ return_type DriveSystem::write(const rclcpp::Time &, const rclcpp::Duration &)
     next_write_log_ = log_now + std::chrono::seconds(1);
   }
   for (std::size_t i=0; i<motors_.size(); i++){
-    const int32_t duty = static_cast<int32_t>(commands_[i] / 5.3 * 32700);
-    motors_[i]->set_duty(duty);
+    const float vel_rps = static_cast<float>(commands_[i] / TWO_PI);
+    motors_[i]->set_vel(vel_rps);
     if (log_values) {
       RCLCPP_INFO(
-        get_logger(), "[write] %s (node %u): command=%.4f rad/s -> set_duty(%d)",
+        get_logger(), "[write] %s (node %u): command=%.4f rad/s -> set_vel(%.4f)",
         motors_[i]->name().c_str(), static_cast<unsigned int>(motors_[i]->id()),
-        commands_[i], static_cast<int>(duty));
+        commands_[i], vel_rps);
     }
   }
   return return_type::OK;
