@@ -15,9 +15,9 @@ RoboclawMotorComponent::RoboclawMotorComponent(
         declare_parameter<std::string>("name", "roboclaw_motor");
     const int64_t can_id = declare_parameter<int64_t>("can_id", 8);
     const int64_t rx_timeout_ms =
-        declare_parameter<int64_t>("rx_timeout", 200);
+        declare_parameter<int64_t>("rx_timeout_ms", 200);
     const int64_t control_timeout_ms =
-        declare_parameter<int64_t>("control_timeout", 100);
+        declare_parameter<int64_t>("control_timeout_ms", 100);
     const double motor_to_output_ratio =
         declare_parameter<double>("motor_to_output_ratio", 188.61);
     const int64_t encoder_ticks_per_rev =
@@ -54,10 +54,10 @@ RoboclawMotorComponent::RoboclawMotorComponent(
 
     status_pub_ =
         create_publisher<rover_interfaces::msg::RoboclawMotorStatus>(
-            "/" + name + "/status", rclcpp::QoS(10));
+            name + "/status", rclcpp::QoS(10));
     control_sub_ =
         create_subscription<rover_interfaces::msg::RoboclawMotorControl>(
-            "/" + name + "/control", rclcpp::QoS(10),
+            name + "/control", rclcpp::QoS(10),
             [this](const rover_interfaces::msg::RoboclawMotorControl::SharedPtr
                        message) {
               apply_control(*message);
