@@ -76,14 +76,15 @@ def generate_launch_description():
                 target_container="/robot_hardware_container",
                 composable_node_descriptions=[
                     ComposableNode(
-                        package="controller_manager",
-                        plugin="controller_manager::ControllerManager",
+                        package="embedded_can",
+                        plugin="embedded_can::ControllerManagerComponent",
                         namespace="drive",
                         name="controller_manager",
                         parameters=[
                             drive_controllers_yaml,
                             {"thread_priority": DRIVE_CONTROL_RT_PRIORITY},
                         ],
+                        remappings=[("~/robot_description", "/drive/robot_description")],
                         extra_arguments=[{"use_intra_process_comms": True}],
                     ),
                 ],

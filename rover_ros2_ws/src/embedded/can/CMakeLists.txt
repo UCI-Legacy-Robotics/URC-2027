@@ -10,6 +10,9 @@ find_package(Threads REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(rover_interfaces REQUIRED)
+find_package(controller_manager REQUIRED)
+find_package(rclcpp_components REQUIRED)
+find_package(realtime_tools REQUIRED)
 
 # ==============================================================================
 # 1. CORE LIBRARY (SocketCAN Manager, Base Device, & Polymorphic TxMessages)
@@ -69,6 +72,26 @@ rclcpp_components_register_node(
   RoboclawMotorComponent
   PLUGIN "RoboclawMotorComponent"
   EXECUTABLE roboclaw_motor_component
+)
+
+add_library(cm_component SHARED src/components/ControllerManagerComponent.cpp)
+target_link_libraries(cm_component PRIVATE
+  CanManagerCore
+  controller_manager::controller_manager
+  rclcpp::rclcpp
+  rclcpp_components::component
+  realtime_tools::realtime_tools
+)
+
+rclcpp_components_register_node(cm_component
+  PLUGIN "embedded_can::ControllerManagerComponent"
+  EXECUTABLE cm_component_node
+)
+
+install(TARGETS cm_component
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
 )
 
 # ==============================================================================
