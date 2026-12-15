@@ -2,12 +2,12 @@
   ros__parameters:
     update_rate: 50
     use_sim_time: false
-    /drive/diff_cont:
+    diff_cont:
       type: diff_drive_controller/DiffDriveController
-    /drive/joint_broad:
+    joint_broad:
       type: joint_state_broadcaster/JointStateBroadcaster
 
-diff_cont:
+/drive/diff_cont:
   ros__parameters:
     left_wheel_names: ['left_front_wheel_joint', 'left_middle_wheel_joint', 'left_back_wheel_joint']
     right_wheel_names: ['right_front_wheel_joint', 'right_middle_wheel_joint', 'right_back_wheel_joint']
@@ -19,4 +19,3 @@ diff_cont:
     enable_odom_tf: false
 
     publish_rate: 50.0
-    

@@ -13,10 +13,32 @@ ControllerManagerComponent::ControllerManagerComponent(
   // Give the outer holder node an isolated name so /drive/controller_manager isn't duplicated
   : Node("_cm_component_holder", rclcpp::NodeOptions().use_global_arguments(false))
 {
+    std::string controllers_yaml;
+    for (const auto & param : options.parameter_overrides())
+    {
+      if (param.get_name() == "controllers_yaml" &&
+        param.get_type() == rclcpp::ParameterType::PARAMETER_STRING)
+      {
+        controllers_yaml = param.as_string();
+      }
+    }
+    
     // Forward all ComposableNode parameters, namespace, and remappings to ControllerManager
     rclcpp::NodeOptions cm_options = options;
     cm_options.allow_undeclared_parameters(true);
     cm_options.automatically_declare_parameters_from_overrides(true);
+
+    if (!controllers_yaml.empty())
+    {
+      std::vector<std::string> cm_args = cm_options.arguments();
+      if (cm_args.empty())
+      {
+        cm_args.push_back("--ros-args");
+      }
+      cm_args.push_back("--params-file");
+      cm_args.push_back(controllers_yaml);
+      cm_options.arguments(cm_args);
+    }
 
     executor_ = std::make_shared<rclcpp::executors::MultiThreadedExecutor>();
     cm_ = std::make_shared<controller_manager::ControllerManager>(
