@@ -164,12 +164,12 @@ bool YellowjacketSystem::open_transport()
   // Register the six motors using default timeouts (200 ms RX, 100 ms control)
   // and the default CAN interface, can0.
   
-  motors_.push_back(RoboclawMotorDevice::find_device("left_front_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("right_front_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("left_middle_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("right_middle_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("left_back_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("right_back_wheel_joint", "vcan0"));
+  motors_.push_back(RoboclawMotorDevice::find_device("left_front_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("right_front_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("left_middle_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("right_middle_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("left_back_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("right_back_wheel_joint"));
 
   
   return true;
