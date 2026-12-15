@@ -77,7 +77,7 @@ def generate_launch_description():
                 composable_node_descriptions=[
                     ComposableNode(
                         package="embedded_can",
-                        plugin="embedded_can::ControllerManagerComponent",
+                        plugin="ControllerManagerComponent",
                         namespace="drive",
                         name="controller_manager",
                         parameters=[

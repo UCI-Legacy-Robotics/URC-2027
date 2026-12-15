@@ -1,25 +1,18 @@
-#include <atomic>
+#include "embedded/components/ControllerManagerComponent.hpp"
+
 #include <chrono>
 #include <cstring>
-#include <memory>
 #include <string>
 #include <thread>
 
-#include "controller_manager/controller_manager.hpp"
-#include "rclcpp/rclcpp.hpp"
 #include "rclcpp_components/register_node_macro.hpp"
 #include "realtime_tools/realtime_helpers.hpp"
 
-namespace embedded_can
-{
-
-class ControllerManagerComponent : public rclcpp::Node
-{
-public:
-  explicit ControllerManagerComponent(const rclcpp::NodeOptions & options)
+ControllerManagerComponent::ControllerManagerComponent(
+  const rclcpp::NodeOptions & options)
   // Give the outer holder node an isolated name so /drive/controller_manager isn't duplicated
   : Node("_cm_component_holder", rclcpp::NodeOptions().use_global_arguments(false))
-  {
+{
     // Forward all ComposableNode parameters, namespace, and remappings to ControllerManager
     rclcpp::NodeOptions cm_options = options;
     cm_options.allow_undeclared_parameters(true);
@@ -75,35 +68,25 @@ public:
         }
       });
 
-    executor_->add_node(cm_);
-    exec_thread_ = std::thread([this]() { executor_->spin(); });
-  }
+  executor_->add_node(cm_);
+  exec_thread_ = std::thread([this]() { executor_->spin(); });
+}
 
-  ~ControllerManagerComponent() override
+ControllerManagerComponent::~ControllerManagerComponent()
+{
+  running_.store(false, std::memory_order_relaxed);
+  if (cm_thread_.joinable())
   {
-    running_.store(false, std::memory_order_relaxed);
-    if (cm_thread_.joinable())
-    {
-      cm_thread_.join();
-    }
-    if (executor_)
-    {
-      executor_->cancel();
-    }
-    if (exec_thread_.joinable())
-    {
-      exec_thread_.join();
-    }
+    cm_thread_.join();
   }
+  if (executor_)
+  {
+    executor_->cancel();
+  }
+  if (exec_thread_.joinable())
+  {
+    exec_thread_.join();
+  }
+}
 
-private:
-  std::shared_ptr<rclcpp::Executor> executor_;
-  std::shared_ptr<controller_manager::ControllerManager> cm_;
-  std::atomic<bool> running_{true};
-  std::thread cm_thread_;
-  std::thread exec_thread_;
-};
-
-}  // namespace embedded_can
-
-RCLCPP_COMPONENTS_REGISTER_NODE(embedded_can::ControllerManagerComponent)
+RCLCPP_COMPONENTS_REGISTER_NODE(ControllerManagerComponent)
