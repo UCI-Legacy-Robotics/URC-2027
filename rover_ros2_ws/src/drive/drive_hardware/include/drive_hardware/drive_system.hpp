@@ -1,5 +1,5 @@
-#ifndef YELLOWJACKET_HARDWARE__YELLOWJACKET_SYSTEM_HPP_
-#define YELLOWJACKET_HARDWARE__YELLOWJACKET_SYSTEM_HPP_
+#ifndef DRIVE_HARDWARE__DRIVE_SYSTEM_HPP_
+#define DRIVE_HARDWARE__DRIVE_SYSTEM_HPP_
 
 #include <chrono>
 #include <string>
@@ -11,10 +11,10 @@
 #include <memory>
 #include "embedded/devices/RoboclawMotorDevice.hpp"
 
-namespace yellowjacket_hardware
+namespace drive_hardware
 {
 
-class YellowjacketSystem : public hardware_interface::SystemInterface
+class DriveSystem : public hardware_interface::SystemInterface
 {
 public:
   // This Jazzy-compatible API exports interfaces backed by our own vectors.
@@ -53,5 +53,5 @@ private:
   std::chrono::steady_clock::time_point next_write_log_{};
 };
 
-}  // namespace yellowjacket_hardware
+}  // namespace drive_hardware
 #endif

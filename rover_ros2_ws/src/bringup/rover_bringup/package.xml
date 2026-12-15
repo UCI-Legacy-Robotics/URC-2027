@@ -16,7 +16,7 @@
   <exec_depend>embedded_can</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>ros2_control_drive</exec_depend>
-  <exec_depend>yellowjacket_hardware</exec_depend>
+  <exec_depend>drive_hardware</exec_depend>
   <exec_depend>video_stream_manager</exec_depend>
   <exec_depend>mjpeg_camera</exec_depend>
   <!-- test_source:=true only -->

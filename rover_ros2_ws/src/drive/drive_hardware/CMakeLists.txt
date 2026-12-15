@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(yellowjacket_hardware)
+project(drive_hardware)
 
 find_package(ament_cmake REQUIRED)
 find_package(hardware_interface REQUIRED)
@@ -9,7 +9,7 @@ find_package(rclcpp_lifecycle REQUIRED)
 find_package(embedded_can REQUIRED)
 
 
-add_library(${PROJECT_NAME} SHARED src/yellowjacket_system.cpp)
+add_library(${PROJECT_NAME} SHARED src/drive_system.cpp)
 
 target_link_libraries(${PROJECT_NAME} embedded_can::CanDevices)
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)

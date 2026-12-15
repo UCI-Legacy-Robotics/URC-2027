@@ -32,7 +32,7 @@ def generate_launch_description():
     drive_share = Path(get_package_share_directory("ros2_control_drive"))
     drive_urdf = xacro.process_file(
         str(drive_share / "description/drive_description.urdf"),
-        mappings={"hardware_plugin": "yellowjacket_hardware/YellowjacketSystem"},
+        mappings={"hardware_plugin": "drive_hardware/DriveSystem"},
     ).toxml()
 
     # 1. Create the shared isolated hardware container (CanManager handles mlockall in start())
