@@ -67,7 +67,7 @@ target_link_libraries(RoboclawMotorComponent
 
 rclcpp_components_register_node(
   RoboclawMotorComponent
-  PLUGIN "embedded_can::RoboclawMotorComponent"
+  PLUGIN "RoboclawMotorComponent"
   EXECUTABLE roboclaw_motor_component
 )
 

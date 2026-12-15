@@ -1,23 +1,16 @@
-#include "embedded/devices/RoboclawMotorDevice.hpp"
+#include "embedded/components/RoboclawMotorComponent.hpp"
 
-#include <rclcpp/rclcpp.hpp>
 #include <rclcpp_components/register_node_macro.hpp>
-#include <rover_interfaces/msg/roboclaw_motor_control.hpp>
-#include <rover_interfaces/msg/roboclaw_motor_status.hpp>
 
 #include <chrono>
-#include <memory>
 #include <stdexcept>
 #include <string>
 
-namespace embedded_can {
-
 using namespace std::chrono_literals;
 
-class RoboclawMotorComponent : public rclcpp::Node {
-public:
-  explicit RoboclawMotorComponent(const rclcpp::NodeOptions& options)
-      : Node("roboclaw_motor", options) {
+RoboclawMotorComponent::RoboclawMotorComponent(
+    const rclcpp::NodeOptions& options)
+    : Node("roboclaw_motor", options) {
     const std::string name =
         declare_parameter<std::string>("name", "roboclaw_motor");
     const int64_t can_id = declare_parameter<int64_t>("can_id", 8);
@@ -31,6 +24,8 @@ public:
         declare_parameter<int64_t>("encoder_ticks_per_rev", 28);
     const std::string manager_name =
         declare_parameter<std::string>("manager_name", "can0");
+    const int64_t pub_rate_ms =
+        declare_parameter<int64_t>("pub_rate", 50);
 
     if (can_id < 0 || can_id > 255) {
       throw std::invalid_argument("can_id must be between 0 and 255");
@@ -68,16 +63,15 @@ public:
               apply_control(*message);
             });
     status_timer_ = create_wall_timer(
-        100ms, [this]() { publish_status(); });
+        std::chrono::milliseconds(pub_rate_ms), [this]() { publish_status(); });
 
     RCLCPP_INFO(
         get_logger(), "Registered Roboclaw motor '%s' at CAN ID %lld",
         name.c_str(), static_cast<long long>(can_id));
-  }
+}
 
-private:
-  void apply_control(
-      const rover_interfaces::msg::RoboclawMotorControl& message) {
+void RoboclawMotorComponent::apply_control(
+    const rover_interfaces::msg::RoboclawMotorControl& message) {
     switch (message.control_mode) {
       case rover_interfaces::msg::RoboclawMotorControl::POSITION:
         motor_->set_pos(message.desired_position);
@@ -103,9 +97,9 @@ private:
             static_cast<unsigned>(message.control_mode));
         break;
     }
-  }
+}
 
-  void publish_status() {
+void RoboclawMotorComponent::publish_status() {
     rover_interfaces::msg::RoboclawMotorStatus status;
     status.header.stamp = now();
     status.header.frame_id = motor_->name();
@@ -127,10 +121,10 @@ private:
     }
 
     status_pub_->publish(status);
-  }
+}
 
-  static std::string control_mode_name(
-      RoboclawMotorDevice::ControlMode mode) {
+std::string RoboclawMotorComponent::control_mode_name(
+    RoboclawMotorDevice::ControlMode mode) {
     switch (mode) {
       case RoboclawMotorDevice::ControlMode::NO_CONTROL:
         return "NO_CONTROL";
@@ -145,10 +139,10 @@ private:
       default:
         return "UNKNOWN";
     }
-  }
+}
 
-  static std::string motor_state_name(
-      RoboclawMotorDevice::MotorState state) {
+std::string RoboclawMotorComponent::motor_state_name(
+    RoboclawMotorDevice::MotorState state) {
     switch (state) {
       case RoboclawMotorDevice::MotorState::DISABLED:
         return "DISABLED";
@@ -161,9 +155,9 @@ private:
       default:
         return "UNKNOWN";
     }
-  }
+}
 
-  static std::string can_state_name(DeviceState state) {
+std::string RoboclawMotorComponent::can_state_name(DeviceState state) {
     switch (state) {
       case DeviceState::NORMAL:
         return "NORMAL";
@@ -174,9 +168,10 @@ private:
       default:
         return "UNKNOWN";
     }
-  }
+}
 
-  static std::string error_name(RoboclawMotorDevice::ErrorFlag flag) {
+std::string RoboclawMotorComponent::error_name(
+    RoboclawMotorDevice::ErrorFlag flag) {
     switch (flag) {
       case RoboclawMotorDevice::ErrorFlag::ESTOP_ERROR:
         return "ESTOP_ERROR";
@@ -211,16 +206,6 @@ private:
       default:
         return "NONE";
     }
-  }
+}
 
-  std::shared_ptr<RoboclawMotorDevice> motor_;
-  rclcpp::Publisher<rover_interfaces::msg::RoboclawMotorStatus>::SharedPtr
-      status_pub_;
-  rclcpp::Subscription<rover_interfaces::msg::RoboclawMotorControl>::SharedPtr
-      control_sub_;
-  rclcpp::TimerBase::SharedPtr status_timer_;
-};
-
-}  // namespace embedded_can
-
-RCLCPP_COMPONENTS_REGISTER_NODE(embedded_can::RoboclawMotorComponent)
+RCLCPP_COMPONENTS_REGISTER_NODE(RoboclawMotorComponent)
