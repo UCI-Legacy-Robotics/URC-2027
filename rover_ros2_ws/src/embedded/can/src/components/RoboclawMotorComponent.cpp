@@ -54,10 +54,10 @@ RoboclawMotorComponent::RoboclawMotorComponent(
 
     status_pub_ =
         create_publisher<rover_interfaces::msg::RoboclawMotorStatus>(
-            "status", rclcpp::QoS(10));
+            "/" + name + "/status", rclcpp::QoS(10));
     control_sub_ =
         create_subscription<rover_interfaces::msg::RoboclawMotorControl>(
-            "control", rclcpp::QoS(10),
+            "/" + name + "/control", rclcpp::QoS(10),
             [this](const rover_interfaces::msg::RoboclawMotorControl::SharedPtr
                        message) {
               apply_control(*message);
