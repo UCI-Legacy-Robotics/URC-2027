@@ -84,7 +84,7 @@ private:
       uint8_t encoderTicksPerRev = 28,
       std::string manager_name = "can0");
 
-  // YellowJacket CANSimple Command IDs
+  // CANSimple Command IDs
   static constexpr uint8_t kCmdHeartbeat = 0x001;
   static constexpr uint8_t kCmdGetEncoderEstimates = 0x009;
   static constexpr uint8_t kCmdSetControllerMode = 0x00B;

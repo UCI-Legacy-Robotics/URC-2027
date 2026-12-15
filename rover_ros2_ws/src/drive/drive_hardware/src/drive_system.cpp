@@ -1,4 +1,4 @@
-#include "yellowjacket_hardware/yellowjacket_system.hpp"
+#include "drive_hardware/drive_system.hpp"
 
 #include <algorithm>
 #include <limits>
@@ -11,12 +11,12 @@
 
 constexpr double TWO_PI = 6.283185307179586;
 
-namespace yellowjacket_hardware
+namespace drive_hardware
 {
 using hardware_interface::CallbackReturn;
 using hardware_interface::return_type;
 
-CallbackReturn YellowjacketSystem::on_init(const hardware_interface::HardwareInfo & info)
+CallbackReturn DriveSystem::on_init(const hardware_interface::HardwareInfo & info)
 {
   if (SystemInterface::on_init(info) != CallbackReturn::SUCCESS) {
     return CallbackReturn::ERROR;
@@ -58,7 +58,7 @@ CallbackReturn YellowjacketSystem::on_init(const hardware_interface::HardwareInf
   return CallbackReturn::SUCCESS;
 }
 
-std::vector<hardware_interface::CommandInterface> YellowjacketSystem::export_command_interfaces()
+std::vector<hardware_interface::CommandInterface> DriveSystem::export_command_interfaces()
 {
   std::vector<hardware_interface::CommandInterface> interfaces;
   for (std::size_t i = 0; i < info_.joints.size(); ++i) {
@@ -67,7 +67,7 @@ std::vector<hardware_interface::CommandInterface> YellowjacketSystem::export_com
   return interfaces;
 }
 
-std::vector<hardware_interface::StateInterface> YellowjacketSystem::export_state_interfaces()
+std::vector<hardware_interface::StateInterface> DriveSystem::export_state_interfaces()
 {
   std::vector<hardware_interface::StateInterface> interfaces;
   for (std::size_t i = 0; i < info_.joints.size(); ++i) {
@@ -77,13 +77,13 @@ std::vector<hardware_interface::StateInterface> YellowjacketSystem::export_state
   return interfaces;
 }
 
-CallbackReturn YellowjacketSystem::on_configure(const rclcpp_lifecycle::State &)
+CallbackReturn DriveSystem::on_configure(const rclcpp_lifecycle::State &)
 {
   connected_ = open_transport();
   return connected_ ? CallbackReturn::SUCCESS : CallbackReturn::FAILURE;
 }
 
-CallbackReturn YellowjacketSystem::on_activate(const rclcpp_lifecycle::State &)
+CallbackReturn DriveSystem::on_activate(const rclcpp_lifecycle::State &)
 {
   std::fill(commands_.begin(), commands_.end(), 0.0);
   // Activation requires a confirmed stop and valid initial encoder feedback.
@@ -95,30 +95,30 @@ CallbackReturn YellowjacketSystem::on_activate(const rclcpp_lifecycle::State &)
   return CallbackReturn::SUCCESS;
 }
 
-CallbackReturn YellowjacketSystem::on_deactivate(const rclcpp_lifecycle::State &)
+CallbackReturn DriveSystem::on_deactivate(const rclcpp_lifecycle::State &)
 {
   std::fill(commands_.begin(), commands_.end(), 0.0);
   return connected_ && stop_motors() ? CallbackReturn::SUCCESS : CallbackReturn::ERROR;
 }
 
-CallbackReturn YellowjacketSystem::on_cleanup(const rclcpp_lifecycle::State &)
+CallbackReturn DriveSystem::on_cleanup(const rclcpp_lifecycle::State &)
 {
   const bool stopped = !connected_ || stop_motors();
   close_transport();
   return stopped ? CallbackReturn::SUCCESS : CallbackReturn::ERROR;
 }
 
-CallbackReturn YellowjacketSystem::on_shutdown(const rclcpp_lifecycle::State & state)
+CallbackReturn DriveSystem::on_shutdown(const rclcpp_lifecycle::State & state)
 {
   return on_cleanup(state);
 }
 
-CallbackReturn YellowjacketSystem::on_error(const rclcpp_lifecycle::State & state)
+CallbackReturn DriveSystem::on_error(const rclcpp_lifecycle::State & state)
 {
   return on_cleanup(state);
 }
 
-return_type YellowjacketSystem::read(const rclcpp::Time &, const rclcpp::Duration &)
+return_type DriveSystem::read(const rclcpp::Time &, const rclcpp::Duration &)
 {
   const auto log_now = std::chrono::steady_clock::now();
   const bool log_values = log_now >= next_read_log_;
@@ -139,7 +139,7 @@ return_type YellowjacketSystem::read(const rclcpp::Time &, const rclcpp::Duratio
   return return_type::OK;
 }
 
-return_type YellowjacketSystem::write(const rclcpp::Time &, const rclcpp::Duration &)
+return_type DriveSystem::write(const rclcpp::Time &, const rclcpp::Duration &)
 {
   const auto log_now = std::chrono::steady_clock::now();
   const bool log_values = log_now >= next_write_log_;
@@ -147,35 +147,35 @@ return_type YellowjacketSystem::write(const rclcpp::Time &, const rclcpp::Durati
     next_write_log_ = log_now + std::chrono::seconds(1);
   }
   for (std::size_t i=0; i<motors_.size(); i++){
-    const int32_t duty = static_cast<int32_t>(commands_[i] / 5.3 * 32700);
-    motors_[i]->set_duty(duty);
+    const float vel_rps = static_cast<float>(commands_[i] / TWO_PI);
+    motors_[i]->set_vel(vel_rps);
     if (log_values) {
       RCLCPP_INFO(
-        get_logger(), "[write] %s (node %u): command=%.4f rad/s -> set_duty(%d)",
+        get_logger(), "[write] %s (node %u): command=%.4f rad/s -> set_vel(%.4f)",
         motors_[i]->name().c_str(), static_cast<unsigned int>(motors_[i]->id()),
-        commands_[i], static_cast<int>(duty));
+        commands_[i], vel_rps);
     }
   }
   return return_type::OK;
 }
 
-bool YellowjacketSystem::open_transport()
+bool DriveSystem::open_transport()
 {
   // Register the six motors using default timeouts (200 ms RX, 100 ms control)
   // and the default CAN interface, can0.
   
-  motors_.push_back(RoboclawMotorDevice::find_device("left_front_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("right_front_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("left_middle_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("right_middle_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("left_back_wheel_joint", "vcan0"));
-  motors_.push_back(RoboclawMotorDevice::find_device("right_back_wheel_joint", "vcan0"));
+  motors_.push_back(RoboclawMotorDevice::find_device("left_front_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("right_front_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("left_middle_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("right_middle_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("left_back_wheel_joint"));
+  motors_.push_back(RoboclawMotorDevice::find_device("right_back_wheel_joint"));
 
   
   return true;
 }
 
-bool YellowjacketSystem::stop_motors()
+bool DriveSystem::stop_motors()
 {
   for (std::size_t i=0; i<motors_.size(); i++){
     motors_[i]->set_duty(0);
@@ -183,13 +183,13 @@ bool YellowjacketSystem::stop_motors()
   return true;
 }
 
-void YellowjacketSystem::close_transport()
+void DriveSystem::close_transport()
 {
   motors_.clear();
   connected_ = false;
 }
 
-}  // namespace yellowjacket_hardware
+}  // namespace drive_hardware
 
 PLUGINLIB_EXPORT_CLASS(
-  yellowjacket_hardware::YellowjacketSystem, hardware_interface::SystemInterface)
+  drive_hardware::DriveSystem, hardware_interface::SystemInterface)

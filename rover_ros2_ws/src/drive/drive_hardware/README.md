@@ -1,7 +1,7 @@
-# Yellow Jacket hardware plugin scaffold
+# Drive hardware plugin scaffold
 
 This package builds a `hardware_interface::SystemInterface` plugin named
-`yellowjacket_hardware/YellowjacketSystem`. It is not a functional motor driver yet:
+`drive_hardware/DriveSystem`. It is not a functional motor driver yet:
 CAN framing, RoboClaw packet transactions and encoder acquisition are unfinished.
 Configuration deliberately fails and no CAN connection is opened or motor command sent.
 `read()` and `write()` return errors, rather than fabricate feedback or successful commands.
@@ -12,10 +12,10 @@ From `rover_ros2_ws`:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-colcon build --packages-select yellowjacket_hardware --symlink-install
+colcon build --packages-select drive_hardware --symlink-install
 source install/setup.bash
-colcon test --packages-select yellowjacket_hardware --event-handlers console_direct+
-colcon test-result --test-result-base build/yellowjacket_hardware --verbose
+colcon test --packages-select drive_hardware --event-handlers console_direct+
+colcon test-result --test-result-base build/drive_hardware --verbose
 ```
 
 ## How the code connects
@@ -23,8 +23,8 @@ colcon test-result --test-result-base build/yellowjacket_hardware --verbose
 - `package.xml` declares ROS dependencies.
 - `CMakeLists.txt` builds a shared library and installs its plugin description.
 - `hardware_plugins.xml` maps the Xacro plugin name to the C++ class.
-- `yellowjacket_system.hpp` declares lifecycle and read/write callbacks.
-- `yellowjacket_system.cpp` validates and exports interfaces, then defines transport TODOs.
+- `drive_system.hpp` declares lifecycle and read/write callbacks.
+- `drive_system.cpp` validates and exports interfaces, then defines transport TODOs.
 - `encoder_units.hpp` converts decoded wheel counts to/from radians. It is a helper for
   the future transport implementation, not yet connected to read/write.
 
@@ -39,7 +39,7 @@ Replace the hardware block in the robot description you actually launch with:
 
 ```xml
 <hardware>
-  <plugin>yellowjacket_hardware/YellowjacketSystem</plugin>
+  <plugin>drive_hardware/DriveSystem</plugin>
   <param name="can_interface">can0</param>
 </hardware>
 ```

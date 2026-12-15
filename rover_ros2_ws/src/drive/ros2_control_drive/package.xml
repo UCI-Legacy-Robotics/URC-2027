@@ -22,7 +22,7 @@
   <exec_depend>diff_drive_controller</exec_depend>
   <exec_depend>joint_state_broadcaster</exec_depend>
   <exec_depend>hardware_interface</exec_depend>
-  <exec_depend>yellowjacket_hardware</exec_depend>
+  <exec_depend>drive_hardware</exec_depend>
 
   <!-- Meshes referenced by package://drive_description/... URIs in the URDF. -->
   <exec_depend>drive_description</exec_depend>

@@ -84,7 +84,7 @@ target_link_libraries(cm_component PRIVATE
 )
 
 rclcpp_components_register_node(cm_component
-  PLUGIN "embedded_can::ControllerManagerComponent"
+  PLUGIN "ControllerManagerComponent"
   EXECUTABLE cm_component_node
 )
 

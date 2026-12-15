@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>yellowjacket_hardware</name>
+  <name>drive_hardware</name>
   <version>0.0.1</version>
   <description>ros2_control scaffold for RoboClaw motors over a CAN to UART bridge.</description>
   <maintainer email="robotics@uci.edu">UCI Legacy Robotics</maintainer>

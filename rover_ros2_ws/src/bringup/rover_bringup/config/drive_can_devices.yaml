@@ -1,7 +1,7 @@
 # Shared constants for all 6 drive motors — edit once to update all
 /**:
   ros__parameters:
-    manager_name: "vcan0"
+    manager_name: "can0"
     rx_timeout_ms: 200
     control_timeout_ms: 100
     motor_to_output_ratio: 188.61

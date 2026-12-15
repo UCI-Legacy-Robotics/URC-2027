@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
-<library path="yellowjacket_hardware">
-  <class name="yellowjacket_hardware/YellowjacketSystem"
-         type="yellowjacket_hardware::YellowjacketSystem"
+<library path="drive_hardware">
+  <class name="drive_hardware/DriveSystem"
+         type="drive_hardware::DriveSystem"
          base_class_type="hardware_interface::SystemInterface">
     <description>CAN bridge RoboClaw system scaffold; transport is not implemented.</description>
   </class>
