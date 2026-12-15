@@ -1,0 +1,40 @@
+# Shared constants for all 6 drive motors — edit once to update all
+/**:
+  ros__parameters:
+    manager_name: "vcan0"
+    rx_timeout_ms: 200
+    control_timeout_ms: 100
+    motor_to_output_ratio: 188.61
+    encoder_ticks_per_rev: 28
+    pub_rate: 50
+
+# Per-motor unique identifiers, fully qualified for the /drive namespace
+/drive/drive_front_left:
+  ros__parameters:
+    name: "left_front_wheel_joint"   # Must match URDF <ros2_control> joint name
+    can_id: 3
+
+/drive/drive_front_right:
+  ros__parameters:
+    name: "right_front_wheel_joint"  # Must match URDF <ros2_control> joint name
+    can_id: 4                        
+
+/drive/drive_middle_left:
+  ros__parameters:
+    name: "left_middle_wheel_joint"  # Must match URDF <ros2_control> joint name  
+    can_id: 5                        
+
+/drive/drive_middle_right:
+  ros__parameters:
+    name: "right_middle_wheel_joint" # Must match URDF <ros2_control> joint name 
+    can_id: 6                       
+
+/drive/drive_back_left:
+  ros__parameters:
+    name: "left_back_wheel_joint"    # Must match URDF <ros2_control> joint name
+    can_id: 7                        
+
+/drive/drive_back_right:
+  ros__parameters:
+    name: "right_back_wheel_joint"   # Must match URDF <ros2_control> joint name
+    can_id: 8                        

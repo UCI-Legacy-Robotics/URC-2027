@@ -7,7 +7,7 @@
 #include "pluginlib/class_list_macros.hpp"
 #include <memory>
 #include "embedded/core/CanManager.hpp"
-#include "embedded/devices/YellowJacketDevice.hpp"
+#include "embedded/devices/RoboclawMotorDevice.hpp"
 
 constexpr double TWO_PI = 6.283185307179586;
 
@@ -164,12 +164,12 @@ bool YellowjacketSystem::open_transport()
   // Register the six motors using default timeouts (200 ms RX, 100 ms control)
   // and the default CAN interface, can0.
   
-  motors_.push_back(YellowJacketDevice::register_device("left_front_wheel_joint", 4));
-  motors_.push_back(YellowJacketDevice::register_device("right_front_wheel_joint", 5));
-  motors_.push_back(YellowJacketDevice::register_device("left_middle_wheel_joint", 6));
-  motors_.push_back(YellowJacketDevice::register_device("right_middle_wheel_joint", 7));
-  motors_.push_back(YellowJacketDevice::register_device("left_back_wheel_joint", 8));
-  motors_.push_back(YellowJacketDevice::register_device("right_back_wheel_joint", 9));
+  motors_.push_back(RoboclawMotorDevice::find_device("left_front_wheel_joint", "vcan0"));
+  motors_.push_back(RoboclawMotorDevice::find_device("right_front_wheel_joint", "vcan0"));
+  motors_.push_back(RoboclawMotorDevice::find_device("left_middle_wheel_joint", "vcan0"));
+  motors_.push_back(RoboclawMotorDevice::find_device("right_middle_wheel_joint", "vcan0"));
+  motors_.push_back(RoboclawMotorDevice::find_device("left_back_wheel_joint", "vcan0"));
+  motors_.push_back(RoboclawMotorDevice::find_device("right_back_wheel_joint", "vcan0"));
 
   
   return true;

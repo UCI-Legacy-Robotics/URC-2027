@@ -1,10 +1,10 @@
-controller_manager:
+/drive/controller_manager:
   ros__parameters:
     update_rate: 50
     use_sim_time: false
-    diff_cont:
+    /drive/diff_cont:
       type: diff_drive_controller/DiffDriveController
-    joint_broad:
+    /drive/joint_broad:
       type: joint_state_broadcaster/JointStateBroadcaster
 
 diff_cont:

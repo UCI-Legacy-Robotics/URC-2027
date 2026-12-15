@@ -58,6 +58,7 @@ public:
   void set_pos(float pos_rev) noexcept;
   void set_vel(float vel_rev_s) noexcept;
   void set_duty(int32_t duty_pwm) noexcept;
+  void disable_control() noexcept;
 
   // --- Lock-Free Telemetry Getters (Updated by rx_loop) ---
   float get_pos() const noexcept { return pos_est_.load(std::memory_order_acquire); }
