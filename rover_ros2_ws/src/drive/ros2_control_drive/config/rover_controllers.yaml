@@ -38,7 +38,7 @@ diff_cont:
     linear.x.has_acceleration_limits: true
     linear.x.max_acceleration: 1.0
     angular.z.has_velocity_limits: true
-    angular.z.max_velocity: 1.0
-    angular.z.min_velocity: -1.0
+    angular.z.max_velocity: 2.0
+    angular.z.min_velocity: -2.0
     angular.z.has_acceleration_limits: true
     angular.z.max_acceleration: 2.0

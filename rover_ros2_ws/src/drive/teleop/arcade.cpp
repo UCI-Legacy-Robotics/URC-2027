@@ -3,7 +3,7 @@
 #include "sensor_msgs/msg/joy.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "geometry_msgs/msg/twist_stamped.hpp"
-#define LINEAR_SENS 0.8
+#define LINEAR_SENS 0.5
 #define ANGULAR_SENS 0.3
 
 // Inherit from rclcpp::Node to define your own ROS 2 node.

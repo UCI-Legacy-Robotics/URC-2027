@@ -22,6 +22,13 @@
     <xacro:rover_ros2_control hardware_plugin="$(arg hardware_plugin)"/>
   </xacro:unless>
 
+  <!-- Nothing actuates the front steering joints, so in Gazebo they swivel freely like casters and
+       the rover arcs instead of skid-steering. diff_cont assumes straight wheels: lock them in sim. -->
+  <xacro:property name="steering_joint_type" value="revolute"/>
+  <xacro:if value="$(arg sim)">
+    <xacro:property name="steering_joint_type" value="fixed"/>
+  </xacro:if>
+
   <link name="base_link"/>
 
   <link name="base_footprint"/>
@@ -195,7 +202,7 @@
       <geometry><mesh filename="package://drive_description/meshes/right_steering.STL"/></geometry>
     </collision>
   </link>
-  <joint name="right_steering_joint" type="revolute">
+  <joint name="right_steering_joint" type="${steering_joint_type}">
     <origin xyz="0.383904 -0.0739 -0.214861" rpy="0 0 0"/>
     <parent link="right_rocker"/>
     <child link="right_steering"/>
@@ -219,7 +226,7 @@
       <geometry><mesh filename="package://drive_description/meshes/left_steering.STL"/></geometry>
     </collision>
   </link>
-  <joint name="left_steering_joint" type="revolute">
+  <joint name="left_steering_joint" type="${steering_joint_type}">
     <origin xyz="0.383959 0.0737 -0.21473" rpy="0 0 0"/>
     <parent link="left_rocker"/>
     <child link="left_steering"/>
@@ -370,6 +377,29 @@
     <axis xyz="0 1 0"/>
     <limit effort="30" velocity="20"/>
   </joint>
+
+  <!-- Skid-steer wheel friction for Gazebo (ignored outside it).
+       Gazebo caps sideways and rolling grip separately, so with equal values the sideways drag on the
+       front/back wheels cancels the turning force. The rover turns in place only if
+       side/roll < 1.5 * track / wheelbase (about 1.24 here); 0.25 leaves a wide margin.
+       wheel_mu_roll 0.6 is mid-range for sand/gravel/dirt (test 0.4 and 0.8, keeping the 0.25 ratio).
+       fdir1 (the direction mu1 acts along) is the axle in each collision mesh's own frame:
+       y for the front meshes, z for the middle/back meshes. -->
+  <xacro:property name="wheel_mu_roll" value="0.6"/>
+  <xacro:property name="wheel_mu_side" value="0.15"/>
+  <xacro:macro name="wheel_friction" params="link axle">
+    <gazebo reference="${link}">
+      <mu1>${wheel_mu_side}</mu1>
+      <mu2>${wheel_mu_roll}</mu2>
+      <fdir1>${axle}</fdir1>
+    </gazebo>
+  </xacro:macro>
+  <xacro:wheel_friction link="left_front_wheel" axle="0 1 0"/>
+  <xacro:wheel_friction link="right_front_wheel" axle="0 1 0"/>
+  <xacro:wheel_friction link="left_middle_wheel" axle="0 0 1"/>
+  <xacro:wheel_friction link="right_middle_wheel" axle="0 0 1"/>
+  <xacro:wheel_friction link="left_back_wheel" axle="0 0 1"/>
+  <xacro:wheel_friction link="right_back_wheel" axle="0 0 1"/>
 
   <gazebo reference="zed_camera_link">
     <sensor name="zed_depth" type="rgbd_camera">
