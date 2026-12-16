@@ -1,3 +1,4 @@
+import contextlib
 import logging
 import threading
 import time
@@ -60,6 +61,10 @@ class TelemetryLink:
     `degraded_loss_percent` of packets were lost over the last `loss_window_s`, and
     `lost` once nothing has arrived for `lost_after_s`. Loss is counted from gaps in
     the MAVLink sequence numbers.
+
+    If the connection can't be opened (the radio isn't plugged in) or fails while
+    reading (it's unplugged), the link stays `lost` and it's opened again every
+    `reopen_interval_s`.
     """
 
     def __init__(
@@ -72,6 +77,7 @@ class TelemetryLink:
         degraded_loss_percent: float = 20.0,
         loss_window_s: float = 10.0,
         heartbeat_interval_s: float = 1.0,
+        reopen_interval_s: float = 2.0,
     ) -> None:
         self._connection = connection
         self._rover_system_id = rover_system_id
@@ -81,6 +87,7 @@ class TelemetryLink:
         self._degraded_loss_percent = degraded_loss_percent
         self._loss_window_s = loss_window_s
         self._heartbeat_interval_s = heartbeat_interval_s
+        self._reopen_interval_s = reopen_interval_s
         self._next_heartbeat = 0.0
         self._lock = threading.Lock()
         self._latest: dict[LatestKey, tuple[float, dict[str, Any]]] = {}
@@ -96,22 +103,7 @@ class TelemetryLink:
         self._listeners: list[MessageListener] = []
 
     def start(self) -> None:
-        self._link = mavutil.mavlink_connection(
-            self._connection, source_system=self._base_system_id
-        )
-        # mavutil only knows the dialects bundled with pymavlink, so swap in ours.
-        self._link.mav = dialect.MAVLink(
-            self._link,
-            srcSystem=self._base_system_id,
-            srcComponent=dialect.MAV_COMP_ID_MISSIONPLANNER,
-        )
-        # A serial radio delivers stray bytes and partial packets. mavutil sets this on the
-        # decoder it creates; without it, the first non-MAVLink byte raises.
-        self._link.mav.robust_parsing = True
-        # Otherwise mavutil replaces it with its own dialect on the first packet when it
-        # detects the MAVLink version.
-        self._link.first_byte = False
-        log.info("telemetry link listening on %s", self._connection)
+        self._open(log_failure=True)
         self._thread = threading.Thread(target=self._run, name="telemetry", daemon=True)
         self._thread.start()
 
@@ -119,8 +111,46 @@ class TelemetryLink:
         self._stopping.set()
         if self._thread:
             self._thread.join(timeout=2.0)
+        self._close()
+
+    def _open(self, log_failure: bool) -> bool:
+        try:
+            link = mavutil.mavlink_connection(
+                self._connection, source_system=self._base_system_id
+            )
+        except OSError as err:
+            if log_failure:
+                log.warning(
+                    "telemetry link can't open %s (%s); trying again every %.0f s",
+                    self._connection,
+                    err,
+                    self._reopen_interval_s,
+                )
+            return False
+        # mavutil only knows the dialects bundled with pymavlink, so swap in ours.
+        link.mav = dialect.MAVLink(
+            link,
+            srcSystem=self._base_system_id,
+            srcComponent=dialect.MAV_COMP_ID_MISSIONPLANNER,
+        )
+        # A serial radio delivers stray bytes and partial packets. mavutil sets this on the
+        # decoder it creates; without it, the first non-MAVLink byte raises.
+        link.mav.robust_parsing = True
+        # Otherwise mavutil replaces it with its own dialect on the first packet when it
+        # detects the MAVLink version.
+        link.first_byte = False
+        with self._lock:
+            # A new connection counts sequence numbers and loss from zero.
+            self._counts.clear()
+        self._link = link
+        log.info("telemetry link listening on %s", self._connection)
+        return True
+
+    def _close(self) -> None:
         if self._link:
-            self._link.close()
+            with contextlib.suppress(OSError):
+                self._link.close()
+            self._link = None
 
     def add_listener(self, listener: MessageListener) -> None:
         """Calls `listener` for every message from the rover, on the link's thread."""
@@ -222,12 +252,20 @@ class TelemetryLink:
             log.warning("telemetry link heartbeat failed: %s", err)
 
     def _run(self) -> None:
-        assert self._link is not None
         while not self._stopping.is_set():
+            if self._link is None:
+                if not self._open(log_failure=False):
+                    self._stopping.wait(self._reopen_interval_s)
+                continue
             self._send_heartbeat()
             try:
                 msg = self._link.recv_match(blocking=True, timeout=0.5)
-            except (OSError, dialect.MAVError) as err:
+            except OSError as err:
+                log.warning("telemetry link read failed, reopening: %s", err)
+                self._close()
+                self._stopping.wait(self._reopen_interval_s)
+                continue
+            except dialect.MAVError as err:
                 log.warning("telemetry link read failed: %s", err)
                 self._stopping.wait(1.0)
                 continue
