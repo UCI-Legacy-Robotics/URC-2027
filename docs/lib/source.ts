@@ -9,7 +9,7 @@ import { z } from 'zod';
 /**
  * The docs have no frontmatter so they read cleanly on GitHub; a page's title is its first `# heading`.
  * `path` is relative to this app's folder. Every route is built ahead of time, so this only runs at build
- * time, and docs/ isn't traced into the server code.
+ * time, and content/ isn't traced into the server code.
  */
 function headingTitle(path: string): string | undefined {
   const source = readFileSync(resolve(/*turbopackIgnore: true*/ process.cwd(), path), 'utf8');
@@ -17,7 +17,7 @@ function headingTitle(path: string): string | undefined {
 }
 
 const docs = defineDocs({
-  dir: '../docs',
+  dir: 'content',
   docs: {
     schema: ({ path }) => pageSchema.extend({ title: z.string().default(headingTitle(path) ?? path) }),
   },
@@ -30,7 +30,7 @@ const docs = defineDocs({
 export const source = loader({
   baseUrl: docsRoute,
   source: docs.toFumadocsSource(),
-  // README.md is a folder's index, so GitHub shows it when browsing docs/.
+  // README.md is a folder's index, so GitHub shows it when browsing content/.
   slugs(file, next) {
     const slugs = next();
     if (slugs.at(-1) === 'README') return slugs.slice(0, -1);

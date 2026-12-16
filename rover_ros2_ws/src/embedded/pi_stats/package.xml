@@ -10,7 +10,7 @@
   <exec_depend>rclpy</exec_depend>
   <exec_depend>rover_interfaces</exec_depend>
   <!-- vcgencmd isn't listed: it has no rosdep key and is installed by hand on
-       the Pis only. See docs/rover/pi-stats.md. -->
+       the Pis only. See docs/content/rover/pi-stats.md. -->
 
   <test_depend>python3-pytest</test_depend>
 

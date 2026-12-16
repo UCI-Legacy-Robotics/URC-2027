@@ -51,7 +51,7 @@ colcon test --packages-select rover_telemetry && colcon test-result --verbose
 
 ## Generated code
 
-CMake runs pymavlink's `mavgen` on [`mavlink/rover.xml`](../../mavlink/rover.xml) during `colcon build` and installs the result as `rover_telemetry.rover_dialect`. pymavlink's `mavutil` only knows the dialects it ships with, so the node replaces the connection's encoder with `rover_dialect`.
+CMake runs pymavlink's `mavgen` on [`mavlink/rover.xml`](../../../mavlink/rover.xml) during `colcon build` and installs the result as `rover_telemetry.rover_dialect`. pymavlink's `mavutil` only knows the dialects it ships with, so the node replaces the connection's encoder with `rover_dialect`.
 
 pymavlink (rosdep key `python3-pymavlink-pip`) is needed to build and to run. Install it with rosdep as in [Rover setup](../setup/rover.md#build).
 

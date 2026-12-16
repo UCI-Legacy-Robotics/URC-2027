@@ -9,7 +9,7 @@ import { remarkEmbed } from './lib/remark-embed';
 import { docsRoute, gitConfig } from './lib/shared';
 
 const repoRoot = resolve(import.meta.dirname, '..');
-const docsRoot = resolve(repoRoot, 'docs');
+const docsRoot = resolve(import.meta.dirname, 'content');
 
 /** The page's title is its first `# heading` (see lib/source.ts), which the layout already shows. */
 function remarkDropTitleHeading() {

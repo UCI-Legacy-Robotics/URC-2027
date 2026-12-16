@@ -57,7 +57,7 @@ Packaging the Electron app for the base laptop (`pnpm build:linux`, AppImage/.de
 
 Commits that don't touch the GUI skip these checks. If you staged only part of a file, only that part is formatted and committed; your unstaged changes stay unstaged.
 
-Hooks can be skipped with `--no-verify`, so CI ([`.github/workflows/gui.yml`](../../.github/workflows/gui.yml)) runs everything again on every pull request that touches the GUI: typecheck, lint, format check, the production build and the Storybook build.
+Hooks can be skipped with `--no-verify`, so CI ([`.github/workflows/gui.yml`](../../../.github/workflows/gui.yml)) runs everything again on every pull request that touches the GUI: typecheck, lint, format check, the production build and the Storybook build.
 
 To run them by hand, from `gui/frontend`:
 

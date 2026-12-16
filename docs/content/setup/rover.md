@@ -55,7 +55,7 @@ If a build works for you but not for others, check that every dependency is list
 
 ### Third-party packages (Jetson only)
 
-Some packages aren't committed to this repo. [`rover.repos`](../../rover_ros2_ws/rover.repos) pins them to a version, and `vcs` (from `ros-dev-tools`) fetches them into `src/external/`, which is git-ignored. Right now that's only the [ZED ROS 2 wrapper](https://github.com/stereolabs/zed-ros2-wrapper). It needs the ZED SDK and CUDA, so only import it on the Jetson. On other machines, skip this and the workspace builds without it.
+Some packages aren't committed to this repo. [`rover.repos`](../../../rover_ros2_ws/rover.repos) pins them to a version, and `vcs` (from `ros-dev-tools`) fetches them into `src/external/`, which is git-ignored. Right now that's only the [ZED ROS 2 wrapper](https://github.com/stereolabs/zed-ros2-wrapper). It needs the ZED SDK and CUDA, so only import it on the Jetson. On other machines, skip this and the workspace builds without it.
 
 On the Jetson, before the build steps above:
 

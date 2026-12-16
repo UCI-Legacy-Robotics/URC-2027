@@ -1,12 +1,12 @@
 # Docs site
 
-The site renders `docs/` as it is; never move docs into this folder. Read `docs/README.md#writing-docs` before changing how pages are written.
+This folder is the docs site app; the pages are the Markdown in `content/`, rendered as they are. Keep pages in `content/` and site code out of it. Read `content/README.md#writing-docs` before changing how pages are written.
 
-Run from `docs-site/`: `pnpm dev`, `pnpm build`, `pnpm types:check`, `pnpm lint`. CI runs all three on PRs that touch `docs/` or `docs-site/`. Load nvm in the same shell call (`. ~/.nvm/nvm.sh`).
+Run from `docs/`: `pnpm dev`, `pnpm build`, `pnpm types:check`, `pnpm lint`. CI runs all three on PRs that touch `docs/`. Load nvm in the same shell call (`. ~/.nvm/nvm.sh`).
 
 - **Pages stay plain Markdown that reads on GitHub:** no frontmatter, no MDX. `lib/source.ts` takes each title from the first `# heading`; `source.config.ts` drops that heading from the body, turns links to other docs into site URLs and links to code into GitHub URLs, and renders `mermaid` blocks.
 - **`::embed[path#heading-id]`** (`lib/remark-embed.ts`) puts a section of another doc into a page, without its heading. Fumadocs' own `::include` keeps the heading and doesn't rebase links, so don't use it.
-- **Every route is static.** Titles are read from `docs/` at build time, which isn't deployed with server code, so don't add routes that load pages at request time (search is a static index for this reason).
+- **Every route is static.** Titles are read from `content/` at build time, which isn't deployed with server code, so don't add routes that load pages at request time (search is a static index for this reason).
 - Fumadocs' APIs may differ from your training data: check https://fumadocs.dev/llms.txt for the page you need.
 
 <!-- BEGIN:nextjs-agent-rules -->
