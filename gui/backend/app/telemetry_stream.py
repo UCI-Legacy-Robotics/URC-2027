@@ -19,7 +19,7 @@ class TelemetryStream:
     """Pushes rover telemetry to every connected WebSocket client.
 
     Each rover message goes out as `{"type", "ageMs", "data"}` as soon as it's decoded,
-    and a new client first gets the latest of each. The link's health goes out as
+    and a new client first gets the latest of each (per Pi for `PI_STATS`). The link's health goes out as
     `{"type": "link", "data"}` every `link_interval_s` and as soon as its state changes,
     followed by the 5 GHz radio's stats as `{"type": "videoRadio", "data"}`.
     """
@@ -57,7 +57,7 @@ class TelemetryStream:
         await websocket.accept()
         queue: asyncio.Queue[Event] = asyncio.Queue(self._client_queue_size)
         now = time.monotonic()
-        for msg_type, (received_at, fields) in self._link.latest_all().items():
+        for msg_type, received_at, fields in self._link.latest_all():
             event = _message_event(msg_type, received_at, fields, now)
             if event:
                 await websocket.send_json(event)

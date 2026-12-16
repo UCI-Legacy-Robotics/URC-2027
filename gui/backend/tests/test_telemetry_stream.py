@@ -6,8 +6,8 @@ from typing import Any
 from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 
-from app.messages import jetson_stats
-from app.telemetry import MessageListener
+from app.messages import jetson_stats, pi_stats
+from app.telemetry import INSTANCE_FIELDS, LatestKey, MessageListener
 from app.telemetry_stream import TelemetryStream
 from app.video_radio import VideoRadio
 
@@ -31,25 +31,44 @@ JETSON_FIELDS: dict[str, Any] = {
     "uptime": 701,
 }
 
+PI_FIELDS: dict[str, Any] = {
+    "pi_id": 1,
+    "cpu_load": 3,
+    "cpu_core_load": [1, 2, 255, 7],
+    "cpu_freq": 600,
+    "ram_used": 681,
+    "ram_total": 7802,
+    "swap_used": 0,
+    "swap_total": 0,
+    "cpu_temp": 4382,
+    "core_voltage": 914,
+    "throttled": 0x50005,
+    "disk_used": 6126,
+    "disk_total": 59362,
+    "uptime": 3939,
+}
+
 
 class FakeLink:
     def __init__(self) -> None:
         self.listeners: list[MessageListener] = []
-        self.latest: dict[str, tuple[float, dict[str, Any]]] = {}
+        self.latest: dict[LatestKey, tuple[float, dict[str, Any]]] = {}
         self.state = "lost"
 
     def add_listener(self, listener: MessageListener) -> None:
         self.listeners.append(listener)
 
-    def latest_all(self) -> dict[str, tuple[float, dict[str, Any]]]:
-        return dict(self.latest)
+    def latest_all(self) -> list[tuple[str, float, dict[str, Any]]]:
+        return [(key[0], *value) for key, value in self.latest.items()]
 
     def status(self) -> dict[str, Any]:
         return {"state": self.state, "lastSeenMs": None, "lossPercent": None}
 
     def receive(self, msg_type: str, fields: dict[str, Any]) -> None:
         now = time.monotonic()
-        self.latest[msg_type] = (now, fields)
+        instance_field = INSTANCE_FIELDS.get(msg_type)
+        instance = fields[instance_field] if instance_field else None
+        self.latest[(msg_type, instance)] = (now, fields)
         for listener in self.listeners:
             listener(msg_type, now, fields)
 
@@ -83,10 +102,65 @@ def test_jetson_stats_in_display_units() -> None:
     assert data["jetsonClocks"] is True
 
 
+def test_pi_stats_in_display_units() -> None:
+    data = pi_stats(PI_FIELDS)
+    assert data["pi"] == "can"
+    assert data["cpuCorePercent"] == [1, 2, None, 7]
+    assert data["cpuFreqMHz"] == 600
+    assert data["cpuTempC"] == 43.82
+    assert data["coreVolts"] == 0.914
+    assert data["uptimeS"] == 3939
+    # 0x50005: under-voltage and throttled, both now and since boot.
+    assert data["throttle"] == {
+        "now": {
+            "underVoltage": True,
+            "freqCapped": False,
+            "throttled": True,
+            "softTempLimit": False,
+        },
+        "sinceBoot": {
+            "underVoltage": True,
+            "freqCapped": False,
+            "throttled": True,
+            "softTempLimit": False,
+        },
+    }
+
+
+def test_pi_stats_unread_values_are_null() -> None:
+    data = pi_stats(
+        {
+            **PI_FIELDS,
+            "pi_id": 7,
+            "cpu_freq": 0xFFFF,
+            "cpu_temp": 0x7FFF,
+            "core_voltage": 0xFFFF,
+            "throttled": 0xFFFFFFFF,
+            "uptime": 0xFFFFFFFF,
+        }
+    )
+    assert data["pi"] is None
+    assert data["cpuFreqMHz"] is None
+    assert data["cpuTempC"] is None
+    assert data["coreVolts"] is None
+    assert data["throttle"] is None
+    assert data["uptimeS"] is None
+
+
+def test_new_client_gets_the_latest_from_each_pi() -> None:
+    link = FakeLink()
+    link.receive("PI_STATS", {**PI_FIELDS, "pi_id": 0})
+    link.receive("PI_STATS", PI_FIELDS)
+    with _client(link) as client, client.websocket_connect("/ws") as ws:
+        events = [ws.receive_json(), ws.receive_json()]
+        assert [e["type"] for e in events] == ["piStats", "piStats"]
+        assert sorted(e["data"]["pi"] for e in events) == ["can", "telem"]
+
+
 def test_new_client_gets_latest_then_link() -> None:
     link = FakeLink()
-    link.latest["JETSON_STATS"] = (time.monotonic(), JETSON_FIELDS)
-    link.latest["UNSENT_MESSAGE"] = (time.monotonic(), {})
+    link.latest[("JETSON_STATS", None)] = (time.monotonic(), JETSON_FIELDS)
+    link.latest[("UNSENT_MESSAGE", None)] = (time.monotonic(), {})
     with _client(link) as client, client.websocket_connect("/ws") as ws:
         first = ws.receive_json()
         assert first["type"] == "jetsonStats"

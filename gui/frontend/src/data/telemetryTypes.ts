@@ -56,6 +56,59 @@ export interface JetsonSample {
   stats: JetsonStats
 }
 
+/** Which of the rover's Raspberry Pis: the telemetry Pi (radio) or the CAN Pi (motors). */
+export type PiName = 'telem' | 'can'
+
+/** The Pi's throttle conditions (`vcgencmd get_throttled`), each true when set. */
+export interface PiThrottleFlags {
+  /** The 5 V supply sagged below about 4.63 V. */
+  underVoltage: boolean
+  /** ARM frequency capped. */
+  freqCapped: boolean
+  throttled: boolean
+  /** Soft temperature limit reached. */
+  softTempLimit: boolean
+}
+
+/**
+ * A rover Raspberry Pi 4's load, memory, temperature and throttling: `PI_STATS`, about once a
+ * second from each Pi. Null where the Pi couldn't read a value.
+ */
+export interface PiStats {
+  /** Which Pi sent it; null for a Pi ID the backend doesn't know. */
+  pi: PiName | null
+  /** Mean load of the CPU cores, %. */
+  cpuPercent: number | null
+  /** Load of each of the 4 cores, %. */
+  cpuCorePercent: (number | null)[]
+  /** Current ARM clock, MHz. 600 when idle; drops below the usual maximum when throttled. */
+  cpuFreqMHz: number | null
+  /** RAM in use and total, MiB. */
+  ramUsedMiB: number
+  ramTotalMiB: number
+  /** Swap in use and total, MiB. Total 0 when the Pi has no swap. */
+  swapUsedMiB: number
+  swapTotalMiB: number
+  /** SoC temperature, °C. */
+  cpuTempC: number | null
+  /** SoC core voltage, V. */
+  coreVolts: number | null
+  /** What is happening now and what has happened since boot; null if unread. */
+  throttle: { now: PiThrottleFlags; sinceBoot: PiThrottleFlags } | null
+  /** Root filesystem used and total, MiB. */
+  diskUsedMiB: number
+  diskTotalMiB: number
+  /** Time since the Pi booted, s. */
+  uptimeS: number | null
+}
+
+/** One past `PiStats`, for the history graphs. */
+export interface PiSample {
+  /** When the backend received it, `Date.now()` ms. */
+  receivedAt: number
+  stats: PiStats
+}
+
 /** Signal at one end of the 900 MHz radio link. Null where the radio reports it as unknown. */
 export interface RadioEnd {
   /** Received signal strength, dBm. */

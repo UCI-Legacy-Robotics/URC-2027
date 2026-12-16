@@ -1,16 +1,18 @@
 import { cn } from 'cn'
 import { DataField } from '@renderer/components/ui/DataField'
-import { formatAge } from '@renderer/lib/format'
+import { formatAge, gib } from '@renderer/lib/format'
+import { DetailSection, HeaderField } from '@renderer/components/ui/DetailSection'
 import { ProgressBar } from '@renderer/components/ui/ProgressBar'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { Uptime } from '@renderer/components/ui/Uptime'
+import { UsageBar } from '@renderer/components/ui/UsageBar'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
 import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
 import type { JetsonSample, JetsonStats } from '@renderer/data/telemetryTypes'
 import type { JetsonStatsData } from './JetsonStats'
-import { gib, isStale, tjTone } from './format'
-import { Uptime } from './Uptime'
+import { isStale, tjTone } from './format'
 
 const charts: ChartSpec<JetsonSample>[] = [
   {
@@ -49,59 +51,6 @@ function reportedCores(stats: JetsonStats): (number | null)[] {
   return stats.cpuCorePercent.slice(0, last + 1)
 }
 
-function Usage({
-  label,
-  usedMiB,
-  totalMiB
-}: {
-  label: string
-  usedMiB: number
-  totalMiB: number
-}): React.JSX.Element {
-  const none = totalMiB === 0
-  return (
-    <div className="min-w-0">
-      <div className="flex items-baseline gap-2 text-xs">
-        <span className="tracking-wider text-fg-muted uppercase">{label}</span>
-        <span className="ml-auto font-mono text-fg">
-          {none ? 'none' : `${gib(usedMiB).toFixed(1)} / ${gib(totalMiB).toFixed(1)} GiB`}
-        </span>
-      </div>
-      <ProgressBar percent={none ? null : (100 * usedMiB) / totalMiB} className="mt-1" />
-    </div>
-  )
-}
-
-function Section({
-  title,
-  children
-}: {
-  title: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-xs tracking-wider text-fg-muted uppercase">{title}</h3>
-      {children}
-    </section>
-  )
-}
-
-function HeaderField({
-  label,
-  children
-}: {
-  label: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <span className="flex items-baseline gap-1.5">
-      <span className="tracking-wider uppercase">{label}</span>
-      <span className="font-mono text-fg-strong">{children}</span>
-    </span>
-  )
-}
-
 /** The Jetson detail modal: every value plus the last minute as graphs. */
 export function JetsonDetails({ data }: { data: JetsonStatsData | undefined }): React.JSX.Element {
   const stats = data?.stats
@@ -135,7 +84,7 @@ export function JetsonDetails({ data }: { data: JetsonStatsData | undefined }): 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
         {stats && (
           <div className={cn('grid grid-cols-2 gap-x-6 gap-y-4', stale && 'opacity-50')}>
-            <Section title="Load">
+            <DetailSection title="Load">
               <div className="flex items-start gap-4">
                 <div className="flex gap-3">
                   <RingGauge label="CPU" percent={stats.cpuPercent} />
@@ -153,9 +102,9 @@ export function JetsonDetails({ data }: { data: JetsonStatsData | undefined }): 
                   ))}
                 </div>
               </div>
-            </Section>
+            </DetailSection>
 
-            <Section title="Temperatures and fan">
+            <DetailSection title="Temperatures and fan">
               <div className="grid grid-cols-4 items-center gap-2">
                 <DataField label="CPU" value={stats.cpuTempC?.toFixed(1)} unit="°C" />
                 <DataField label="GPU" value={stats.gpuTempC?.toFixed(1)} unit="°C" />
@@ -167,19 +116,19 @@ export function JetsonDetails({ data }: { data: JetsonStatsData | undefined }): 
                 />
                 <RingGauge label="Fan" percent={stats.fanPercent} />
               </div>
-            </Section>
+            </DetailSection>
 
-            <Section title="Memory">
-              <Usage label="RAM" usedMiB={stats.ramUsedMiB} totalMiB={stats.ramTotalMiB} />
-            </Section>
+            <DetailSection title="Memory">
+              <UsageBar label="RAM" usedMiB={stats.ramUsedMiB} totalMiB={stats.ramTotalMiB} />
+            </DetailSection>
 
-            <Section title="Storage">
-              <Usage label="Disk" usedMiB={stats.diskUsedMiB} totalMiB={stats.diskTotalMiB} />
-            </Section>
+            <DetailSection title="Storage">
+              <UsageBar label="Disk" usedMiB={stats.diskUsedMiB} totalMiB={stats.diskTotalMiB} />
+            </DetailSection>
           </div>
         )}
 
-        <Section title="Last minute">
+        <DetailSection title="Last minute">
           <div className="grid grid-cols-2 gap-2">
             {charts.map((spec) => (
               <TimeSeriesChart
@@ -193,7 +142,7 @@ export function JetsonDetails({ data }: { data: JetsonStatsData | undefined }): 
               />
             ))}
           </div>
-        </Section>
+        </DetailSection>
       </div>
     </DialogContent>
   )

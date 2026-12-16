@@ -10,6 +10,17 @@
   <include>common.xml</include>
   <version>1</version>
   <dialect>0</dialect>
+  <enums>
+    <enum name="ROVER_PI">
+      <description>Which of the rover's Raspberry Pis a message is about.</description>
+      <entry value="0" name="ROVER_PI_TELEM">
+        <description>Telemetry Pi: the RFD900x radio and rover_telemetry.</description>
+      </entry>
+      <entry value="1" name="ROVER_PI_CAN">
+        <description>CAN Pi: the CAN HAT, drive motor nodes and ros2_control.</description>
+      </entry>
+    </enum>
+  </enums>
   <messages>
     <message id="48000" name="JETSON_STATS">
       <description>Jetson load, memory, temperatures and power, from jtop via the jetson_stats node. Sent at 1 Hz.</description>
@@ -30,6 +41,23 @@
       <field type="char[16]" name="nvpmodel">Power mode name, e.g. MAXN_SUPER. Not NUL-terminated if exactly 16 characters.</field>
       <field type="uint8_t" name="jetson_clocks">1 if jetson_clocks is on.</field>
       <field type="uint32_t" name="uptime" units="s">Time since the Jetson booted.</field>
+    </message>
+    <message id="48001" name="PI_STATS">
+      <description>Raspberry Pi 4 load, memory, temperature and throttle flags, from the pi_stats node on each Pi. Sent at 1 Hz per Pi.</description>
+      <field type="uint8_t" name="pi_id" enum="ROVER_PI">Which Pi this is.</field>
+      <field type="uint8_t" name="cpu_load" units="%" invalid="UINT8_MAX">Mean load of the CPU cores.</field>
+      <field type="uint8_t[4]" name="cpu_core_load" units="%" invalid="[UINT8_MAX]">Load of each CPU core.</field>
+      <field type="uint16_t" name="cpu_freq" units="MHz" invalid="UINT16_MAX">Current ARM clock. Drops when the Pi throttles.</field>
+      <field type="uint16_t" name="ram_used" units="MiB">RAM in use.</field>
+      <field type="uint16_t" name="ram_total" units="MiB">Total RAM.</field>
+      <field type="uint16_t" name="swap_used" units="MiB">Swap in use.</field>
+      <field type="uint16_t" name="swap_total" units="MiB">Total swap.</field>
+      <field type="int16_t" name="cpu_temp" units="cdegC" invalid="INT16_MAX">SoC temperature.</field>
+      <field type="uint16_t" name="core_voltage" units="mV" invalid="UINT16_MAX">SoC core voltage.</field>
+      <field type="uint32_t" name="throttled" invalid="UINT32_MAX">Raw vcgencmd get_throttled bitmask. Bits 0-3 now, 16-19 since boot: under-voltage, frequency capped, throttled, soft temperature limit.</field>
+      <field type="uint32_t" name="disk_used" units="MiB">Root filesystem space in use.</field>
+      <field type="uint32_t" name="disk_total" units="MiB">Root filesystem size.</field>
+      <field type="uint32_t" name="uptime" units="s" invalid="UINT32_MAX">Time since the Pi booted.</field>
     </message>
   </messages>
 </mavlink>

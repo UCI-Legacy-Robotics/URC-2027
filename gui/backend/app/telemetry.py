@@ -16,6 +16,13 @@ LinkState = Literal["ok", "degraded", "lost"]
 MessageListener = Callable[[str, float, dict[str, Any]], None]
 """Called with a message's type, monotonic arrival time and fields."""
 
+LatestKey = tuple[str, int | None]
+"""A message type and, for a type that several rover computers send, which one sent it."""
+
+INSTANCE_FIELDS = {"PI_STATS": "pi_id"}
+"""Messages sent by more than one rover computer, and the field that tells them apart.
+The latest is kept for each."""
+
 RADIO_SOURCE = (ord("3"), ord("D"))
 """System and component ID the RFD900x (SiK firmware) sends its own RADIO_STATUS from."""
 
@@ -76,7 +83,7 @@ class TelemetryLink:
         self._heartbeat_interval_s = heartbeat_interval_s
         self._next_heartbeat = 0.0
         self._lock = threading.Lock()
-        self._latest: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._latest: dict[LatestKey, tuple[float, dict[str, Any]]] = {}
         self._last_seen: float | None = None
         self._counts: deque[tuple[float, int, int]] = deque()
         self._received: deque[tuple[float, int]] = deque()
@@ -119,16 +126,19 @@ class TelemetryLink:
         """Calls `listener` for every message from the rover, on the link's thread."""
         self._listeners.append(listener)
 
-    def latest_all(self) -> dict[str, tuple[float, dict[str, Any]]]:
-        """The newest message of each type from the rover, with its arrival time."""
+    def latest_all(self) -> list[tuple[str, float, dict[str, Any]]]:
+        """The newest message of each type (and instance, see `INSTANCE_FIELDS`) from
+        the rover, as (type, arrival time, fields)."""
         with self._lock:
-            return dict(self._latest)
+            return [(key[0], *value) for key, value in self._latest.items()]
 
-    def latest(self, msg_type: str) -> tuple[float, dict[str, Any]] | None:
-        """The newest message of `msg_type` from the rover, with its monotonic
-        arrival time, or None if none has arrived."""
+    def latest(
+        self, msg_type: str, instance: int | None = None
+    ) -> tuple[float, dict[str, Any]] | None:
+        """The newest message of `msg_type` (and `instance`, see `INSTANCE_FIELDS`) from
+        the rover, with its monotonic arrival time, or None if none has arrived."""
         with self._lock:
-            return self._latest.get(msg_type)
+            return self._latest.get((msg_type, instance))
 
     def status(self) -> dict[str, Any]:
         now = time.monotonic()
@@ -241,7 +251,9 @@ class TelemetryLink:
             if source[0] != self._rover_system_id:
                 continue
             with self._lock:
-                self._latest[msg_type] = (now, fields)
+                instance_field = INSTANCE_FIELDS.get(msg_type)
+                instance = fields[instance_field] if instance_field else None
+                self._latest[(msg_type, instance)] = (now, fields)
                 self._last_seen = now
                 self._counts.append((now, self._link.mav_count, self._link.mav_loss))
                 self._received.append((now, len(msg.get_msgbuf())))

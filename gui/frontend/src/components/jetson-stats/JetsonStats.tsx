@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { DataField } from '@renderer/components/ui/DataField'
-import { formatAge } from '@renderer/lib/format'
+import { formatAge, gib } from '@renderer/lib/format'
 import { ProgressBar } from '@renderer/components/ui/ProgressBar'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
@@ -8,7 +8,7 @@ import { StatusPill } from '@renderer/components/ui/StatusPill'
 import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
 import { useTelemetry } from '@renderer/data/telemetry'
 import type { JetsonSample, JetsonStats as Stats, LinkState } from '@renderer/data/telemetryTypes'
-import { gib, isStale, tjTone } from './format'
+import { isStale, tjTone } from './format'
 import { JetsonDetails } from './JetsonDetails'
 
 export interface JetsonStatsData {
