@@ -37,8 +37,9 @@ Allocated so far:
 | Message | From → to | Rate | Use |
 | ------- | --------- | ---- | --- |
 | `HEARTBEAT` | base → rover | 1 Hz | Ground station heartbeat. The RFD900x only sends its own `RADIO_STATUS` once it has seen MAVLink from the base. |
+| `HEARTBEAT` | rover → base | 1 Hz | Lets the base answer over UDP before any stats arrive. |
 | `RADIO_STATUS` | each RFD900x → its end | about 1 Hz | Signal, noise and error counters of the 900 MHz link. |
-| `MANUAL_CONTROL` | base → rover | 20 Hz while the Xbox controller is connected | Teleop input. Nothing is sent while no controller is connected. |
+| `MANUAL_CONTROL` | base → rover | 20 Hz while the Xbox controller is connected | Teleop input. Nothing is sent while no controller is connected. `rover_telemetry` publishes it as `/joy` (see [rover_telemetry](../rover/rover-telemetry.md)). |
 
 ### MANUAL_CONTROL
 

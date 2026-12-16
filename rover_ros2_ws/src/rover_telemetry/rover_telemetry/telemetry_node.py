@@ -1,13 +1,15 @@
-"""Forward rover ROS topics to the base station as MAVLink."""
+"""Forward rover topics to the base station as MAVLink, and its controller input to ROS."""
 
 from pymavlink import mavutil
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from rover_interfaces.msg import JetsonStats, PiStats
+from sensor_msgs.msg import Joy
 
 from rover_telemetry import rover_dialect
 from rover_telemetry.jetson_stats import jetson_stats_fields
+from rover_telemetry.manual_control import joy_from_manual_control
 from rover_telemetry.pi_stats import pi_stats_fields
 
 PI_STATS_TOPICS = {
@@ -24,12 +26,19 @@ class RoverTelemetry(Node):
         system_id = self.declare_parameter('system_id', 1).value
         component_id = self.declare_parameter(
             'component_id', rover_dialect.MAV_COMP_ID_ONBOARD_COMPUTER).value
+        self.system_id = system_id
+        self.base_system_id = self.declare_parameter('base_system_id', 255).value
 
         self.link = mavutil.mavlink_connection(
             connection, source_system=system_id, source_component=component_id)
         # mavutil only knows the dialects bundled with pymavlink, so swap in ours.
         self.link.mav = rover_dialect.MAVLink(
             self.link, srcSystem=system_id, srcComponent=component_id)
+        # A serial radio delivers stray bytes and partial packets; without this the first
+        # non-MAVLink byte raises.
+        self.link.mav.robust_parsing = True
+        # Otherwise mavutil swaps in its own dialect on the first packet it receives.
+        self.link.first_byte = False
         self.get_logger().info(f'Sending MAVLink to {connection}')
 
         self.create_subscription(
@@ -38,6 +47,36 @@ class RoverTelemetry(Node):
             self.create_subscription(
                 PiStats, topic, lambda msg, pi_id=pi_id: self.on_pi_stats(msg, pi_id),
                 qos_profile_sensor_data)
+
+        # Over UDP the base can only answer once it has heard from the rover.
+        self.create_timer(1.0, self.send_heartbeat)
+        self.joy_pub = self.create_publisher(Joy, 'joy', 10)
+        # MANUAL_CONTROL arrives at 20 Hz; reading at 100 Hz adds at most 10 ms.
+        self.create_timer(0.01, self.read_link)
+
+    def send_heartbeat(self):
+        try:
+            self.link.mav.heartbeat_send(
+                rover_dialect.MAV_TYPE_GROUND_ROVER, rover_dialect.MAV_AUTOPILOT_INVALID,
+                0, 0, rover_dialect.MAV_STATE_ACTIVE)
+        except OSError as e:
+            self.get_logger().warn(f'Sending HEARTBEAT failed: {e}', throttle_duration_sec=5.0)
+
+    def read_link(self):
+        while True:
+            try:
+                msg = self.link.recv_match(blocking=False)
+            except (OSError, rover_dialect.MAVError) as e:
+                self.get_logger().warn(
+                    f'Reading the telemetry link failed: {e}', throttle_duration_sec=5.0)
+                return
+            if msg is None:
+                return
+            if msg.get_srcSystem() != self.base_system_id:
+                continue
+            if msg.get_type() == 'MANUAL_CONTROL' and msg.target == self.system_id:
+                self.joy_pub.publish(
+                    joy_from_manual_control(msg, self.get_clock().now().to_msg()))
 
     def on_jetson_stats(self, msg: JetsonStats):
         try:
