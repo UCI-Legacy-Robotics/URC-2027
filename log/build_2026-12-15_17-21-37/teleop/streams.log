@@ -1,0 +1,45 @@
+[0.014s] Invoking command in '/home/tommy/URC-2027/build/teleop': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy CONDA_PROMPT_MODIFIER=(base) DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/tommy/URC-2027/rover_ros2_ws/src/drive/teleop -DCMAKE_INSTALL_PREFIX=/home/tommy/URC-2027/install/teleop
+[0.158s] -- The C compiler identification is GNU 13.3.0
+[0.265s] -- The CXX compiler identification is GNU 13.3.0
+[0.291s] -- Detecting C compiler ABI info
+[0.431s] -- Detecting C compiler ABI info - done
+[0.441s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.442s] -- Detecting C compile features
+[0.443s] -- Detecting C compile features - done
+[0.459s] -- Detecting CXX compiler ABI info
+[0.590s] -- Detecting CXX compiler ABI info - done
+[0.600s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[0.600s] -- Detecting CXX compile features
+[0.600s] -- Detecting CXX compile features - done
+[0.617s] -- Found ament_cmake: 2.5.6 (/opt/ros/jazzy/share/ament_cmake/cmake)
+[0.754s] -- Found Python3: /home/tommy/miniconda3/bin/python3 (found version "3.14.10") found components: Interpreter 
+[0.930s] -- Found rclcpp: 28.1.22 (/opt/ros/jazzy/share/rclcpp/cmake)
+[1.013s] -- Found rosidl_generator_c: 4.6.9 (/opt/ros/jazzy/share/rosidl_generator_c/cmake)
+[1.038s] -- Found rosidl_generator_cpp: 4.6.9 (/opt/ros/jazzy/share/rosidl_generator_cpp/cmake)
+[1.070s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[1.104s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[1.226s] -- Found rmw_implementation_cmake: 7.3.4 (/opt/ros/jazzy/share/rmw_implementation_cmake/cmake)
+[1.234s] -- Found rmw_fastrtps_cpp: 8.4.4 (/opt/ros/jazzy/share/rmw_fastrtps_cpp/cmake)
+[1.394s] -- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.13")  
+[1.420s] -- Found FastRTPS: /opt/ros/jazzy/include (Required is at least version "2.13") 
+[1.450s] -- Using RMW implementation 'rmw_fastrtps_cpp' as default
+[1.570s] -- Found geometry_msgs: 5.3.8 (/opt/ros/jazzy/share/geometry_msgs/cmake)
+[1.618s] -- Found sensor_msgs: 5.3.8 (/opt/ros/jazzy/share/sensor_msgs/cmake)
+[1.684s] Traceback (most recent call last):
+[1.684s]   File "/opt/ros/jazzy/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py", line 22, in <module>
+[1.685s]     from catkin_pkg.package import parse_package_string
+[1.685s] ModuleNotFoundError: No module named 'catkin_pkg'
+[1.693s] [31mCMake Error at /opt/ros/jazzy/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:95 (message):
+[1.693s]   execute_process(/home/tommy/miniconda3/bin/python3
+[1.693s]   /opt/ros/jazzy/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py
+[1.694s]   /home/tommy/URC-2027/rover_ros2_ws/src/drive/teleop/package.xml
+[1.694s]   /home/tommy/URC-2027/build/teleop/ament_cmake_core/package.cmake) returned
+[1.694s]   error code 1
+[1.694s] Call Stack (most recent call first):
+[1.694s]   /opt/ros/jazzy/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:49 (_ament_package_xml)
+[1.694s]   /opt/ros/jazzy/share/ament_cmake_core/cmake/core/ament_package.cmake:63 (ament_package_xml)
+[1.694s]   CMakeLists.txt:14 (ament_package)
+[1.694s] 
+[1.694s] [0m
+[1.695s] -- Configuring incomplete, errors occurred!
+[1.705s] Invoked command in '/home/tommy/URC-2027/build/teleop' returned '1': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy CONDA_PROMPT_MODIFIER=(base) DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/tommy/URC-2027/rover_ros2_ws/src/drive/teleop -DCMAKE_INSTALL_PREFIX=/home/tommy/URC-2027/install/teleop
