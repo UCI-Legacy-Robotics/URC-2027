@@ -418,6 +418,11 @@
       <update_rate>100</update_rate>
       <topic>imu/data</topic>
       <gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.005</stddev></noise></z>
+        </angular_velocity>
+      </imu>
     </sensor>
   </gazebo>
   <gazebo>
