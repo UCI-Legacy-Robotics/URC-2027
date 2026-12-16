@@ -147,6 +147,7 @@ Decided 2026-11-19. Don't add frontend libraries outside this list without check
 | Language | Python 3.13 (planned; `pyproject.toml` currently allows 3.12+). There's no ROS on the base station, so it isn't tied to Ubuntu 24.04's 3.12. |
 | Framework | FastAPI (WebSockets, serves the built UI) |
 | MAVLink | pymavlink (MAVLink 2), code generated from [`mavlink/rover.xml`](../system/mavlink.md) |
+| Xbox controller | evdev (Linux only), see [GUI setup](../setup/gui.md#xbox-controller) |
 | Environment / dependencies | uv |
 | Lint / format / types | Ruff + mypy |
 

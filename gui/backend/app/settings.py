@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     rover_system_id: int = 1
     base_system_id: int = 255
 
+    gamepad_device: str | None = None
+    """The Xbox controller's evdev path, e.g. `/dev/input/by-id/...-event-joystick`.
+    Unset uses the first controller found."""
+    gamepad_deadzone: float = 0.1
+    """Stick travel from center, as a fraction of full tilt, read as zero."""
+
     video_radio_host: str | None = None
     """The base 5 GHz radio (airOS 8), e.g. 192.168.1.20. Unset turns off its stats."""
     video_radio_user: str = ""
