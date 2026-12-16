@@ -201,3 +201,53 @@ class Gamepad:
                 self._state = None
                 self._name = None
             device.close()
+
+
+MANUAL_CONTROL_BUTTONS = [
+    "a",
+    "b",
+    "x",
+    "y",
+    "view",
+    "xbox",
+    "menu",
+    "leftStick",
+    "rightStick",
+    "lb",
+    "rb",
+    "dpadUp",
+    "dpadDown",
+    "dpadLeft",
+    "dpadRight",
+]
+"""Button for each bit of MANUAL_CONTROL's `buttons`, lowest first. The order is SDL's
+game controller buttons, which ROS `joy`'s game_controller_node also uses."""
+
+AUX1_AUX2 = 0b1100
+"""`enabled_extensions` bits marking `aux1` and `aux2`, which carry the triggers."""
+
+
+def _scaled(value: float) -> int:
+    return round(value * 1000)
+
+
+def manual_control_fields(snapshot: dict[str, Any]) -> dict[str, int] | None:
+    """`Gamepad.snapshot()` as MANUAL_CONTROL fields (without `target`), or None when no
+    controller is connected. Axes are scaled to ±1000 and keep the snapshot's signs (up
+    and right positive): x left stick Y, y left stick X, z right stick Y, r right stick
+    X, aux1 and aux2 the left and right triggers (0 to 1000)."""
+    if not snapshot["connected"]:
+        return None
+    axes, buttons = snapshot["axes"], snapshot["buttons"]
+    return {
+        "x": _scaled(axes["leftY"]),
+        "y": _scaled(axes["leftX"]),
+        "z": _scaled(axes["rightY"]),
+        "r": _scaled(axes["rightX"]),
+        "buttons": sum(
+            1 << bit for bit, name in enumerate(MANUAL_CONTROL_BUTTONS) if buttons[name]
+        ),
+        "enabled_extensions": AUX1_AUX2,
+        "aux1": _scaled(axes["leftTrigger"]),
+        "aux2": _scaled(axes["rightTrigger"]),
+    }

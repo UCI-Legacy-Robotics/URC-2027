@@ -18,7 +18,7 @@ from app.video_radio import VideoRadio
 
 # evdev is Linux-only. Elsewhere the backend runs without a controller.
 if sys.platform == "linux":
-    from app.gamepad import Gamepad
+    from app.gamepad import Gamepad, manual_control_fields
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -37,8 +37,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     rover = RoverLink(
         settings.rover_host, settings.rover_rtsp_port, settings.rover_stream_paths
     )
+    gamepad = (
+        Gamepad(settings.gamepad_device, settings.gamepad_deadzone)
+        if sys.platform == "linux"
+        else None
+    )
     telemetry = TelemetryLink(
-        settings.telemetry_connection, settings.rover_system_id, settings.base_system_id
+        settings.telemetry_connection,
+        settings.rover_system_id,
+        settings.base_system_id,
+        control_source=(
+            (lambda: manual_control_fields(gamepad.snapshot())) if gamepad else None
+        ),
+        control_interval_s=1 / settings.manual_control_rate_hz,
     )
     video_radio = VideoRadio(
         settings.video_radio_host,
@@ -46,11 +57,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings.video_radio_password.get_secret_value(),
     )
     stream = TelemetryStream(telemetry, video_radio)
-    gamepad = (
-        Gamepad(settings.gamepad_device, settings.gamepad_deadzone)
-        if sys.platform == "linux"
-        else None
-    )
     video.start()
     rover.start()
     telemetry.start()

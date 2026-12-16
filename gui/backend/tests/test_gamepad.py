@@ -4,7 +4,7 @@ pytest.importorskip("evdev")
 
 from evdev import AbsInfo, InputEvent, ecodes
 
-from app.gamepad import GamepadState
+from app.gamepad import GamepadState, manual_control_fields
 
 
 def _stick(value: int = 0) -> AbsInfo:
@@ -96,3 +96,38 @@ def test_ignores_unmapped_codes() -> None:
     state.update(_key(ecodes.KEY_A, True))
     state.update(_abs(ecodes.ABS_MISC, 5))
     assert not any(state.buttons.values())
+
+
+def _snapshot(state: GamepadState) -> dict[str, object]:
+    return {
+        "connected": True,
+        "name": "pad",
+        "axes": state.axes,
+        "buttons": state.buttons,
+    }
+
+
+def test_manual_control_fields() -> None:
+    state = GamepadState(XPAD_ABSINFO, deadzone=0.0)
+    state.update(_abs(ecodes.ABS_Y, -32768))
+    state.update(_abs(ecodes.ABS_RX, 32767))
+    state.update(_abs(ecodes.ABS_RZ, 1023))
+    state.update(_key(ecodes.BTN_A, True))
+    state.update(_key(ecodes.BTN_TR, True))
+    state.update(_abs(ecodes.ABS_HAT0X, 1))
+    fields = manual_control_fields(_snapshot(state))
+    assert fields == {
+        "x": 1000,
+        "y": 0,
+        "z": 0,
+        "r": 1000,
+        # a is bit 0, rb bit 10, dpadRight bit 14.
+        "buttons": 1 | 1 << 10 | 1 << 14,
+        "enabled_extensions": 0b1100,
+        "aux1": 0,
+        "aux2": 1000,
+    }
+
+
+def test_no_manual_control_without_a_controller() -> None:
+    assert manual_control_fields({"connected": False}) is None

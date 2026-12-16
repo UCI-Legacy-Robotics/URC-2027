@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     Unset uses the first controller found."""
     gamepad_deadzone: float = 0.1
     """Stick travel from center, as a fraction of full tilt, read as zero."""
+    manual_control_rate_hz: float = 20.0
+    """How often the controller is sent to the rover as MANUAL_CONTROL while connected."""
 
     video_radio_host: str | None = None
     """The base 5 GHz radio (airOS 8), e.g. 192.168.1.20. Unset turns off its stats."""

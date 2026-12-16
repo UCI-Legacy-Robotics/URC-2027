@@ -121,6 +121,8 @@ For bench testing, http://localhost:8000/debug/gamepad shows the same live, refr
 
 Sticks go from -1 to 1, with up and right positive. Triggers go from 0 to 1. A stick that's less than `BASE_GAMEPAD_DEADZONE` (default `0.1`) of full tilt from center reads 0, and the rest of its travel is rescaled to still reach ±1.
 
+While a controller is connected, the backend sends it to the rover on the telemetry link as `MANUAL_CONTROL`, `BASE_MANUAL_CONTROL_RATE_HZ` times a second (default `20`). Which field carries which input is in [MAVLink dialect](../system/mavlink.md#manual_control). With no controller connected it sends nothing.
+
 On Ubuntu the logged-in desktop user can read controllers without extra setup. If the backend runs as a service or over SSH and `/api/gamepad` stays disconnected with the controller plugged in, add that user to the `input` group (`sudo usermod -aG input $USER`, then log in again).
 
 ### Base station video

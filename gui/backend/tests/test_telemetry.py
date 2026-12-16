@@ -1,3 +1,4 @@
+import contextlib
 import socket
 import time
 
@@ -222,3 +223,70 @@ def test_opens_the_link_once_it_becomes_available(monkeypatch) -> None:  # type:
     finally:
         sender.close()
         link.stop()
+
+
+def test_sends_manual_control_from_the_controller() -> None:
+    fields = {"x": 500, "y": -250, "z": 0, "r": 1000, "buttons": 0b101}
+    port = _free_udp_port()
+    link = TelemetryLink(
+        f"udpin:127.0.0.1:{port}",
+        rover_system_id=1,
+        base_system_id=255,
+        control_source=lambda: fields,
+        control_interval_s=0.05,
+    )
+    link.start()
+    rover = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    rover.settimeout(2.0)
+    received = []
+    try:
+        # Over UDP the base can only answer once the rover has sent something.
+        rover.sendto(_jetson_stats(0), ("127.0.0.1", port))
+        parser = dialect.MAVLink(None)
+        while len(received) < 3:
+            data, _ = rover.recvfrom(512)
+            received += [
+                m
+                for m in parser.parse_buffer(data) or []
+                if m.get_type() == "MANUAL_CONTROL"
+            ]
+    finally:
+        rover.close()
+        link.stop()
+
+    msg = received[0]
+    assert (msg.target, msg.x, msg.y, msg.z, msg.r, msg.buttons) == (
+        1,
+        500,
+        -250,
+        0,
+        1000,
+        5,
+    )
+
+
+def test_sends_no_manual_control_without_input() -> None:
+    port = _free_udp_port()
+    link = TelemetryLink(
+        f"udpin:127.0.0.1:{port}",
+        rover_system_id=1,
+        base_system_id=255,
+        control_source=lambda: None,
+        control_interval_s=0.05,
+    )
+    link.start()
+    rover = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    rover.settimeout(0.5)
+    types = []
+    try:
+        rover.sendto(_jetson_stats(0), ("127.0.0.1", port))
+        parser = dialect.MAVLink(None)
+        with contextlib.suppress(TimeoutError):
+            while True:
+                data, _ = rover.recvfrom(512)
+                types += [m.get_type() for m in parser.parse_buffer(data) or []]
+    finally:
+        rover.close()
+        link.stop()
+
+    assert "MANUAL_CONTROL" not in types

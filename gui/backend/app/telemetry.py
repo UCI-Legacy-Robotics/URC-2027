@@ -17,6 +17,10 @@ LinkState = Literal["ok", "degraded", "lost"]
 MessageListener = Callable[[str, float, dict[str, Any]], None]
 """Called with a message's type, monotonic arrival time and fields."""
 
+ControlSource = Callable[[], dict[str, int] | None]
+"""Returns MANUAL_CONTROL fields (without `target`) to send to the rover, or None to
+send nothing."""
+
 LatestKey = tuple[str, int | None]
 """A message type and, for a type that several rover computers send, which one sent it."""
 
@@ -55,7 +59,8 @@ def _radio_status(fields: dict[str, Any], age_s: float) -> dict[str, Any]:
 class TelemetryLink:
     """Reads MAVLink from the rover on the telemetry link and keeps the latest of each
     message, plus the link's health: loss, data rate and, when the radio sends it, its own
-    RADIO_STATUS. Sends a ground-station HEARTBEAT once a second.
+    RADIO_STATUS. Sends a ground-station HEARTBEAT once a second, and MANUAL_CONTROL from
+    `control_source` every `control_interval_s` while it returns fields.
 
     The link is `degraded` once nothing has arrived for `degraded_after_s` or more than
     `degraded_loss_percent` of packets were lost over the last `loss_window_s`, and
@@ -78,6 +83,8 @@ class TelemetryLink:
         loss_window_s: float = 10.0,
         heartbeat_interval_s: float = 1.0,
         reopen_interval_s: float = 2.0,
+        control_source: ControlSource | None = None,
+        control_interval_s: float = 0.05,
     ) -> None:
         self._connection = connection
         self._rover_system_id = rover_system_id
@@ -89,6 +96,9 @@ class TelemetryLink:
         self._heartbeat_interval_s = heartbeat_interval_s
         self._reopen_interval_s = reopen_interval_s
         self._next_heartbeat = 0.0
+        self._control_source = control_source
+        self._control_interval_s = control_interval_s
+        self._next_control = 0.0
         self._lock = threading.Lock()
         self._latest: dict[LatestKey, tuple[float, dict[str, Any]]] = {}
         self._last_seen: float | None = None
@@ -251,6 +261,29 @@ class TelemetryLink:
         except OSError as err:
             log.warning("telemetry link heartbeat failed: %s", err)
 
+    def _send_control(self) -> None:
+        """MANUAL_CONTROL every `control_interval_s` while `control_source` has input.
+        Sent from the read thread so nothing else writes to the link."""
+        now = time.monotonic()
+        if self._control_source is None or now < self._next_control:
+            return
+        self._next_control = max(self._next_control + self._control_interval_s, now)
+        fields = self._control_source()
+        if fields is None:
+            return
+        assert self._link is not None
+        try:
+            self._link.mav.manual_control_send(self._rover_system_id, **fields)
+        except OSError as err:
+            log.warning("telemetry link manual control failed: %s", err)
+
+    def _read_timeout(self) -> float:
+        """Wait for rover messages until the next HEARTBEAT or MANUAL_CONTROL is due."""
+        due = self._next_heartbeat
+        if self._control_source is not None:
+            due = min(due, self._next_control)
+        return min(0.5, max(0.0, due - time.monotonic()))
+
     def _run(self) -> None:
         while not self._stopping.is_set():
             if self._link is None:
@@ -258,8 +291,9 @@ class TelemetryLink:
                     self._stopping.wait(self._reopen_interval_s)
                 continue
             self._send_heartbeat()
+            self._send_control()
             try:
-                msg = self._link.recv_match(blocking=True, timeout=0.5)
+                msg = self._link.recv_match(blocking=True, timeout=self._read_timeout())
             except OSError as err:
                 log.warning("telemetry link read failed, reopening: %s", err)
                 self._close()
