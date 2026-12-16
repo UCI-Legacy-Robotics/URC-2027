@@ -1,1 +1,0 @@
-Invoking command in '/home/tommy/URC-2027/build/drive_description': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/opt/ros/jazzy CONDA_PROMPT_MODIFIER=(base) DEBUGINFOD_URLS=https://debuginfod.ubuntu.com /usr/bin/cmake /home/tommy/URC-2027/rover_ros2_ws/src/description/drive_description -DCMAKE_INSTALL_PREFIX=/home/tommy/URC-2027/install/drive_description
