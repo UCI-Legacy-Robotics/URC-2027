@@ -62,6 +62,9 @@ def generate_launch_description():
                 )
                 for node_name in DRIVE_MOTOR_NODES
             ],
+            # Make sure to list controller manager underneath all hardware nodes
+            # to avoid trying to find CAN devices in CAN Manager before registering.
+            # The launch script with launch each node in list order
             ComposableNode(
                 package="embedded_can",
                 plugin="ControllerManagerComponent",
