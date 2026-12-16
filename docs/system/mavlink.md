@@ -30,6 +30,31 @@ Allocated so far:
 | ID | Name | Kind |
 | -- | ---- | ---- |
 | 48000 | `JETSON_STATS` | message, 1 Hz, 56-byte payload (see [Jetson stats](../rover/jetson-stats.md)) |
+| 48001 | `PI_STATS` | message, 1 Hz per Pi, 36-byte payload; `pi_id` is a `ROVER_PI` enum (see [Pi stats](../rover/pi-stats.md)) |
+
+## Standard messages we use
+
+| Message | From → to | Rate | Use |
+| ------- | --------- | ---- | --- |
+| `HEARTBEAT` | base → rover | 1 Hz | Ground station heartbeat. The RFD900x only sends its own `RADIO_STATUS` once it has seen MAVLink from the base. |
+| `HEARTBEAT` | rover → base | 1 Hz | Lets the base answer over UDP before any stats arrive. |
+| `RADIO_STATUS` | each RFD900x → its end | about 1 Hz | Signal, noise and error counters of the 900 MHz link. |
+| `MANUAL_CONTROL` | base → rover | 20 Hz while the Xbox controller is connected | Teleop input. Nothing is sent while no controller is connected. `rover_telemetry` publishes it as `/joy` (see [rover_telemetry](../rover/rover-telemetry.md)). |
+
+### MANUAL_CONTROL
+
+The base station sends the Xbox controller's input as it is: the rover decides what each stick and button does. `target` is the rover's system ID. Axes are scaled to ±1000 with up and right positive, after the base station's stick deadzone (see [GUI setup](../setup/gui.md#xbox-controller)):
+
+| Field | Input |
+| ----- | ----- |
+| `x` | left stick, up/down |
+| `y` | left stick, left/right |
+| `z` | right stick, up/down |
+| `r` | right stick, left/right |
+| `aux1`, `aux2` | left and right triggers, 0 (released) to 1000; `enabled_extensions` is `0b1100` to mark them |
+| `buttons` | one bit per button, lowest first: A, B, X, Y, View, Xbox, Menu, left stick click, right stick click, LB, RB, D-pad up, down, left, right |
+
+The button order is SDL's game controller order, which ROS `joy`'s `game_controller_node` uses for `sensor_msgs/Joy` buttons, so bit *n* is `buttons[n]`. The field signs don't follow MAVLink's vehicle conventions (`r` counter-clockwise positive): they're the controller's own.
 
 ## Adding a message
 

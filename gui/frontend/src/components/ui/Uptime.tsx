@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { formatUptime } from '@renderer/lib/format'
 
 /**
- * The Jetson's uptime, counting up every second from `seconds` while `running`. Remount it
+ * A computer's uptime, counting up every second from `seconds` while `running`. Remount it
  * (with a `key`) when a new reading arrives so the count restarts from that reading.
  */
 export function Uptime({

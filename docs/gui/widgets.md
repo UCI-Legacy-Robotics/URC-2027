@@ -119,6 +119,15 @@ None of these send commands.
 - **Colors:** rings and bars by level, green below 50 %, amber from 50 %, red from 80 % (`lib/level.ts`). TJ by its own limits: amber from 80 °C, red from 95 °C (the Orin throttles near 99 °C). A value the Jetson didn't report shows `—`.
 - **Stale:** when the 900 MHz link isn't OK, or no stats arrived for 3 s, the values dim, a `STALE` pill shows their age and the uptime stops counting.
 
+### Pi stats
+
+`components/pi-stats/`, main screen, left panel, under the Jetson. One card for each rover Raspberry Pi, **TELEM PI** (the radio) then **CAN PI** (the motors): CPU load as a ring, SoC temperature, ARM clock, core voltage and RAM. **DETAILS** on each card opens a modal with every value (per-core load bars, swap, disk, uptime counting up each second), a table of the four throttle conditions now and since boot, and graphs of the last minute of temperature, clock and load.
+
+- **Data:** `PI_STATS` at about 1 Hz from each Pi over the telemetry WebSocket, as `piStats` events with `pi` set to `telem` or `can`. `data/telemetry.ts` keeps the latest and the last minute for each Pi. See [Pi stats](../rover/pi-stats.md) for where the values come from and what the throttle bits mean.
+- **Header pill**, at most one, most urgent first: red `UNDER-VOLTAGE` while the supply is sagging now, amber `THROTTLED` while the clock is capped, throttled or at the soft temperature limit now, then a gray `UV SINCE BOOT` or `THR SINCE BOOT` when one of those happened earlier and has stopped. Since-boot flags clear only when the Pi reboots. No pill when the Pi couldn't read the flags (no `vcgencmd`); the modal says so.
+- **Colors:** the CPU ring and bars by level (green below 50 %, amber from 50 %, red from 80 %). Temperature amber from 75 °C, red from 80 °C, where the Pi 4 starts throttling. The clock amber while it's being held down; 600 MHz when idle is normal.
+- **Stale and missing,** per Pi: when the 900 MHz link isn't OK, or no stats arrived from that Pi for 3 s, its values dim and a `STALE` pill shows their age in place of the throttle pill (only one pill fits next to the title). Until a Pi's first message arrives, its card shows `NO DATA`.
+
 ### Video feed
 
 `components/video-feed/`, the video screen's grid. One tile per rover camera (`tiles` in `source.ts`: front, arm), each playing from MediaMTX over WebRTC with its connection state, why it's missing when it is, and a stats panel of live graphs. See [Video feed widget](video-feed.md) for how to read it.

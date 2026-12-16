@@ -3,7 +3,7 @@
 <package format="3">
   <name>rover_telemetry</name>
   <version>0.1.0</version>
-  <description>The rover's only ROS to MAVLink bridge: sends telemetry to the base station over the telemetry link.</description>
+  <description>The rover's only ROS to MAVLink bridge: sends telemetry to the base station over the telemetry link and publishes its controller input as Joy.</description>
   <maintainer email="TODO@todo.com">Ethan Shih</maintainer>
   <license>BSD-3-Clause</license>
 
@@ -14,6 +14,9 @@
 
   <exec_depend>rclpy</exec_depend>
   <exec_depend>rover_interfaces</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

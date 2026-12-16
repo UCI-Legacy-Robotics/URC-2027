@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>pi_stats</name>
+  <version>0.1.0</version>
+  <description>Publishes a Raspberry Pi 4's load, memory, temperature and throttle flags as rover_interfaces/PiStats.</description>
+  <maintainer email="TODO@todo.com">Ethan Shih</maintainer>
+  <license>BSD-3-Clause</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>rover_interfaces</exec_depend>
+  <!-- vcgencmd isn't listed: it has no rosdep key and is installed by hand on
+       the Pis only. See docs/rover/pi-stats.md. -->
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

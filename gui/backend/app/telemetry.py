@@ -1,3 +1,4 @@
+import contextlib
 import logging
 import threading
 import time
@@ -15,6 +16,17 @@ LinkState = Literal["ok", "degraded", "lost"]
 
 MessageListener = Callable[[str, float, dict[str, Any]], None]
 """Called with a message's type, monotonic arrival time and fields."""
+
+ControlSource = Callable[[], dict[str, int] | None]
+"""Returns MANUAL_CONTROL fields (without `target`) to send to the rover, or None to
+send nothing."""
+
+LatestKey = tuple[str, int | None]
+"""A message type and, for a type that several rover computers send, which one sent it."""
+
+INSTANCE_FIELDS = {"PI_STATS": "pi_id"}
+"""Messages sent by more than one rover computer, and the field that tells them apart.
+The latest is kept for each."""
 
 RADIO_SOURCE = (ord("3"), ord("D"))
 """System and component ID the RFD900x (SiK firmware) sends its own RADIO_STATUS from."""
@@ -47,12 +59,17 @@ def _radio_status(fields: dict[str, Any], age_s: float) -> dict[str, Any]:
 class TelemetryLink:
     """Reads MAVLink from the rover on the telemetry link and keeps the latest of each
     message, plus the link's health: loss, data rate and, when the radio sends it, its own
-    RADIO_STATUS. Sends a ground-station HEARTBEAT once a second.
+    RADIO_STATUS. Sends a ground-station HEARTBEAT once a second, and MANUAL_CONTROL from
+    `control_source` every `control_interval_s` while it returns fields.
 
     The link is `degraded` once nothing has arrived for `degraded_after_s` or more than
     `degraded_loss_percent` of packets were lost over the last `loss_window_s`, and
     `lost` once nothing has arrived for `lost_after_s`. Loss is counted from gaps in
     the MAVLink sequence numbers.
+
+    If the connection can't be opened (the radio isn't plugged in) or fails while
+    reading (it's unplugged), the link stays `lost` and it's opened again every
+    `reopen_interval_s`.
     """
 
     def __init__(
@@ -65,6 +82,9 @@ class TelemetryLink:
         degraded_loss_percent: float = 20.0,
         loss_window_s: float = 10.0,
         heartbeat_interval_s: float = 1.0,
+        reopen_interval_s: float = 2.0,
+        control_source: ControlSource | None = None,
+        control_interval_s: float = 0.05,
     ) -> None:
         self._connection = connection
         self._rover_system_id = rover_system_id
@@ -74,9 +94,13 @@ class TelemetryLink:
         self._degraded_loss_percent = degraded_loss_percent
         self._loss_window_s = loss_window_s
         self._heartbeat_interval_s = heartbeat_interval_s
+        self._reopen_interval_s = reopen_interval_s
         self._next_heartbeat = 0.0
+        self._control_source = control_source
+        self._control_interval_s = control_interval_s
+        self._next_control = 0.0
         self._lock = threading.Lock()
-        self._latest: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._latest: dict[LatestKey, tuple[float, dict[str, Any]]] = {}
         self._last_seen: float | None = None
         self._counts: deque[tuple[float, int, int]] = deque()
         self._received: deque[tuple[float, int]] = deque()
@@ -89,22 +113,7 @@ class TelemetryLink:
         self._listeners: list[MessageListener] = []
 
     def start(self) -> None:
-        self._link = mavutil.mavlink_connection(
-            self._connection, source_system=self._base_system_id
-        )
-        # mavutil only knows the dialects bundled with pymavlink, so swap in ours.
-        self._link.mav = dialect.MAVLink(
-            self._link,
-            srcSystem=self._base_system_id,
-            srcComponent=dialect.MAV_COMP_ID_MISSIONPLANNER,
-        )
-        # A serial radio delivers stray bytes and partial packets. mavutil sets this on the
-        # decoder it creates; without it, the first non-MAVLink byte raises.
-        self._link.mav.robust_parsing = True
-        # Otherwise mavutil replaces it with its own dialect on the first packet when it
-        # detects the MAVLink version.
-        self._link.first_byte = False
-        log.info("telemetry link listening on %s", self._connection)
+        self._open(log_failure=True)
         self._thread = threading.Thread(target=self._run, name="telemetry", daemon=True)
         self._thread.start()
 
@@ -112,23 +121,64 @@ class TelemetryLink:
         self._stopping.set()
         if self._thread:
             self._thread.join(timeout=2.0)
+        self._close()
+
+    def _open(self, log_failure: bool) -> bool:
+        try:
+            link = mavutil.mavlink_connection(
+                self._connection, source_system=self._base_system_id
+            )
+        except OSError as err:
+            if log_failure:
+                log.warning(
+                    "telemetry link can't open %s (%s); trying again every %.0f s",
+                    self._connection,
+                    err,
+                    self._reopen_interval_s,
+                )
+            return False
+        # mavutil only knows the dialects bundled with pymavlink, so swap in ours.
+        link.mav = dialect.MAVLink(
+            link,
+            srcSystem=self._base_system_id,
+            srcComponent=dialect.MAV_COMP_ID_MISSIONPLANNER,
+        )
+        # A serial radio delivers stray bytes and partial packets. mavutil sets this on the
+        # decoder it creates; without it, the first non-MAVLink byte raises.
+        link.mav.robust_parsing = True
+        # Otherwise mavutil replaces it with its own dialect on the first packet when it
+        # detects the MAVLink version.
+        link.first_byte = False
+        with self._lock:
+            # A new connection counts sequence numbers and loss from zero.
+            self._counts.clear()
+        self._link = link
+        log.info("telemetry link listening on %s", self._connection)
+        return True
+
+    def _close(self) -> None:
         if self._link:
-            self._link.close()
+            with contextlib.suppress(OSError):
+                self._link.close()
+            self._link = None
 
     def add_listener(self, listener: MessageListener) -> None:
         """Calls `listener` for every message from the rover, on the link's thread."""
         self._listeners.append(listener)
 
-    def latest_all(self) -> dict[str, tuple[float, dict[str, Any]]]:
-        """The newest message of each type from the rover, with its arrival time."""
+    def latest_all(self) -> list[tuple[str, float, dict[str, Any]]]:
+        """The newest message of each type (and instance, see `INSTANCE_FIELDS`) from
+        the rover, as (type, arrival time, fields)."""
         with self._lock:
-            return dict(self._latest)
+            return [(key[0], *value) for key, value in self._latest.items()]
 
-    def latest(self, msg_type: str) -> tuple[float, dict[str, Any]] | None:
-        """The newest message of `msg_type` from the rover, with its monotonic
-        arrival time, or None if none has arrived."""
+    def latest(
+        self, msg_type: str, instance: int | None = None
+    ) -> tuple[float, dict[str, Any]] | None:
+        """The newest message of `msg_type` (and `instance`, see `INSTANCE_FIELDS`) from
+        the rover, with its monotonic arrival time, or None if none has arrived."""
         with self._lock:
-            return self._latest.get(msg_type)
+            return self._latest.get((msg_type, instance))
 
     def status(self) -> dict[str, Any]:
         now = time.monotonic()
@@ -211,13 +261,45 @@ class TelemetryLink:
         except OSError as err:
             log.warning("telemetry link heartbeat failed: %s", err)
 
-    def _run(self) -> None:
+    def _send_control(self) -> None:
+        """MANUAL_CONTROL every `control_interval_s` while `control_source` has input.
+        Sent from the read thread so nothing else writes to the link."""
+        now = time.monotonic()
+        if self._control_source is None or now < self._next_control:
+            return
+        self._next_control = max(self._next_control + self._control_interval_s, now)
+        fields = self._control_source()
+        if fields is None:
+            return
         assert self._link is not None
+        try:
+            self._link.mav.manual_control_send(self._rover_system_id, **fields)
+        except OSError as err:
+            log.warning("telemetry link manual control failed: %s", err)
+
+    def _read_timeout(self) -> float:
+        """Wait for rover messages until the next HEARTBEAT or MANUAL_CONTROL is due."""
+        due = self._next_heartbeat
+        if self._control_source is not None:
+            due = min(due, self._next_control)
+        return min(0.5, max(0.0, due - time.monotonic()))
+
+    def _run(self) -> None:
         while not self._stopping.is_set():
+            if self._link is None:
+                if not self._open(log_failure=False):
+                    self._stopping.wait(self._reopen_interval_s)
+                continue
             self._send_heartbeat()
+            self._send_control()
             try:
-                msg = self._link.recv_match(blocking=True, timeout=0.5)
-            except (OSError, dialect.MAVError) as err:
+                msg = self._link.recv_match(blocking=True, timeout=self._read_timeout())
+            except OSError as err:
+                log.warning("telemetry link read failed, reopening: %s", err)
+                self._close()
+                self._stopping.wait(self._reopen_interval_s)
+                continue
+            except dialect.MAVError as err:
                 log.warning("telemetry link read failed: %s", err)
                 self._stopping.wait(1.0)
                 continue
@@ -241,7 +323,9 @@ class TelemetryLink:
             if source[0] != self._rover_system_id:
                 continue
             with self._lock:
-                self._latest[msg_type] = (now, fields)
+                instance_field = INSTANCE_FIELDS.get(msg_type)
+                instance = fields[instance_field] if instance_field else None
+                self._latest[(msg_type, instance)] = (now, fields)
                 self._last_seen = now
                 self._counts.append((now, self._link.mav_count, self._link.mav_loss))
                 self._received.append((now, len(msg.get_msgbuf())))

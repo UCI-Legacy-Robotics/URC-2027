@@ -84,5 +84,8 @@ Widgets are built from these, which live in `gui/frontend/src/components/ui/` (s
 | `RingGauge`       | A percentage as a ring with the number inside, colored by level                                                                                             |
 | `ProgressBar`     | A thin bar filled to a percentage, colored by level                                                                                                         |
 | `TimeSeriesChart` | Scrolling uPlot graph of recent values with the latest in its header and a y-axis that zooms to the data, e.g. the video STATS panel and the Jetson details |
+| `UsageBar`        | A `used / total GiB` readout over a bar, e.g. RAM and disk                                                                                                  |
+| `Uptime`          | A computer's uptime from its last reading, counting up each second while the data is live                                                                   |
+| `DetailSection`   | A titled group of values in a detail modal; `HeaderField` is a label and value in its header row                                                            |
 | `dialog`          | Modal over the window, e.g. a widget's detail view. shadcn's Dialog, restyled; its close button matches the window's                                        |
 | TopBar            | The top status bar (in `shell/`)                                                                                                                            |

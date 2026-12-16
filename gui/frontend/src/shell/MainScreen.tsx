@@ -1,4 +1,5 @@
 import { JetsonStats } from '@renderer/components/jetson-stats/JetsonStats'
+import { PiStats } from '@renderer/components/pi-stats/PiStats'
 import { TelemetryLink } from '@renderer/components/telemetry-link/TelemetryLink'
 import { VideoLink } from '@renderer/components/video-link/VideoLink'
 
@@ -20,6 +21,7 @@ export function MainScreen(): React.JSX.Element {
         <TelemetryLink />
         <VideoLink />
         <JetsonStats />
+        <PiStats />
       </aside>
       <main className="relative min-w-0 flex-1">
         <EmptyArea label="main · center" />
