@@ -12,7 +12,7 @@ class ArcadeNode : public rclcpp::Node
 public:
   ArcadeNode() : Node("arcade")
   {
-    velocity_publisher_ = create_publisher<geometry_msgs::msg::TwistStamped>("/diff_cont/cmd_vel", 10);
+    velocity_publisher_ = create_publisher<geometry_msgs::msg::TwistStamped>("/drive/diff_cont/cmd_vel", 10);
 
     // Publish a velocity command whenever joystick input arrives.
     joy_subscription_ = create_subscription<sensor_msgs::msg::Joy>(
