@@ -13,7 +13,7 @@
     right_wheel_names: ['right_front_wheel_joint', 'right_middle_wheel_joint', 'right_back_wheel_joint']
     # Provisional: verify tire center spacing and rolling radius in CAD.
     wheel_separation: 0.6453
-    wheel_radius: 0.15
+    wheel_radius: 0.115
     position_feedback: false
     open_loop: false
     enable_odom_tf: false
