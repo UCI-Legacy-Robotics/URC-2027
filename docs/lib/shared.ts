@@ -1,9 +1,8 @@
 import { createGetUrl } from 'fumadocs-core/source';
 
 export const appName = 'Legacy Robotics';
-export const siteUrl = 'https://legacy.ethanshih.com';
-export const docsRoute = '/docs';
-export const docsImageRoute = '/og/docs';
+export const siteUrl = 'https://docs.legacyuci.com';
+export const docsImageRoute = '/og';
 
 export const gitConfig = {
   user: 'UCI-Legacy-Robotics',

@@ -29,7 +29,7 @@ The rover runs ROS 2. The base station doesn't: `gui/backend` decodes MAVLink fr
 
 ## Docs
 
-All docs are in [`docs/content/`](docs/content/README.md), and on the docs site at https://legacy.ethanshih.com/docs. Start with:
+All docs are in [`docs/content/`](docs/content/README.md), and on the docs site at https://docs.legacyuci.com. Start with:
 
 - [Comms setup](docs/content/setup/comms.md): the rover computers and the telemetry link, on one page
 - [Rover setup](docs/content/setup/rover.md): Ubuntu/WSL, ROS 2 Jazzy, building the workspace

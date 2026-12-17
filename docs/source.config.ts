@@ -6,7 +6,7 @@ import type { Heading, Link, Root } from 'mdast';
 import { visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { remarkEmbed } from './lib/remark-embed';
-import { docsRoute, gitConfig } from './lib/shared';
+import { gitConfig } from './lib/shared';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 const docsRoot = resolve(import.meta.dirname, 'content');
@@ -37,7 +37,7 @@ function remarkRepoLinks() {
         const slug = relative(docsRoot, target)
           .replace(/\.md$/, '')
           .replace(/(^|\/)README$/, '');
-        node.url = `${docsRoute}${slug ? `/${slug}` : ''}${anchor}`;
+        node.url = `/${slug}${anchor}`;
         return;
       }
       const blob = `https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}`;

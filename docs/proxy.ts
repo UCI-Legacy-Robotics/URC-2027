@@ -1,24 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isMarkdownPreferred, rewritePath } from 'fumadocs-core/negotiation';
-import { docsRoute } from '@/lib/shared';
+import { isMarkdownPreferred } from 'fumadocs-core/negotiation';
 
-const { rewrite: rewriteDocs } = rewritePath(
-  `${docsRoute}{/*path}`,
-  `/llms.mdx${docsRoute}{/*path}.md`,
-);
-
+/**
+ * Serves a page's Markdown from `/llms.mdx`: at `<page>.md` (`/index.md` for `/`), or at the page's own URL
+ * for a client that asks for Markdown.
+ */
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  // files like `/docs/page.md` are served by the rewrites of the Next.js config
-  const result =
-    isMarkdownPreferred(request) && !/\.(md|txt)$/.test(pathname) && rewriteDocs(pathname);
-
-  if (result) {
-    return NextResponse.rewrite(new URL(result, request.nextUrl), {
-      // this URL has two representations, selected by `Accept`
-      headers: { Vary: 'Accept' },
-    });
+  if (/\.(md|txt)$/.test(pathname)) {
+    return NextResponse.rewrite(new URL(`/llms.mdx${pathname}`, request.nextUrl));
   }
+  if (!isMarkdownPreferred(request)) return NextResponse.next();
 
-  return NextResponse.next();
+  const markdown = pathname === '/' ? '/index.md' : `${pathname.replace(/\/$/, '')}.md`;
+  return NextResponse.rewrite(new URL(`/llms.mdx${markdown}`, request.nextUrl), {
+    // this URL has two representations, selected by `Accept`
+    headers: { Vary: 'Accept' },
+  });
 }
+
+export const config = {
+  // /llms.txt and /llms-full.txt have their own routes
+  matcher: ['/((?!api|og|llms|_next).*)'],
+};

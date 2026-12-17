@@ -2,7 +2,7 @@
 
 Set up and run the rover's telemetry link, from the rover computers to the base station GUI, top to bottom.
 
-This page is put together from sections of the other docs. On the [docs site](https://legacy.ethanshih.com/docs/setup/comms) it reads as one page; on GitHub each `::embed` line names the section it pulls in from another doc.
+This page is put together from sections of the other docs. On the [docs site](https://docs.legacyuci.com/setup/comms) it reads as one page; on GitHub each `::embed` line names the section it pulls in from another doc.
 
 ## What works today
 

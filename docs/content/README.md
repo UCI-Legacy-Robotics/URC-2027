@@ -2,7 +2,7 @@
 
 All project docs live in this folder (`docs/content/`). READMEs next to the code only hold a one-line description, the commands you run there, and links back here.
 
-Read them on the docs site at **https://legacy.ethanshih.com/docs**, with search and one-page guides, or here on GitHub.
+Read them on the docs site at **https://docs.legacyuci.com**, with search and one-page guides, or here on GitHub.
 
 ## Start here
 
@@ -64,4 +64,4 @@ pnpm install
 pnpm dev
 ```
 
-Then open http://localhost:3000/docs. CI builds the site on every PR that touches `docs/`, so a broken `::embed` fails the PR.
+Then open http://localhost:3000. CI builds the site on every PR that touches `docs/`, so a broken `::embed` fails the PR.

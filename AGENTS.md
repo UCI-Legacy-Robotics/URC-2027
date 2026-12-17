@@ -6,7 +6,7 @@ UCI Legacy Robotics rover software for the University Rover Challenge 2027. The 
 - `gui/frontend/`: base station UI, Electron + React + TypeScript, pnpm. Runs as the Electron control app on the base laptop and as a read-only viewer in browsers. See `gui/frontend/AGENTS.md`.
 - `gui/backend/`: FastAPI server that owns the radio, decodes MAVLink and streams telemetry over WebSockets. Python with uv. See `gui/backend/AGENTS.md`.
 - `mavlink/`: the MAVLink dialect (`rover.xml`) shared by the rover and `gui/backend`.
-- `docs/`: the docs site (Fumadocs on Next.js, Vercel) at https://legacy.ethanshih.com/docs. See `docs/AGENTS.md`.
+- `docs/`: the docs site (Fumadocs on Next.js, Vercel) at https://docs.legacyuci.com. See `docs/AGENTS.md`.
   - `docs/content/`: all developer docs, indexed in `docs/content/README.md`. READMEs next to code hold only a one-line description, commands and links back to `docs/content/`.
 
 Setup, branch naming, commit format and the PR process for humans are in `CONTRIBUTING.md`. Read the doc for the area you're working in before changing it; this file only adds what an agent needs on top.
