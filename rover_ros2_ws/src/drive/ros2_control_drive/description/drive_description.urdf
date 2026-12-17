@@ -46,7 +46,7 @@
   <link name="chassis_link">
     <inertial>
       <origin xyz="0.000174426 -1.18111e-05 -0.011053" rpy="0 0 0"/>
-      <mass value="159.329"/>
+      <mass value="15.9329"/>
       <inertia ixx="3.00843" ixy="2.86539e-05" ixz="2.80283e-05" iyy="7.65005" iyz="-1.10135e-05" izz="10.074"/>
     </inertial>
     <visual>
