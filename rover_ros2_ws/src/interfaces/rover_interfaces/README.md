@@ -1,6 +1,6 @@
 # rover_interfaces
 
-Custom messages shared between rover packages. See [docs/rover/jetson-stats.md](../../../../docs/rover/jetson-stats.md) for `JetsonStats`.
+Custom messages shared between rover packages. See [docs/content/rover/jetson-stats.md](../../../../docs/content/rover/jetson-stats.md) for `JetsonStats`.
 
 ```bash
 colcon build --symlink-install --packages-select rover_interfaces

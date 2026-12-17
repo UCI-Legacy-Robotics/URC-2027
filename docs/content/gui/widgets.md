@@ -16,7 +16,7 @@ components/
     └── …                         # anything else it needs: a details modal, format helpers
 ```
 
-Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`DriveTeleop.tsx`). [`components/jetson-stats/`](../../gui/frontend/src/components/jetson-stats/) is a complete example to copy.
+Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`DriveTeleop.tsx`). [`components/jetson-stats/`](../../../gui/frontend/src/components/jetson-stats/) is a complete example to copy.
 
 ## The component
 
@@ -46,7 +46,7 @@ export function Battery(): React.JSX.Element {
 
 Read the mode with `useMode()` from `@renderer/core/mode`. Build from the base components in `components/ui/` (SectionHeader, StatusPill, DataField, Button, …) rather than raw elements.
 
-**The message schema.** The types of what the backend sends live in one file, [`data/telemetryTypes.ts`](../../gui/frontend/src/data/telemetryTypes.ts). The telemetry and command messages are designed from it, the widgets' data types and the MAVLink dialect, so keep the comments accurate. A widget's data type builds on `telemetryTypes.ts` rather than on another widget.
+**The message schema.** The types of what the backend sends live in one file, [`data/telemetryTypes.ts`](../../../gui/frontend/src/data/telemetryTypes.ts). The telemetry and command messages are designed from it, the widgets' data types and the MAVLink dialect, so keep the comments accurate. A widget's data type builds on `telemetryTypes.ts` rather than on another widget.
 
 ## Placing it
 
