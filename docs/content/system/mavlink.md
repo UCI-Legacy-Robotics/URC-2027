@@ -1,6 +1,6 @@
 # MAVLink dialect
 
-[`mavlink/rover.xml`](../../mavlink/rover.xml) defines every message sent over the 900 MHz telemetry radio between the rover and the base station. It includes the standard `common.xml`.
+[`mavlink/rover.xml`](../../../mavlink/rover.xml) defines every message sent over the 900 MHz telemetry radio between the rover and the base station. It includes the standard `common.xml`.
 
 **Both the rover (`rover_ros2_ws/src/rover_telemetry`) and the base station (`gui/backend`) generate code from this file.** A change here changes the wire format on both sides, so PRs touching `mavlink/` need review from both the rover telemetry and GUI owners, and both sides must regenerate in the same PR.
 

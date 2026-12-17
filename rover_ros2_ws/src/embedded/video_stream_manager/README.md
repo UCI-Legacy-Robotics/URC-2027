@@ -10,4 +10,4 @@ source install/setup.bash
 ros2 launch rover_bringup video.launch.py   # with the ZED wrapper, in one container
 ```
 
-See [docs/rover/video-stream-manager.md](../../../../docs/rover/video-stream-manager.md) for parameters, testing without a camera, and how it fits in the video pipeline.
+See [docs/content/rover/video-stream-manager.md](../../../../docs/content/rover/video-stream-manager.md) for parameters, testing without a camera, and how it fits in the video pipeline.

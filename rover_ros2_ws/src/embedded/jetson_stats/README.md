@@ -8,4 +8,4 @@ source install/setup.bash
 ros2 run jetson_stats jetson_stats
 ```
 
-See [docs/rover/jetson-stats.md](../../../../docs/rover/jetson-stats.md) for installing jtop, the message and parameters.
+See [docs/content/rover/jetson-stats.md](../../../../docs/content/rover/jetson-stats.md) for installing jtop, the message and parameters.

@@ -29,7 +29,7 @@ flowchart LR
 
 - **No hardware encoder.** The Jetson Orin Nano has no NVENC, so x264 encodes on the CPU. With both cameras streaming at 1280x720, 30 fps and 2 Mbit/s, the two camera containers peaked at about 58% and 39% of one core (out of 600% on the Orin Nano's 6 cores). Those figures include the ZED SDK and the JPEG decoding.
 - **Latency over smoothness.** The appsrc holds one frame. If the encoder falls behind, the older frame is dropped instead of queued.
-- **WebRTC-compatible output.** No B-frames, constrained-baseline profile, and SPS/PPS before every keyframe so a viewer can join mid-stream. These settings come from the [video prototype](../../prototypes/video/README.md) on the `ethnjs/comms/zed-jetson-prototype` branch.
+- **WebRTC-compatible output.** No B-frames, constrained-baseline profile, and SPS/PPS before every keyframe so a viewer can join mid-stream. These settings come from the [video prototype](../../../prototypes/video/README.md) on the `ethnjs/comms/zed-jetson-prototype` branch.
 - **Recovers on its own.** If MediaMTX isn't running or restarts, the pipeline stops and is rebuilt on the next frame after `retry_period`. A change in image size or encoding also rebuilds it.
 - **JPEG input skips a round trip.** For an MJPEG camera the driver publishes the camera's JPEGs untouched and `jpegdec` decodes them straight to I420 for x264. Decoding in the driver to `mono8` or `rgb8` instead would copy a full raw frame through ROS and convert it back to I420. In a laptop test, the decode-in-driver path (decoding all 60 fps, then dropping to 30) used about 31% of a core; dropping to 30 fps first and decoding straight to I420 used about 10%.
 

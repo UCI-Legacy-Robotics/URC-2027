@@ -64,7 +64,8 @@ The backend has two entry points:
 
 | Situation | Behavior |
 | --------- | -------- |
-| Base link lost, **teleop** | The rover stops drive and arm and holds position. The rover decides this itself. |
+| Base link lost, **teleop** | The rover stops drive and arm and holds position. The rover decides this itself, on telempi, which owns the 900 MHz link (see [System overview](../system/overview.md)). |
+| telempi stops sending drive commands (crashed, or its cable is out) | mainpi stops drive when commands stop arriving. |
 | Base link lost, **autonomous** | The rover **keeps going** with the mission, logs locally, and sends its state and missed logs when the link returns. Links are expected to drop: some targets are deliberately out of line of sight (rule 1.e.xvi). |
 | Electron app stops sending heartbeats (frozen or crashed) during teleop | The backend sends the rover a stop. |
 | Electron app stops sending heartbeats during autonomy | Nothing is sent; autonomy continues. |

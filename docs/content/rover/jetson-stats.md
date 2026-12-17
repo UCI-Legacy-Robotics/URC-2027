@@ -1,6 +1,6 @@
 # Jetson stats
 
-`jetson_stats` (`rover_ros2_ws/src/embedded/jetson_stats`) publishes the Jetson's CPU and GPU load, memory, temperatures, power and fan as [`rover_interfaces/JetsonStats`](../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/JetsonStats.msg). It reads them from [jtop](https://github.com/rbonghi/jetson_stats) and has no MAVLink code: [`rover_telemetry`](rover-telemetry.md) carries them to the base station, where the GUI's `jetson-stats` widget shows them.
+`jetson_stats` (`rover_ros2_ws/src/embedded/jetson_stats`) publishes the Jetson's CPU and GPU load, memory, temperatures, power and fan as [`rover_interfaces/JetsonStats`](../../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/JetsonStats.msg). It reads them from [jtop](https://github.com/rbonghi/jetson_stats) and has no MAVLink code: [`rover_telemetry`](rover-telemetry.md) carries them to the base station, where the GUI's `jetson-stats` widget shows them.
 
 | | |
 | - | - |
@@ -9,7 +9,7 @@
 | Rate | one message per jtop sample, set by `interval` |
 | Language | Python, because jtop's client library is Python only |
 
-Units are the ROS ones (bytes, °C, W, %). Any float jtop doesn't report is NaN. Over the radio the same data goes as the MAVLink message `JETSON_STATS` (48000) in [`mavlink/rover.xml`](../../mavlink/rover.xml), in scaled integers (MiB, cdegC, mW) with NaN sent as the field's `invalid` value.
+Units are the ROS ones (bytes, °C, W, %). Any float jtop doesn't report is NaN. Over the radio the same data goes as the MAVLink message `JETSON_STATS` (48000) in [`mavlink/rover.xml`](../../../mavlink/rover.xml), in scaled integers (MiB, cdegC, mW) with NaN sent as the field's `invalid` value.
 
 ## Parameters
 

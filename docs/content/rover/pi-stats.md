@@ -1,6 +1,6 @@
 # Pi stats
 
-`pi_stats` (`rover_ros2_ws/src/embedded/pi_stats`) publishes a Raspberry Pi 4's CPU load and clock, memory, SoC temperature, core voltage, throttle flags, disk and uptime as [`rover_interfaces/PiStats`](../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/PiStats.msg). One instance runs on each rover Pi: the telemetry Pi and the CAN Pi. It has no MAVLink code and is the Pi counterpart of [Jetson stats](jetson-stats.md).
+`pi_stats` (`rover_ros2_ws/src/embedded/pi_stats`) publishes a Raspberry Pi 4's CPU load and clock, memory, SoC temperature, core voltage, throttle flags, disk and uptime as [`rover_interfaces/PiStats`](../../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/PiStats.msg). One instance runs on each rover Pi: the telemetry Pi and the CAN Pi. It has no MAVLink code and is the Pi counterpart of [Jetson stats](jetson-stats.md).
 
 | | |
 | - | - |
@@ -9,7 +9,7 @@
 | Rate | one message per `interval` |
 | Language | Python, reading `/proc`, `/sys` and `vcgencmd` directly (no psutil) |
 
-Units are the ROS ones (bytes, °C, V, MHz, %). Any float that couldn't be read is NaN, and `throttled` is `THROTTLED_UNKNOWN` (`UINT32_MAX`). CPU load is the average since the previous message; the node takes a sample at start, so the first message has one too. [`rover_telemetry`](rover-telemetry.md) sends each message to the base station as MAVLink `PI_STATS` (48001) in [`mavlink/rover.xml`](../../mavlink/rover.xml), in scaled integers (MiB, cdegC, mV), with `pi_id` saying which Pi and NaN sent as the field's `invalid` value.
+Units are the ROS ones (bytes, °C, V, MHz, %). Any float that couldn't be read is NaN, and `throttled` is `THROTTLED_UNKNOWN` (`UINT32_MAX`). CPU load is the average since the previous message; the node takes a sample at start, so the first message has one too. [`rover_telemetry`](rover-telemetry.md) sends each message to the base station as MAVLink `PI_STATS` (48001) in [`mavlink/rover.xml`](../../../mavlink/rover.xml), in scaled integers (MiB, cdegC, mV), with `pi_id` saying which Pi and NaN sent as the field's `invalid` value.
 
 The Pi 4 has no power sensor, no fan reading and no GPU load, so the message has no fields for them.
 
