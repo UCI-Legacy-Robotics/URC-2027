@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import WebSocket, WebSocketDisconnect
 
 from app.messages import to_frontend
+from app.radio_log import RadioLog
 from app.telemetry import TelemetryLink
 from app.video_radio import VideoRadio
 
@@ -21,19 +22,22 @@ class TelemetryStream:
     Each rover message goes out as `{"type", "ageMs", "data"}` as soon as it's decoded,
     and a new client first gets the latest of each (per Pi for `PI_STATS`). The link's health goes out as
     `{"type": "link", "data"}` every `link_interval_s` and as soon as its state changes,
-    followed by the 5 GHz radio's stats as `{"type": "videoRadio", "data"}`.
+    followed by the 5 GHz radio's stats as `{"type": "videoRadio", "data"}`. Each link
+    health sent is also written to `radio_log`.
     """
 
     def __init__(
         self,
         link: TelemetryLink,
         video_radio: VideoRadio | None = None,
+        radio_log: RadioLog | None = None,
         link_interval_s: float = 1.0,
         check_interval_s: float = 0.2,
         client_queue_size: int = 100,
     ) -> None:
         self._link = link
         self._video_radio = video_radio
+        self._radio_log = radio_log
         self._link_interval_s = link_interval_s
         self._check_interval_s = check_interval_s
         self._client_queue_size = client_queue_size
@@ -104,6 +108,8 @@ class TelemetryStream:
             ):
                 for event in self._status_events(status):
                     self._broadcast(event)
+                if self._radio_log:
+                    self._radio_log.write("telemetryLink", status)
                 last_state, last_sent = status["state"], now
             await asyncio.sleep(self._check_interval_s)
 
