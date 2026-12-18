@@ -15,15 +15,18 @@
   .btn { padding: 4px 8px; border: 1px solid #555; }
   .btn.on { background: #4a9eff; color: #000; border-color: #4a9eff; }
   .off { color: #f66; }
+  .held { color: #6f6; }
 </style>
 </head>
 <body>
 <h1 id="status">Connecting…</h1>
+<div id="deadman"></div>
 <div id="axes"></div>
 <div class="buttons" id="buttons"></div>
 <script>
   const STICKS = ["leftX", "leftY", "rightX", "rightY"];
   const statusEl = document.getElementById("status");
+  const deadmanEl = document.getElementById("deadman");
   const axesEl = document.getElementById("axes");
   const buttonsEl = document.getElementById("buttons");
 
@@ -42,9 +45,12 @@
       const s = await (await fetch("/api/gamepad")).json();
       if (!s.connected) {
         statusEl.innerHTML = '<span class="off">No controller connected</span>';
-        axesEl.innerHTML = buttonsEl.innerHTML = "";
+        deadmanEl.innerHTML = axesEl.innerHTML = buttonsEl.innerHTML = "";
       } else {
         statusEl.textContent = s.name;
+        deadmanEl.innerHTML = s.deadman
+          ? '<span class="held">Deadman held: driving</span>'
+          : '<span class="off">Deadman released: hold LT to drive</span>';
         axesEl.innerHTML = Object.entries(s.axes).map(([k, v]) => axisRow(k, v)).join("");
         buttonsEl.innerHTML = Object.entries(s.buttons)
           .map(([k, v]) => `<span class="btn${v ? " on" : ""}">${k}</span>`).join("");

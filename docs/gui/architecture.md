@@ -66,6 +66,7 @@ The backend has two entry points:
 | --------- | -------- |
 | Base link lost, **teleop** | The rover stops drive and arm and holds position. The rover decides this itself. |
 | Base link lost, **autonomous** | The rover **keeps going** with the mission, logs locally, and sends its state and missed logs when the link returns. Links are expected to drop: some targets are deliberately out of line of sight (rule 1.e.xvi). |
+| Driver lets go of the left trigger (the deadman switch) during teleop | The backend sends every stick and trigger as 0, so the rover stops. See [Xbox controller](../setup/gui.md#xbox-controller). |
 | Electron app stops sending heartbeats (frozen or crashed) during teleop | The backend sends the rover a stop. |
 | Electron app stops sending heartbeats during autonomy | Nothing is sent; autonomy continues. |
 | Emergency | The red physical E-stop on the rover cuts power to all systems (rule 2.a.v). There's no physical stop button at the base. |

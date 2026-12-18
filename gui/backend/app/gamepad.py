@@ -106,13 +106,21 @@ class Gamepad:
     Uses `device` (an evdev path such as `/dev/input/by-id/...-event-joystick`) if set,
     otherwise the first controller found. If the controller is unplugged, `snapshot()`
     reports it disconnected and the reader looks for it again every `retry_s`.
+
+    The left trigger is the deadman switch: it's held while pressed at least
+    `deadman_threshold` (0 to 1) of the way.
     """
 
     def __init__(
-        self, device: str | None, deadzone: float, retry_s: float = 1.0
+        self,
+        device: str | None,
+        deadzone: float,
+        deadman_threshold: float,
+        retry_s: float = 1.0,
     ) -> None:
         self._device_path = device
         self._deadzone = deadzone
+        self._deadman_threshold = deadman_threshold
         self._retry_s = retry_s
         self._lock = threading.Lock()
         self._state: GamepadState | None = None
@@ -130,13 +138,21 @@ class Gamepad:
             self._thread.join(timeout=2.0)
 
     def snapshot(self) -> dict[str, Any]:
-        """Whether a controller is connected, its name, and its axes and buttons."""
+        """Whether a controller is connected, its name, whether the deadman switch is
+        held, and its axes and buttons."""
         with self._lock:
             if self._state is None:
-                return {"connected": False, "name": None, "axes": None, "buttons": None}
+                return {
+                    "connected": False,
+                    "name": None,
+                    "deadman": False,
+                    "axes": None,
+                    "buttons": None,
+                }
             return {
                 "connected": True,
                 "name": self._name,
+                "deadman": self._state.axes["leftTrigger"] >= self._deadman_threshold,
                 "axes": {name: round(v, 3) for name, v in self._state.axes.items()},
                 "buttons": dict(self._state.buttons),
             }
@@ -235,10 +251,18 @@ def manual_control_fields(snapshot: dict[str, Any]) -> dict[str, int] | None:
     """`Gamepad.snapshot()` as MANUAL_CONTROL fields (without `target`), or None when no
     controller is connected. Axes are scaled to ±1000 and keep the snapshot's signs (up
     and right positive): x left stick Y, y left stick X, z right stick Y, r right stick
-    X, aux1 and aux2 the left and right triggers (0 to 1000)."""
+    X, aux1 and aux2 the left and right triggers (0 to 1000).
+
+    While the deadman switch isn't held, every axis is sent as 0 so the rover gets an
+    explicit stop; buttons are still sent."""
     if not snapshot["connected"]:
         return None
-    axes, buttons = snapshot["axes"], snapshot["buttons"]
+    buttons = snapshot["buttons"]
+    axes = (
+        snapshot["axes"]
+        if snapshot["deadman"]
+        else dict.fromkeys(snapshot["axes"], 0.0)
+    )
     return {
         "x": _scaled(axes["leftY"]),
         "y": _scaled(axes["leftX"]),

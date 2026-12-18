@@ -4,7 +4,7 @@ pytest.importorskip("evdev")
 
 from evdev import AbsInfo, InputEvent, ecodes
 
-from app.gamepad import GamepadState, manual_control_fields
+from app.gamepad import Gamepad, GamepadState, manual_control_fields
 
 
 def _stick(value: int = 0) -> AbsInfo:
@@ -98,10 +98,11 @@ def test_ignores_unmapped_codes() -> None:
     assert not any(state.buttons.values())
 
 
-def _snapshot(state: GamepadState) -> dict[str, object]:
+def _snapshot(state: GamepadState, deadman: bool = True) -> dict[str, object]:
     return {
         "connected": True,
         "name": "pad",
+        "deadman": deadman,
         "axes": state.axes,
         "buttons": state.buttons,
     }
@@ -127,6 +128,35 @@ def test_manual_control_fields() -> None:
         "aux1": 0,
         "aux2": 1000,
     }
+
+
+def test_manual_control_zeroes_axes_while_deadman_released() -> None:
+    state = GamepadState(XPAD_ABSINFO, deadzone=0.0)
+    state.update(_abs(ecodes.ABS_Y, -32768))
+    state.update(_abs(ecodes.ABS_RX, 32767))
+    state.update(_abs(ecodes.ABS_Z, 300))
+    state.update(_abs(ecodes.ABS_RZ, 1023))
+    state.update(_key(ecodes.BTN_A, True))
+    fields = manual_control_fields(_snapshot(state, deadman=False))
+    assert fields == {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "r": 0,
+        "buttons": 1,
+        "enabled_extensions": 0b1100,
+        "aux1": 0,
+        "aux2": 0,
+    }
+
+
+def test_deadman_held_from_left_trigger_threshold() -> None:
+    gamepad = Gamepad(None, deadzone=0.0, deadman_threshold=0.5)
+    gamepad._state = GamepadState(XPAD_ABSINFO, deadzone=0.0)
+    gamepad._state.update(_abs(ecodes.ABS_Z, 500))
+    assert gamepad.snapshot()["deadman"] is False
+    gamepad._state.update(_abs(ecodes.ABS_Z, 512))
+    assert gamepad.snapshot()["deadman"] is True
 
 
 def test_no_manual_control_without_a_controller() -> None:
