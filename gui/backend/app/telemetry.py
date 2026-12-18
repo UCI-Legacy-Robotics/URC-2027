@@ -36,6 +36,7 @@ def _sik_dbm(value: int) -> float | None:
     """RFD SiK with S27 RSSI_IN_DBM=1: the field is -dBm."""
     return None if value == 255 else -float(value)
 
+
 def _sik_end(rssi: int, noise: int) -> dict[str, float | None]:
     margin = None if 255 in (rssi, noise) else float(noise - rssi)
     return {"rssiDbm": _sik_dbm(rssi), "noiseDbm": _sik_dbm(noise), "marginDb": margin}
