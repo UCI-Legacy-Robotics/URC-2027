@@ -17,7 +17,6 @@ import {
   motorStateTones,
   currentTone,
   errorLabels,
-  groundSpeed,
   tempTone,
   warningLabels,
   wheelLabels,
@@ -43,20 +42,17 @@ function charts(name: WheelName): ChartSpec<WheelSample>[] {
       lines: [
         {
           label: 'ground',
-          value: (s) => {
-            const w = wheel(s)
-            return w ? groundSpeed(w) : null
-          },
+          value: (s) => wheel(s)?.speedMS ?? null,
           color: 'fg-strong'
         }
       ]
     },
     {
       title: 'Wheel',
-      unit: 'rad/s',
+      unit: 'rev/s',
       digits: 2,
-      minSpan: 2,
-      lines: [{ label: 'wheel', value: (s) => wheel(s)?.velocityRadS ?? null, color: 'ok' }]
+      minSpan: 0.3,
+      lines: [{ label: 'wheel', value: (s) => wheel(s)?.velocityRevS ?? null, color: 'ok' }]
     },
     {
       title: 'Current',
@@ -143,7 +139,7 @@ export function WheelDetails({
             <div className="grid flex-1 grid-cols-4 gap-2">
               <ArcGauge
                 label="Speed"
-                value={wheel && groundSpeed(wheel)}
+                value={wheel?.speedMS}
                 max={fullScale.speedMS}
                 unit="m/s"
                 digits={2}
@@ -151,10 +147,10 @@ export function WheelDetails({
               />
               <ArcGauge
                 label="Wheel"
-                value={wheel?.velocityRadS}
-                max={fullScale.wheelRadS}
-                unit="rad/s"
-                digits={1}
+                value={wheel?.velocityRevS}
+                max={fullScale.wheelRevS}
+                unit="rev/s"
+                digits={2}
                 centered
               />
               <ArcGauge

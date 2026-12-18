@@ -9,16 +9,12 @@ import type {
   WheelName
 } from '@renderer/data/telemetryTypes'
 
-/** Provisional, from `wheel_radius` in rover_ros2_ws/src/drive/ros2_control_drive/config/rover_controllers.yaml. */
-export const wheelRadiusM = 0.115
-
-/** Wheel speed limit, rad/s: the velocity command interfaces' max in ros2_control.xacro. */
-const maxWheelRadS = 10
-
 /** Where each gauge in the details modal is full. */
 export const fullScale = {
-  wheelRadS: maxWheelRadS,
-  speedMS: maxWheelRadS * wheelRadiusM,
+  /** The velocity command interfaces' 10 rad/s max in ros2_control.xacro. */
+  wheelRevS: 10 / (2 * Math.PI),
+  /** That max as ground speed, at the backend's provisional `WHEEL_RADIUS_M` of 0.115 m. */
+  speedMS: 1.15,
   /** Placeholder until the motors' and Roboclaw's current limits are known. */
   currentA: 20,
   /** Placeholder until the Roboclaw's temperature limit is known. */
@@ -87,11 +83,6 @@ export const canStateTones: Record<MotorCanState, StatusTone> = {
   normal: 'ok',
   softBlock: 'caution',
   hardBlock: 'fault'
-}
-
-/** Ground speed the wheel would drive at without slip, m/s. */
-export function groundSpeed(wheel: Wheel): number | null {
-  return wheel.velocityRadS === null ? null : wheel.velocityRadS * wheelRadiusM
 }
 
 /** Idle is set whenever the motor isn't being driven, so it isn't worth drawing attention to. */

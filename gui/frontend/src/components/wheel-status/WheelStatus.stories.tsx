@@ -12,12 +12,25 @@ const names: WheelName[] = [
   'rightBack'
 ]
 
+/** The backend's ground speed for a wheel turning at `revS`, at its 0.115 m wheel radius. */
+const speedMS = (revS: number): number => revS * 2 * Math.PI * 0.115
+
+/** A wheel turning at `revS`, with the ground speed the backend would send for it. */
+const turning = (wheel: Wheel, revS: number): Wheel => ({
+  ...wheel,
+  velocityRevS: revS,
+  speedMS: speedMS(revS)
+})
+
 /** Driving straight at about 0.8 m/s on flat ground. */
 function driving(name: WheelName, i: number): Wheel {
+  const revS = 1.11 + (i % 3) * 0.01
   return {
     wheel: name,
     reporting: true,
-    velocityRadS: 7.0 + (i % 3) * 0.05,
+    positionRev: 42.5 + i * 0.3,
+    velocityRevS: revS,
+    speedMS: speedMS(revS),
     currentA: 3.1 + i * 0.1,
     tempC: 34 + i,
     motorState: 'enabled',
@@ -31,7 +44,9 @@ function driving(name: WheelName, i: number): Wheel {
 const silent = (name: WheelName): Wheel => ({
   wheel: name,
   reporting: false,
-  velocityRadS: null,
+  positionRev: null,
+  velocityRevS: null,
+  speedMS: null,
   currentA: null,
   tempC: null,
   motorState: null,
@@ -59,9 +74,9 @@ function history(wheels: Wheel[]): WheelSample[] {
       receivedAt: end - (count - 1 - i) * 200,
       status: {
         wheels: wheels.map((wheel, w) => ({
-          ...wheel,
-          velocityRadS:
-            wheel.velocityRadS === null ? null : wheel.velocityRadS * k * (1 + wobble(i, w)),
+          ...(wheel.velocityRevS === null
+            ? wheel
+            : turning(wheel, wheel.velocityRevS * k * (1 + wobble(i, w)))),
           currentA:
             wheel.currentA === null
               ? null
@@ -83,15 +98,14 @@ const normal = live(allDriving)
 /** Parked: controllers enabled but idle, which the tiles don't flag but the modal lists. */
 const parked = live(
   allDriving.map((wheel) => ({
-    ...wheel,
-    velocityRadS: 0,
+    ...turning(wheel, 0),
     currentA: 0.1,
     warnings: ['idle' as const]
   }))
 )
 
 /** Backing up at about 0.4 m/s. */
-const reversing = live(allDriving.map((wheel) => ({ ...wheel, velocityRadS: -3.5, currentA: 1.8 })))
+const reversing = live(allDriving.map((wheel) => ({ ...turning(wheel, -0.55), currentA: 1.8 })))
 
 /** Climbing: the right middle wheel is over current and warm. */
 const warning = live(
@@ -107,8 +121,7 @@ const fault = live(
   allDriving.map((wheel) => {
     if (wheel.wheel === 'rightBack') {
       return {
-        ...wheel,
-        velocityRadS: 0,
+        ...turning(wheel, 0),
         currentA: 0,
         motorState: 'fault' as const,
         errors: ['motor' as const, 'motorCurrent' as const]
@@ -122,8 +135,7 @@ const fault = live(
 /** E-stop pressed: every controller reports it. */
 const estop = live(
   allDriving.map((wheel) => ({
-    ...wheel,
-    velocityRadS: 0,
+    ...turning(wheel, 0),
     currentA: 0,
     motorState: 'estop' as const,
     errors: ['estop' as const]

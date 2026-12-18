@@ -7,7 +7,7 @@ import { useTelemetry } from '@renderer/data/telemetry'
 import type { LinkState, Wheel, WheelName, WheelSample } from '@renderer/data/telemetryTypes'
 import { formatAge } from '@renderer/lib/format'
 import { isStale } from '@renderer/lib/stale'
-import { currentTone, groundSpeed, tempTone, wheelLabels, wheelPill } from './format'
+import { currentTone, tempTone, wheelLabels, wheelPill } from './format'
 import { WheelDetails } from './WheelDetails'
 
 /** The six drive wheels. */
@@ -51,7 +51,6 @@ function WheelTile({
   history: WheelSample[]
 }): React.JSX.Element {
   const pill = wheelPill(wheel)
-  const speed = wheel && groundSpeed(wheel)
   return (
     <Dialog>
       <DialogTrigger
@@ -67,7 +66,7 @@ function WheelTile({
           </StatusPill>
         </div>
         <div className={cn('flex flex-col gap-1.5', stale && 'opacity-50')}>
-          <DataField label="Speed" value={speed?.toFixed(2)} unit="m/s" />
+          <DataField label="Speed" value={wheel?.speedMS?.toFixed(2)} unit="m/s" />
           <div className="grid grid-cols-2 gap-1.5">
             <DataField
               label="Cur"
