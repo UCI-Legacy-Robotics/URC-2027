@@ -1,8 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
-import { Dialog } from '@renderer/components/ui/dialog'
 import type { PiSample, PiStats, PiThrottleFlags } from '@renderer/data/telemetryTypes'
 import type { PiData, PiStatsData } from './PiStats'
-import { PiDetails } from './PiDetails'
 import { PiStatsPanel } from './PiStats'
 
 const clear: PiThrottleFlags = {
@@ -152,29 +150,3 @@ export const SinceBoot: Story = { args: { data: sinceBoot } }
 export const LinkLost: Story = { args: { data: linkLost } }
 export const CanPiMissing: Story = { args: { data: canMissing } }
 export const NoVcgencmd: Story = { args: { data: noVcgencmd } }
-
-/** The CAN Pi's DETAILS modal, open. */
-function OpenDetails({ data }: { data: PiStatsData }): React.JSX.Element {
-  return (
-    <Dialog open>
-      <PiDetails pi="can" data={data.can} />
-    </Dialog>
-  )
-}
-
-export const DetailsNormal: Story = {
-  args: { data: normal },
-  render: (args) => <OpenDetails data={args.data!} />
-}
-export const DetailsUnderVoltage: Story = {
-  args: { data: underVoltage },
-  render: (args) => <OpenDetails data={args.data!} />
-}
-export const DetailsThrottled: Story = {
-  args: { data: throttled },
-  render: (args) => <OpenDetails data={args.data!} />
-}
-export const DetailsMissing: Story = {
-  args: { data: canMissing },
-  render: (args) => <OpenDetails data={args.data!} />
-}

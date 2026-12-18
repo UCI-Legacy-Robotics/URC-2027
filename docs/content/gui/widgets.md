@@ -63,7 +63,7 @@ Import the live widget into its screen in `src/shell/`: `MainScreen.tsx` (left a
 | link lost | Stale data after the radio link drops |
 | missing data | Fields that haven't arrived yet |
 
-Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). Use the Storybook toolbar toggle to check each story in both control and viewer mode.
+Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). A modal or other view the widget opens doesn't get stories of its own: open it from the panel story with the same data. Give a state a story when its modal is the only place it shows. Use the Storybook toolbar toggle to check each story in both control and viewer mode.
 
 ## Rules
 
@@ -127,6 +127,15 @@ None of these send commands.
 - **Header pill**, at most one, most urgent first: red `UNDER-VOLTAGE` while the supply is sagging now, amber `THROTTLED` while the clock is capped, throttled or at the soft temperature limit now, then a gray `UV SINCE BOOT` or `THR SINCE BOOT` when one of those happened earlier and has stopped. Since-boot flags clear only when the Pi reboots. No pill when the Pi couldn't read the flags (no `vcgencmd`); the modal says so.
 - **Colors:** the CPU ring and bars by level (green below 50 %, amber from 50 %, red from 80 %). Temperature amber from 75 °C, red from 80 °C, where the Pi 4 starts throttling. The clock amber while it's being held down; 600 MHz when idle is normal.
 - **Stale and missing,** per Pi: when the 900 MHz link isn't OK, or no stats arrived from that Pi for 3 s, its values dim and a `STALE` pill shows their age in place of the throttle pill (only one pill fits next to the title). Until a Pi's first message arrives, its card shows `NO DATA`.
+
+### Wheel status
+
+`components/wheel-status/`, main screen, top of the right panel. The six drive wheels laid out as on the rover, front at the top: each wheel's state pill, ground speed (m/s), motor current and controller temperature. Clicking a wheel opens a modal with every value its controller reports and graphs of the last minute of the four motion values. Ground speed, wheel speed, current and temperature are 270° dials with the label in the open bottom: speed and wheel have zero at the top and fill clockwise driving forward and counter-clockwise in reverse, full at the ±10 rad/s command limit; current is full at 20 A and temperature at 100 °C, placeholders in `format.ts` until the motor and Roboclaw limits are known. State, control mode and CAN state are pills: state green when enabled, gray when disabled, red at e-stop or fault; CAN green when normal, amber at a soft block, red at a hard block. Errors the controller has set show in a red banner above them and warnings, idle included, in an amber one; neither shows while none is set.
+
+- **Data:** `WHEEL_STATUS` at 5 Hz over the telemetry WebSocket, as the `wheelStatus` event, read through `data/telemetry.ts`, which keeps the last minute for the graphs. `rover_telemetry` builds it from each motor's `RoboclawMotorStatus` (see [rover_telemetry](../rover/rover-telemetry.md#wheel_status)) and sends nothing while drive isn't running. Ground speed is the wheel's rad/s times `wheelRadiusM` in `format.ts`, which copies the provisional `wheel_radius` in `rover_controllers.yaml`.
+- **Pill,** one per wheel, most urgent first: red `E-STOP`, `FAULT`, `ERROR` (any error flag) or `CAN LOST` (the CAN manager hard-blocked the controller), amber `CAN SLOW` (soft block) or `WARNING` (any warning flag but idle, which is set whenever the motor isn't driven), gray `OFF` when the controller is disabled, green `OK`. Gray `NO STATUS` when the rover hasn't heard from that controller for 0.5 s. The tile's border takes the pill's color when it's red or amber.
+- **Colors:** current and temperature turn amber or red only when the controller flags them (over-current warning or current error; temperature warning or over-temperature error). The GUI sets no thresholds of its own.
+- **Stale and missing:** when the 900 MHz link isn't OK, or nothing arrived for 3 s, the values dim, the pills turn gray and a `STALE` pill in the header shows their age. Until the first `WHEEL_STATUS` arrives, the header shows `NO DATA`.
 
 ### Video feed
 

@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 
-from app.messages import jetson_stats, pi_stats
+from app.messages import jetson_stats, pi_stats, wheel_status
 from app.telemetry import INSTANCE_FIELDS, LatestKey, MessageListener
 from app.telemetry_stream import TelemetryStream
 from app.video_radio import VideoRadio
@@ -46,6 +46,16 @@ PI_FIELDS: dict[str, Any] = {
     "disk_used": 6126,
     "disk_total": 59362,
     "uptime": 3939,
+}
+
+WHEEL_FIELDS: dict[str, Any] = {
+    "velocity": [3142, 3100, -1571, 0, 0x7FFF, 3000],
+    "current": [314, 290, 340, 0, 0x7FFF, 620],
+    "temperature": [3450, 3300, 3600, 0, 0x7FFF, 5100],
+    "error_flags": [0, 0, 0, 0b10, 0xFFFF, 0b1_0000_0001],
+    "motor_state": [1, 1, 1, 3, 0xFF, 2],
+    "control_mode": [3, 3, 3, 0, 0xFF, 3],
+    "can_state": [0, 0, 0, 2, 0xFF, 1],
 }
 
 
@@ -145,6 +155,55 @@ def test_pi_stats_unread_values_are_null() -> None:
     assert data["coreVolts"] is None
     assert data["throttle"] is None
     assert data["uptimeS"] is None
+
+
+def test_wheel_status_in_display_units() -> None:
+    wheels = wheel_status(WHEEL_FIELDS)["wheels"]
+    assert [w["wheel"] for w in wheels] == [
+        "leftFront",
+        "rightFront",
+        "leftMiddle",
+        "rightMiddle",
+        "leftBack",
+        "rightBack",
+    ]
+    assert wheels[0] == {
+        "wheel": "leftFront",
+        "reporting": True,
+        "velocityRadS": 3.142,
+        "currentA": 3.14,
+        "tempC": 34.5,
+        "motorState": "enabled",
+        "controlMode": "velocity",
+        "canState": "normal",
+        "errors": [],
+        "warnings": [],
+    }
+    assert wheels[2]["velocityRadS"] == -1.571
+    assert wheels[3]["motorState"] == "fault"
+    assert wheels[3]["canState"] == "hardBlock"
+    assert wheels[3]["errors"] == ["overTemp"]
+    assert wheels[5]["motorState"] == "estop"
+    assert wheels[5]["errors"] == ["estop"]
+    assert wheels[5]["warnings"] == ["overCurrent"]
+
+
+def test_wheel_status_silent_wheel_is_null() -> None:
+    wheel = wheel_status(WHEEL_FIELDS)["wheels"][4]
+    assert wheel["reporting"] is False
+    assert all(
+        wheel[k] is None
+        for k in (
+            "velocityRadS",
+            "currentA",
+            "tempC",
+            "motorState",
+            "controlMode",
+            "canState",
+            "errors",
+            "warnings",
+        )
+    )
 
 
 def test_new_client_gets_the_latest_from_each_pi() -> None:

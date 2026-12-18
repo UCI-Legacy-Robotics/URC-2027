@@ -20,6 +20,27 @@
         <description>CAN Pi: the CAN HAT, drive motor nodes and ros2_control.</description>
       </entry>
     </enum>
+    <enum name="ROVER_MOTOR_STATE">
+      <description>State a Roboclaw motor controller reports in its CAN heartbeat.</description>
+      <entry value="0" name="ROVER_MOTOR_STATE_DISABLED"/>
+      <entry value="1" name="ROVER_MOTOR_STATE_ENABLED"/>
+      <entry value="2" name="ROVER_MOTOR_STATE_ESTOP"/>
+      <entry value="3" name="ROVER_MOTOR_STATE_FAULT"/>
+    </enum>
+    <enum name="ROVER_MOTOR_CONTROL_MODE">
+      <description>Control mode a Roboclaw motor controller reports in its CAN heartbeat.</description>
+      <entry value="0" name="ROVER_MOTOR_CONTROL_MODE_NO_CONTROL"/>
+      <entry value="1" name="ROVER_MOTOR_CONTROL_MODE_DUTY_CYCLE"/>
+      <entry value="2" name="ROVER_MOTOR_CONTROL_MODE_CURRENT_LOOP"/>
+      <entry value="3" name="ROVER_MOTOR_CONTROL_MODE_VELOCITY"/>
+      <entry value="4" name="ROVER_MOTOR_CONTROL_MODE_POSITION"/>
+    </enum>
+    <enum name="ROVER_CAN_STATE">
+      <description>How the CAN Pi's CAN manager is treating a device.</description>
+      <entry value="0" name="ROVER_CAN_STATE_NORMAL"/>
+      <entry value="1" name="ROVER_CAN_STATE_SOFT_BLOCK"/>
+      <entry value="2" name="ROVER_CAN_STATE_HARD_BLOCK"/>
+    </enum>
   </enums>
   <messages>
     <message id="48000" name="JETSON_STATS">
@@ -58,6 +79,16 @@
       <field type="uint32_t" name="disk_used" units="MiB">Root filesystem space in use.</field>
       <field type="uint32_t" name="disk_total" units="MiB">Root filesystem size.</field>
       <field type="uint32_t" name="uptime" units="s" invalid="UINT32_MAX">Time since the Pi booted.</field>
+    </message>
+    <message id="48002" name="WHEEL_STATUS">
+      <description>The six drive wheels' Roboclaw motor controllers, 5 Hz. Every array is ordered left front, right front, left middle, right middle, left back, right back. A wheel whose status hasn't arrived recently has every field invalid.</description>
+      <field type="int16_t[6]" name="velocity" units="mrad/s" invalid="[INT16_MAX]">Wheel speed from the encoder, with the same sign as the joint velocity diff_cont commands.</field>
+      <field type="int16_t[6]" name="current" units="cA" invalid="[INT16_MAX]">Motor current.</field>
+      <field type="int16_t[6]" name="temperature" units="cdegC" invalid="[INT16_MAX]">Controller temperature.</field>
+      <field type="uint16_t[6]" name="error_flags" invalid="[UINT16_MAX]">Roboclaw error and warning bits. Bit n is RoboclawMotorDevice::ErrorFlag n + 1: bits 0-7 are errors (e-stop, over temperature, logic battery high, logic battery low, motor, motor speed, motor position, motor current), bits 8-14 warnings (over current, main battery high, main battery low, temperature, idle, reset, over regen).</field>
+      <field type="uint8_t[6]" name="motor_state" enum="ROVER_MOTOR_STATE" invalid="[UINT8_MAX]">Controller state.</field>
+      <field type="uint8_t[6]" name="control_mode" enum="ROVER_MOTOR_CONTROL_MODE" invalid="[UINT8_MAX]">Active control mode.</field>
+      <field type="uint8_t[6]" name="can_state" enum="ROVER_CAN_STATE" invalid="[UINT8_MAX]">CAN manager's view of the controller.</field>
     </message>
   </messages>
 </mavlink>

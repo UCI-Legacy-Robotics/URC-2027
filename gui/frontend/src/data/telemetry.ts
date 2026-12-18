@@ -9,7 +9,9 @@ import type {
   PiStats,
   TelemetryLinkStatus,
   VideoRadioSample,
-  VideoRadioStatus
+  VideoRadioStatus,
+  WheelSample,
+  WheelStatus
 } from './telemetryTypes'
 import { backendUrl } from './backend'
 
@@ -26,6 +28,7 @@ type TelemetryEvent =
   | { type: 'videoRadio'; data: VideoRadioStatus }
   | { type: 'jetsonStats'; ageMs: number; data: JetsonStats }
   | { type: 'piStats'; ageMs: number; data: PiStats }
+  | { type: 'wheelStatus'; ageMs: number; data: WheelStatus }
 
 interface TelemetryStore {
   /** Whether this window's WebSocket to the backend is open. */
@@ -49,6 +52,9 @@ interface TelemetryStore {
   piStats: Partial<Record<PiName, Received<PiStats>>>
   /** The last `historyMs` of each Pi's stats, oldest first. */
   piHistory: Record<PiName, PiSample[]>
+  wheelStatus?: Received<WheelStatus>
+  /** The last `historyMs` of `wheelStatus`, oldest first. */
+  wheelHistory: WheelSample[]
 }
 
 /** How much history the store keeps, ms. */
@@ -61,7 +67,8 @@ export const useTelemetryStore = create<TelemetryStore>()(() => ({
   videoRadioHistory: [],
   jetsonHistory: [],
   piStats: {},
-  piHistory: { telem: [], can: [] }
+  piHistory: { telem: [], can: [] },
+  wheelHistory: []
 }))
 
 const reconnectDelayMs = 1000
@@ -139,6 +146,21 @@ function handle(event: TelemetryEvent): void {
       })
       break
     }
+    case 'wheelStatus': {
+      const now = Date.now()
+      const receivedAt = now - event.ageMs
+      const history = useTelemetryStore.getState().wheelHistory
+      const since = receivedAt - historyMs
+      useTelemetryStore.setState({
+        updatedAt: now,
+        wheelStatus: { receivedAt, data: event.data },
+        wheelHistory: [
+          ...history.filter((sample) => sample.receivedAt > since),
+          { receivedAt, status: event.data }
+        ]
+      })
+      break
+    }
   }
 }
 
@@ -160,7 +182,9 @@ function connect(): void {
       jetsonStats: undefined,
       jetsonHistory: [],
       piStats: {},
-      piHistory: { telem: [], can: [] }
+      piHistory: { telem: [], can: [] },
+      wheelStatus: undefined,
+      wheelHistory: []
     })
     if (users > 0) reconnectTimer = setTimeout(connect, reconnectDelayMs)
   }

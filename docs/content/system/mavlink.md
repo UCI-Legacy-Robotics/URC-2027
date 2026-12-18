@@ -31,6 +31,7 @@ Allocated so far:
 | -- | ---- | ---- |
 | 48000 | `JETSON_STATS` | message, 1 Hz, 56-byte payload (see [Jetson stats](../rover/jetson-stats.md)) |
 | 48001 | `PI_STATS` | message, 1 Hz per Pi, 36-byte payload; `pi_id` is a `ROVER_PI` enum (see [Pi stats](../rover/pi-stats.md)) |
+| 48002 | `WHEEL_STATUS` | message, 5 Hz while any drive motor reports, 66-byte payload; the six drive wheels' Roboclaw status (see [rover_telemetry](../rover/rover-telemetry.md#wheel_status)) |
 
 ## Standard messages we use
 
