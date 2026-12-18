@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Literal
 
-from app.radio_log import RadioLog
+from app.base_log import BaseLog
 
 log = logging.getLogger(__name__)
 
@@ -147,7 +147,7 @@ class AirOsClient:
 
 class VideoRadio:
     """Polls the base 5 GHz radio (airOS 8) every `interval_s` for the link's signal,
-    capacity and throughput, writing each poll's status to `radio_log`. Turned off when
+    capacity and throughput, writing each poll's status to `base_log`. Turned off when
     no host is configured.
     """
 
@@ -158,10 +158,10 @@ class VideoRadio:
         password: str,
         interval_s: float = 2.0,
         timeout_s: float = 2.0,
-        radio_log: RadioLog | None = None,
+        base_log: BaseLog | None = None,
     ) -> None:
         self._host = host
-        self._radio_log = radio_log
+        self._base_log = base_log
         self._interval_s = interval_s
         self._client = AirOsClient(host, user, password, timeout_s) if host else None
         self._state: RadioState = "off" if host is None else "unknown"
@@ -211,8 +211,8 @@ class VideoRadio:
         if state != self._state:
             log.info("5 GHz radio %s%s", state, f" ({detail})" if detail else "")
         self._state, self._detail, self._stats = state, detail, stats
-        if self._radio_log:
-            self._radio_log.write("videoRadio", self.status())
+        if self._base_log:
+            self._base_log.write("videoRadio", self.status())
 
     async def _run(self) -> None:
         while True:

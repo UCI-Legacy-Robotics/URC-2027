@@ -44,9 +44,10 @@ class Settings(BaseSettings):
     """A read-only airOS account: the backend only reads /status.cgi."""
     video_radio_password: SecretStr = SecretStr("")
 
-    radio_log_enabled: bool = True
-    """Record the 900 MHz and 5 GHz radio stats to a JSON Lines file per backend run."""
-    radio_log_dir: Path = BACKEND_DIR / "logs"
+    log_enabled: bool = True
+    """Record the 900 MHz and 5 GHz radio stats to the log database."""
+    log_db: Path = BACKEND_DIR / "logs" / "base.sqlite3"
+    """SQLite database every backend run appends to."""
 
     mediamtx_bin: Path = BACKEND_DIR / "bin" / "mediamtx"
     mediamtx_config: Path = BACKEND_DIR / "mediamtx" / "mediamtx.yml"
