@@ -63,7 +63,7 @@ Import the live widget into its screen in `src/shell/`: `MainScreen.tsx` (left a
 | link lost | Stale data after the radio link drops |
 | missing data | Fields that haven't arrived yet |
 
-Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). Use the Storybook toolbar toggle to check each story in both control and viewer mode.
+Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). A modal or other view the widget opens doesn't get stories of its own: open it from the panel story with the same data. Give a state a story when its modal is the only place it shows. Use the Storybook toolbar toggle to check each story in both control and viewer mode.
 
 ## Rules
 
