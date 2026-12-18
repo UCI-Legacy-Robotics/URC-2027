@@ -156,6 +156,10 @@ Use the radio's read-only account (airOS: **System** → **System Accounts** →
 
 `data.state` is `ok`, `no-link` (the base radio answers but isn't linked to the rover radio), `unreachable`, `login-failed`, `unknown` (not read yet) or `off`.
 
+### Base log
+
+The backend records the 900 MHz and 5 GHz stats above to a SQLite database whenever it runs. See [Base log](../gui/base-log.md) for its settings and for listing runs and exporting time ranges with `uv run base-log`.
+
 ### Backend checks
 
 From `gui/backend`:

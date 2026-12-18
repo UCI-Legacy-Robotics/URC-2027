@@ -44,6 +44,7 @@ Read them on the docs site at **https://docs.legacyuci.com**, with search and on
 - [Writing a widget](gui/widgets.md)
 - [Design direction](gui/design.md)
 - [Video feed widget](gui/video-feed.md): reading the video tile and its stats graphs
+- [Base log](gui/base-log.md): the 900 MHz and 5 GHz stats the backend records, `base-log` to list runs and export time ranges
 
 ## Writing docs
 
