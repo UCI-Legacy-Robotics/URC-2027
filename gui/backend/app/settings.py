@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     Unset uses the first controller found."""
     gamepad_deadzone: float = 0.1
     """Stick travel from center, as a fraction of full tilt, read as zero."""
+    gamepad_deadman_threshold: float = 0.5
+    """How far the left trigger (the deadman switch) must be pressed, from 0 to 1, for
+    stick and trigger input to reach the rover."""
     manual_control_rate_hz: float = 20.0
     """How often the controller is sent to the rover as MANUAL_CONTROL while connected."""
 
