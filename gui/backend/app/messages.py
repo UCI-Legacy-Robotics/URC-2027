@@ -4,6 +4,7 @@ Scaled integers become plain units (cdegC to °C, mW to W) and a field's MAVLink
 `invalid` value becomes None.
 """
 
+import math
 from collections.abc import Callable
 from typing import Any
 
@@ -12,6 +13,7 @@ from app.generated import rover as dialect
 UINT8_MAX = 0xFF
 UINT16_MAX = 0xFFFF
 INT16_MAX = 0x7FFF
+INT32_MAX = 0x7FFFFFFF
 UINT32_MAX = 0xFFFFFFFF
 
 PI_NAMES = {dialect.ROVER_PI_TELEM: "telem", dialect.ROVER_PI_CAN: "can"}
@@ -25,6 +27,10 @@ WHEELS = (
     "rightBack",
 )
 """WHEEL_STATUS array order."""
+
+WHEEL_RADIUS_M = 0.115
+"""Provisional, from `wheel_radius` in
+rover_ros2_ws/src/drive/ros2_control_drive/config/rover_controllers.yaml."""
 
 MOTOR_STATES = {
     dialect.ROVER_MOTOR_STATE_DISABLED: "disabled",
@@ -137,11 +143,18 @@ def _bits(flags: int, names: tuple[str, ...], shift: int) -> list[str]:
 def _wheel(f: dict[str, Any], i: int) -> dict[str, Any]:
     state = f["motor_state"][i]
     flags = f["error_flags"][i]
+    velocity = _scaled(f["velocity"][i], INT16_MAX, 0.001)
+    # Ground speed the wheel would drive at without slip.
+    speed = (
+        None if velocity is None else round(velocity * 2 * math.pi * WHEEL_RADIUS_M, 3)
+    )
     return {
         "wheel": WHEELS[i],
         # The rover sends every field invalid for a wheel it hasn't heard from recently.
         "reporting": state != UINT8_MAX,
-        "velocityRadS": _scaled(f["velocity"][i], INT16_MAX, 0.001),
+        "positionRev": _scaled(f["position"][i], INT32_MAX, 0.001),
+        "velocityRevS": velocity,
+        "speedMS": speed,
         "currentA": _scaled(f["current"][i], INT16_MAX, 0.01),
         "tempC": _scaled(f["temperature"][i], INT16_MAX, 0.01),
         "motorState": MOTOR_STATES.get(state),
