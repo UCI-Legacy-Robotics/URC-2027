@@ -312,8 +312,12 @@ export interface Wheel {
   wheel: WheelName
   /** False when the rover hasn't heard from this controller for 0.5 s; every value is null. */
   reporting: boolean
-  /** Wheel speed from the encoder, rad/s. Positive drives the rover forward. */
-  velocityRadS: number | null
+  /** Output-shaft position from the encoder, rev. */
+  positionRev: number | null
+  /** Output-shaft speed from the encoder, rev/s. Positive drives the rover forward. */
+  velocityRevS: number | null
+  /** Ground speed the wheel would drive at without slip, m/s. */
+  speedMS: number | null
   /** Motor current, A. */
   currentA: number | null
   /** Controller temperature, °C. */

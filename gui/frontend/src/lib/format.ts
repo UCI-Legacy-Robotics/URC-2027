@@ -21,3 +21,8 @@ export function formatUptime(totalSeconds: number): string {
 export function gib(mib: number): number {
   return mib / 1024
 }
+
+/** "14:03:27": a `Date.now()` time as local wall-clock time. */
+export function formatClock(ms: number): string {
+  return new Date(ms).toLocaleTimeString(undefined, { hourCycle: 'h23' })
+}

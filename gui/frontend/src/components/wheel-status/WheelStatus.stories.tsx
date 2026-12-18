@@ -1,5 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import type { Wheel, WheelName, WheelSample } from '@renderer/data/telemetryTypes'
+import { updateWheelLog, type WheelLogEntry } from '@renderer/data/wheelLog'
 import type { WheelStatusData } from './WheelStatus'
 import { WheelStatusPanel } from './WheelStatus'
 
@@ -12,12 +13,25 @@ const names: WheelName[] = [
   'rightBack'
 ]
 
+/** The backend's ground speed for a wheel turning at `revS`, at its 0.115 m wheel radius. */
+const speedMS = (revS: number): number => revS * 2 * Math.PI * 0.115
+
+/** A wheel turning at `revS`, with the ground speed the backend would send for it. */
+const turning = (wheel: Wheel, revS: number): Wheel => ({
+  ...wheel,
+  velocityRevS: revS,
+  speedMS: speedMS(revS)
+})
+
 /** Driving straight at about 0.8 m/s on flat ground. */
 function driving(name: WheelName, i: number): Wheel {
+  const revS = 1.11 + (i % 3) * 0.01
   return {
     wheel: name,
     reporting: true,
-    velocityRadS: 7.0 + (i % 3) * 0.05,
+    positionRev: 42.5 + i * 0.3,
+    velocityRevS: revS,
+    speedMS: speedMS(revS),
     currentA: 3.1 + i * 0.1,
     tempC: 34 + i,
     motorState: 'enabled',
@@ -31,7 +45,9 @@ function driving(name: WheelName, i: number): Wheel {
 const silent = (name: WheelName): Wheel => ({
   wheel: name,
   reporting: false,
-  velocityRadS: null,
+  positionRev: null,
+  velocityRevS: null,
+  speedMS: null,
   currentA: null,
   tempC: null,
   motorState: null,
@@ -46,8 +62,9 @@ const allDriving = names.map(driving)
 const end = Date.UTC(2027, 4, 30, 15, 0, 0)
 
 /**
- * A minute at 5 Hz: parked for the first 10 s, then speeding up to `wheels` over 10 s with a
- * little deterministic wobble, temperature rising slowly toward its final value.
+ * A minute at 5 Hz: parked and idle for the first 10 s, then speeding up to `wheels` and their
+ * flags over 10 s with a little deterministic wobble, temperature rising slowly toward its final
+ * value.
  */
 function history(wheels: Wheel[]): WheelSample[] {
   const count = 300
@@ -59,22 +76,32 @@ function history(wheels: Wheel[]): WheelSample[] {
       receivedAt: end - (count - 1 - i) * 200,
       status: {
         wheels: wheels.map((wheel, w) => ({
-          ...wheel,
-          velocityRadS:
-            wheel.velocityRadS === null ? null : wheel.velocityRadS * k * (1 + wobble(i, w)),
+          ...(wheel.velocityRevS === null
+            ? wheel
+            : turning(wheel, wheel.velocityRevS * k * (1 + wobble(i, w)))),
           currentA:
             wheel.currentA === null
               ? null
               : 0.1 + (wheel.currentA - 0.1) * k * (1 + 2 * wobble(i, w + 1)),
-          tempC: wheel.tempC === null ? null : wheel.tempC - 6 * (1 - i / (count - 1))
+          tempC: wheel.tempC === null ? null : wheel.tempC - 6 * (1 - i / (count - 1)),
+          ...(t < 10 && wheel.reporting && { errors: [], warnings: ['idle' as const] })
         }))
       }
     }
   })
 }
 
+/** The log the store would have built from `samples`. */
+function logOf(samples: WheelSample[]): WheelLogEntry[] {
+  return samples.reduce<WheelLogEntry[]>(
+    (log, sample) => updateWheelLog(log, sample.status, sample.receivedAt),
+    []
+  )
+}
+
 function live(wheels: Wheel[]): WheelStatusData {
-  return { wheels, ageMs: 120, link: 'ok', history: history(wheels) }
+  const samples = history(wheels)
+  return { wheels, ageMs: 120, link: 'ok', history: samples, log: logOf(samples) }
 }
 
 /** Every wheel enabled and driving. */
@@ -83,15 +110,14 @@ const normal = live(allDriving)
 /** Parked: controllers enabled but idle, which the tiles don't flag but the modal lists. */
 const parked = live(
   allDriving.map((wheel) => ({
-    ...wheel,
-    velocityRadS: 0,
+    ...turning(wheel, 0),
     currentA: 0.1,
     warnings: ['idle' as const]
   }))
 )
 
 /** Backing up at about 0.4 m/s. */
-const reversing = live(allDriving.map((wheel) => ({ ...wheel, velocityRadS: -3.5, currentA: 1.8 })))
+const reversing = live(allDriving.map((wheel) => ({ ...turning(wheel, -0.55), currentA: 1.8 })))
 
 /** Climbing: the right middle wheel is over current and warm. */
 const warning = live(
@@ -107,8 +133,7 @@ const fault = live(
   allDriving.map((wheel) => {
     if (wheel.wheel === 'rightBack') {
       return {
-        ...wheel,
-        velocityRadS: 0,
+        ...turning(wheel, 0),
         currentA: 0,
         motorState: 'fault' as const,
         errors: ['motor' as const, 'motorCurrent' as const]
@@ -122,8 +147,7 @@ const fault = live(
 /** E-stop pressed: every controller reports it. */
 const estop = live(
   allDriving.map((wheel) => ({
-    ...wheel,
-    velocityRadS: 0,
+    ...turning(wheel, 0),
     currentA: 0,
     motorState: 'estop' as const,
     errors: ['estop' as const]
@@ -139,7 +163,7 @@ const oneSilent = live(
 const linkLost: WheelStatusData = { ...live(allDriving), ageMs: 9_000, link: 'lost' }
 
 /** Drive isn't running: no WHEEL_STATUS has arrived. */
-const missing: WheelStatusData = { link: 'ok', history: [] }
+const missing: WheelStatusData = { link: 'ok', history: [], log: [] }
 
 /** The main screen's right panel. */
 const rightPanel: Decorator = (Story) => (
