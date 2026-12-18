@@ -1,6 +1,7 @@
 """`uv run base-log`: list the backend runs in the log database and export records."""
 
 import argparse
+import os
 import sqlite3
 import sys
 from datetime import UTC, datetime, timedelta
@@ -141,4 +142,9 @@ def main(argv: list[str] | None = None) -> None:
             count = export(db, out, args.start, args.end, args.types, args.run)
         print(f"{count} records to {args.output}", file=sys.stderr)
     else:
-        export(db, sys.stdout, args.start, args.end, args.types, args.run)
+        try:
+            export(db, sys.stdout, args.start, args.end, args.types, args.run)
+        except BrokenPipeError:
+            # Piped into something that stopped reading, like `head`. Point stdout at
+            # devnull so Python's own flush on exit doesn't raise again.
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
