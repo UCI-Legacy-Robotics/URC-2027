@@ -13,11 +13,12 @@ def _round_trip(fields):
     return rover_dialect.MAVLink(None).decode(bytearray(frame))
 
 
-def _status(velocity=1.0, errors=()):
+def _status(velocity=1.0, position=12.3456, errors=()):
     msg = RoboclawMotorStatus()
     msg.control_mode = 'VELOCITY'
     msg.motor_state = 'ENABLED'
     msg.can_state = 'NORMAL'
+    msg.position = position
     msg.velocity = velocity
     msg.current = 3.14
     msg.temperature = 34.5
@@ -34,8 +35,9 @@ def test_wheel_status_round_trip():
     sent = _round_trip(wheel_status_fields(wheels))
 
     assert sent.get_type() == 'WHEEL_STATUS'
-    assert sent.velocity[0] == round(0.5 * 2 * math.pi * 1000)
-    assert sent.velocity[3] == round(-0.25 * 2 * math.pi * 1000)
+    assert sent.position == [12346] * 6
+    assert sent.velocity[0] == 500
+    assert sent.velocity[3] == -250
     assert sent.current == [314] * 6
     assert sent.temperature == [3450] * 6
     assert sent.error_flags == [0, 0, 0, 0b1_0000_0001, 0, 0]
@@ -48,6 +50,7 @@ def test_wheel_status_round_trip():
 def test_missing_wheel_is_invalid():
     fields = wheel_status_fields([None] + [_status() for _ in range(5)])
 
+    assert fields['position'][0] == 0x7FFFFFFF
     assert fields['velocity'][0] == 0x7FFF
     assert fields['current'][0] == 0x7FFF
     assert fields['temperature'][0] == 0x7FFF

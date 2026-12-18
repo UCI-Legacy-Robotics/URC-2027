@@ -54,7 +54,8 @@ PI_FIELDS: dict[str, Any] = {
 }
 
 WHEEL_FIELDS: dict[str, Any] = {
-    "velocity": [3142, 3100, -1571, 0, 0x7FFF, 3000],
+    "position": [12346, 12000, -500, 0, 0x7FFFFFFF, 11000],
+    "velocity": [500, 490, -250, 0, 0x7FFF, 480],
     "current": [314, 290, 340, 0, 0x7FFF, 620],
     "temperature": [3450, 3300, 3600, 0, 0x7FFF, 5100],
     "error_flags": [0, 0, 0, 0b10, 0xFFFF, 0b1_0000_0001],
@@ -194,7 +195,9 @@ def test_wheel_status_in_display_units() -> None:
     assert wheels[0] == {
         "wheel": "leftFront",
         "reporting": True,
-        "velocityRadS": 3.142,
+        "positionRev": 12.346,
+        "velocityRevS": 0.5,
+        "speedMS": 0.361,
         "currentA": 3.14,
         "tempC": 34.5,
         "motorState": "enabled",
@@ -203,7 +206,9 @@ def test_wheel_status_in_display_units() -> None:
         "errors": [],
         "warnings": [],
     }
-    assert wheels[2]["velocityRadS"] == -1.571
+    assert wheels[2]["velocityRevS"] == -0.25
+    assert wheels[2]["speedMS"] == -0.181
+    assert wheels[2]["positionRev"] == -0.5
     assert wheels[3]["motorState"] == "fault"
     assert wheels[3]["canState"] == "hardBlock"
     assert wheels[3]["errors"] == ["overTemp"]
@@ -218,7 +223,9 @@ def test_wheel_status_silent_wheel_is_null() -> None:
     assert all(
         wheel[k] is None
         for k in (
-            "velocityRadS",
+            "positionRev",
+            "velocityRevS",
+            "speedMS",
             "currentA",
             "tempC",
             "motorState",

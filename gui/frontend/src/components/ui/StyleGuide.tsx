@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArcGauge } from './ArcGauge'
 import { Banner } from './Banner'
+import { EventLog } from './EventLog'
 import { Button } from './button'
 import { RingGauge } from './RingGauge'
 import { StatusPill, type StatusTone } from './StatusPill'
@@ -87,6 +88,9 @@ function Swatch({ name, use }: { name: string; use: string }): React.JSX.Element
 }
 
 /** The full style guide page. */
+/** A fixed time, so the style guide looks the same on every load. */
+const logAt = Date.UTC(2027, 4, 30, 15, 0, 0)
+
 export function StyleGuide(): React.JSX.Element {
   return (
     <div className="flex min-h-screen flex-col gap-10 bg-bg p-8 text-fg">
@@ -175,6 +179,30 @@ export function StyleGuide(): React.JSX.Element {
             </Banner>
           ))}
         </div>
+      </Section>
+
+      <Section title="Event log">
+        <div className="flex h-40 gap-4">
+          <EventLog
+            title="Log"
+            className="w-56"
+            entries={[
+              { key: '3', text: 'Over current', tone: 'caution', at: logAt + 52_000 },
+              {
+                key: '2',
+                text: 'Motor fault',
+                tone: 'fault',
+                at: logAt + 31_000,
+                clearedAt: logAt + 44_000
+              },
+              { key: '1', text: 'Idle', tone: 'caution', at: logAt, clearedAt: logAt + 12_000 }
+            ]}
+          />
+          <EventLog title="Empty" className="w-56" entries={[]} />
+        </div>
+        <p className="text-xs text-fg-muted">
+          Newest first. A condition that is still on has a tone bar; a cleared one is dimmed.
+        </p>
       </Section>
 
       <Section title="Gauges">

@@ -4,10 +4,11 @@ import { SectionHeader } from '@renderer/components/ui/SectionHeader'
 import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
 import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
 import { useTelemetry } from '@renderer/data/telemetry'
+import type { WheelLogEntry } from '@renderer/data/wheelLog'
 import type { LinkState, Wheel, WheelName, WheelSample } from '@renderer/data/telemetryTypes'
 import { formatAge } from '@renderer/lib/format'
 import { isStale } from '@renderer/lib/stale'
-import { currentTone, groundSpeed, tempTone, wheelLabels, wheelPill } from './format'
+import { currentTone, tempTone, wheelLabels, wheelPill } from './format'
 import { WheelDetails } from './WheelDetails'
 
 /** The six drive wheels. */
@@ -20,6 +21,8 @@ export interface WheelStatusData {
   link?: LinkState
   /** The last minute of status, oldest first, at 5 Hz while drive is running. */
   history: WheelSample[]
+  /** Every error and warning the wheels have set this session, oldest first. */
+  log: WheelLogEntry[]
 }
 
 /** Top-down, front at the top: each row is the left wheel then the right. */
@@ -42,16 +45,17 @@ function WheelTile({
   wheel,
   stale,
   ageMs,
-  history
+  history,
+  log
 }: {
   name: WheelName
   wheel: Wheel | undefined
   stale: boolean
   ageMs: number | undefined
   history: WheelSample[]
+  log: WheelLogEntry[]
 }): React.JSX.Element {
   const pill = wheelPill(wheel)
-  const speed = wheel && groundSpeed(wheel)
   return (
     <Dialog>
       <DialogTrigger
@@ -67,7 +71,7 @@ function WheelTile({
           </StatusPill>
         </div>
         <div className={cn('flex flex-col gap-1.5', stale && 'opacity-50')}>
-          <DataField label="Speed" value={speed?.toFixed(2)} unit="m/s" />
+          <DataField label="Speed" value={wheel?.speedMS?.toFixed(2)} unit="m/s" />
           <div className="grid grid-cols-2 gap-1.5">
             <DataField
               label="Cur"
@@ -84,7 +88,14 @@ function WheelTile({
           </div>
         </div>
       </DialogTrigger>
-      <WheelDetails name={name} wheel={wheel} stale={stale} ageMs={ageMs} history={history} />
+      <WheelDetails
+        name={name}
+        wheel={wheel}
+        stale={stale}
+        ageMs={ageMs}
+        history={history}
+        log={log}
+      />
     </Dialog>
   )
 }
@@ -123,6 +134,7 @@ export function WheelStatusPanel({
               stale={stale}
               ageMs={data?.ageMs}
               history={data?.history ?? []}
+              log={data?.log ?? []}
             />
             {i === 0 && (
               <div className="row-span-3 flex w-6 flex-col items-center justify-between border border-border py-1 text-xs tracking-wider text-fg-muted uppercase">
@@ -136,6 +148,7 @@ export function WheelStatusPanel({
               stale={stale}
               ageMs={data?.ageMs}
               history={data?.history ?? []}
+              log={data?.log ?? []}
             />
           </div>
         ))}
@@ -145,12 +158,13 @@ export function WheelStatusPanel({
 }
 
 function useWheelStatusData(): WheelStatusData {
-  const { wheelStatus, wheelHistory, link, updatedAt } = useTelemetry()
+  const { wheelStatus, wheelHistory, wheelLog, link, updatedAt } = useTelemetry()
   return {
     wheels: wheelStatus?.data.wheels,
     ageMs: wheelStatus ? Math.max(0, updatedAt - wheelStatus.receivedAt) : undefined,
     link: link?.state,
-    history: wheelHistory
+    history: wheelHistory,
+    log: wheelLog
   }
 }
 
