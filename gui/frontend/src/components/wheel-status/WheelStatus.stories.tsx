@@ -92,6 +92,9 @@ const parked = live(
   }))
 )
 
+/** Backing up at about 0.4 m/s. */
+const reversing = live(allDriving.map((wheel) => ({ ...wheel, velocityRadS: -3.5, currentA: 1.8 })))
+
 /** Climbing: the right middle wheel is over current and warm. */
 const warning = live(
   allDriving.map((wheel) =>
@@ -158,6 +161,7 @@ type Story = StoryObj<typeof meta>
 
 export const Normal: Story = { args: { data: normal } }
 export const Parked: Story = { args: { data: parked } }
+export const Reversing: Story = { args: { data: reversing } }
 export const Warning: Story = { args: { data: warning } }
 export const Fault: Story = { args: { data: fault } }
 export const Estop: Story = { args: { data: estop } }
@@ -204,5 +208,9 @@ export const DetailsSilent: Story = {
 }
 export const DetailsParked: Story = {
   args: { data: parked },
+  render: (args) => <OpenDetails data={args.data!} name="leftFront" />
+}
+export const DetailsReversing: Story = {
+  args: { data: reversing },
   render: (args) => <OpenDetails data={args.data!} name="leftFront" />
 }

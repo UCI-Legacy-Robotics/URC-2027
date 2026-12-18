@@ -3,6 +3,7 @@ import type {
   MotorCanState,
   MotorControlMode,
   MotorError,
+  MotorState,
   MotorWarning,
   Wheel,
   WheelName
@@ -10,6 +11,19 @@ import type {
 
 /** Provisional, from `wheel_radius` in rover_ros2_ws/src/drive/ros2_control_drive/config/rover_controllers.yaml. */
 export const wheelRadiusM = 0.115
+
+/** Wheel speed limit, rad/s: the velocity command interfaces' max in ros2_control.xacro. */
+const maxWheelRadS = 10
+
+/** Where each gauge in the details modal is full. */
+export const fullScale = {
+  wheelRadS: maxWheelRadS,
+  speedMS: maxWheelRadS * wheelRadiusM,
+  /** Placeholder until the motors' and Roboclaw's current limits are known. */
+  currentA: 20,
+  /** Placeholder until the Roboclaw's temperature limit is known. */
+  tempC: 100
+}
 
 export const wheelLabels: Record<WheelName, { short: string; long: string }> = {
   leftFront: { short: 'LF', long: 'Left front' },
@@ -41,6 +55,20 @@ export const warningLabels: Record<MotorWarning, string> = {
   overRegen: 'Over regen'
 }
 
+export const motorStateLabels: Record<MotorState, string> = {
+  disabled: 'Disabled',
+  enabled: 'Enabled',
+  estop: 'E-stop',
+  fault: 'Fault'
+}
+
+export const motorStateTones: Record<MotorState, StatusTone> = {
+  disabled: 'neutral',
+  enabled: 'ok',
+  estop: 'fault',
+  fault: 'fault'
+}
+
 export const controlModeLabels: Record<MotorControlMode, string> = {
   none: 'None',
   dutyCycle: 'Duty cycle',
@@ -53,6 +81,12 @@ export const canStateLabels: Record<MotorCanState, string> = {
   normal: 'Normal',
   softBlock: 'Soft block',
   hardBlock: 'Hard block'
+}
+
+export const canStateTones: Record<MotorCanState, StatusTone> = {
+  normal: 'ok',
+  softBlock: 'caution',
+  hardBlock: 'fault'
 }
 
 /** Ground speed the wheel would drive at without slip, m/s. */

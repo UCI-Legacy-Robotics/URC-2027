@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
+import { ArcGauge } from './ArcGauge'
+import { Banner } from './Banner'
 import { Button } from './button'
+import { RingGauge } from './RingGauge'
 import { StatusPill, type StatusTone } from './StatusPill'
 
 // The style guide shown in Storybook (Design / Style guide). Token values are read live
@@ -162,6 +165,30 @@ export function StyleGuide(): React.JSX.Element {
             </StatusPill>
           ))}
         </div>
+      </Section>
+
+      <Section title="Banners">
+        <div className="flex max-w-2xl flex-col gap-2">
+          {tones.map((tone) => (
+            <Banner key={tone} tone={tone} title={tone}>
+              Details of the condition
+            </Banner>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Gauges">
+        <div className="flex flex-wrap items-end gap-6">
+          <RingGauge label="Ring %" percent={64} />
+          <RingGauge label="Ring" value={14.2} max={20} unit="A" digits={1} />
+          <ArcGauge label="Arc" value={14.2} max={20} unit="A" digits={1} />
+          <ArcGauge label="Centered +" value={0.81} max={1.15} unit="m/s" digits={2} centered />
+          <ArcGauge label="Centered −" value={-0.4} max={1.15} unit="m/s" digits={2} centered />
+          <ArcGauge label="Missing" value={null} max={1} />
+        </div>
+        <p className="text-xs text-fg-muted">
+          Ring for a share of a whole (load, buffer), arc for a reading on a scale (speed, current).
+        </p>
       </Section>
 
       <Section title="Buttons (shadcn, not yet restyled)">

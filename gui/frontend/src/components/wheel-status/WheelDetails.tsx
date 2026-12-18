@@ -1,6 +1,8 @@
 import { cn } from 'cn'
 import { DataField } from '@renderer/components/ui/DataField'
-import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { ArcGauge } from '@renderer/components/ui/ArcGauge'
+import { Banner } from '@renderer/components/ui/Banner'
+import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
 import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
@@ -8,7 +10,11 @@ import type { Wheel, WheelName, WheelSample } from '@renderer/data/telemetryType
 import { formatAge } from '@renderer/lib/format'
 import {
   canStateLabels,
+  canStateTones,
   controlModeLabels,
+  fullScale,
+  motorStateLabels,
+  motorStateTones,
   currentTone,
   errorLabels,
   groundSpeed,
@@ -75,30 +81,9 @@ const wheelCharts = Object.fromEntries(
   (Object.keys(wheelLabels) as WheelName[]).map((name) => [name, charts(name)])
 ) as Record<WheelName, ChartSpec<WheelSample>[]>
 
-/** A full-width strip listing the flags that are set. */
-function FlagBanner({
-  title,
-  flags,
-  tone
-}: {
-  title: string
-  flags: string[]
-  tone: 'fault' | 'caution'
-}): React.JSX.Element {
-  return (
-    <div
-      role="alert"
-      className={cn(
-        'flex flex-wrap items-baseline gap-x-3 gap-y-1 border px-2 py-1.5 text-xs',
-        tone === 'fault'
-          ? 'border-fault bg-fault/10 text-fault'
-          : 'border-caution bg-caution/10 text-caution'
-      )}
-    >
-      <span className="tracking-wider uppercase">{title}</span>
-      <span className="font-mono">{flags.join(', ')}</span>
-    </div>
-  )
+/** Gauges are green unless the controller flags the value; the gray neutral ring reads as off. */
+function gaugeTone(tone: StatusTone | undefined): StatusTone {
+  return tone === undefined || tone === 'neutral' ? 'ok' : tone
 }
 
 /** One wheel's detail modal: every value its controller reports, its flags and graphs. */
@@ -138,18 +123,14 @@ export function WheelDetails({
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
         <div className={cn('flex flex-col gap-4', stale && 'opacity-50')}>
           {errors.length > 0 && (
-            <FlagBanner
-              title={errors.length === 1 ? 'Error' : 'Errors'}
-              flags={errors.map((error) => errorLabels[error])}
-              tone="fault"
-            />
+            <Banner tone="fault" title={errors.length === 1 ? 'Error' : 'Errors'}>
+              {errors.map((error) => errorLabels[error]).join(', ')}
+            </Banner>
           )}
           {warnings.length > 0 && (
-            <FlagBanner
-              title={warnings.length === 1 ? 'Warning' : 'Warnings'}
-              flags={warnings.map((warning) => warningLabels[warning])}
-              tone="caution"
-            />
+            <Banner tone="caution" title={warnings.length === 1 ? 'Warning' : 'Warnings'}>
+              {warnings.map((warning) => warningLabels[warning]).join(', ')}
+            </Banner>
           )}
           {!reporting && (
             <p className="text-xs text-fg-muted">
@@ -158,37 +139,70 @@ export function WheelDetails({
                 : 'No status from the rover yet.'}
             </p>
           )}
-          <div className="grid grid-cols-7 gap-2">
-            <DataField label="Speed" value={wheel && groundSpeed(wheel)?.toFixed(2)} unit="m/s" />
-            <DataField label="Wheel" value={wheel?.velocityRadS?.toFixed(2)} unit="rad/s" />
-            <DataField
-              label="Current"
-              value={wheel?.currentA?.toFixed(2)}
-              unit="A"
-              tone={wheel ? currentTone(wheel) : 'neutral'}
-            />
-            <DataField
-              label="Temp"
-              value={wheel?.tempC?.toFixed(1)}
-              unit="°C"
-              tone={wheel ? tempTone(wheel) : 'neutral'}
-            />
-            <DataField label="State" value={wheel?.motorState?.toUpperCase()} />
-            <DataField
-              label="Mode"
-              value={wheel?.controlMode && controlModeLabels[wheel.controlMode]}
-            />
-            <DataField
-              label="CAN"
-              value={wheel?.canState && canStateLabels[wheel.canState]}
-              tone={
-                wheel?.canState === 'hardBlock'
-                  ? 'fault'
-                  : wheel?.canState === 'softBlock'
-                    ? 'caution'
-                    : 'neutral'
-              }
-            />
+          <div className="flex items-start gap-6">
+            <div className="grid flex-1 grid-cols-4 gap-2">
+              <ArcGauge
+                label="Speed"
+                value={wheel && groundSpeed(wheel)}
+                max={fullScale.speedMS}
+                unit="m/s"
+                digits={2}
+                centered
+              />
+              <ArcGauge
+                label="Wheel"
+                value={wheel?.velocityRadS}
+                max={fullScale.wheelRadS}
+                unit="rad/s"
+                digits={1}
+                centered
+              />
+              <ArcGauge
+                label="Current"
+                value={wheel?.currentA}
+                max={fullScale.currentA}
+                unit="A"
+                digits={1}
+                tone={gaugeTone(wheel && currentTone(wheel))}
+              />
+              <ArcGauge
+                label="Temp"
+                value={wheel?.tempC}
+                max={fullScale.tempC}
+                unit="°C"
+                tone={gaugeTone(wheel && tempTone(wheel))}
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-4">
+              <DataField
+                label="State"
+                value={
+                  wheel?.motorState && (
+                    <StatusPill tone={motorStateTones[wheel.motorState]}>
+                      {motorStateLabels[wheel.motorState]}
+                    </StatusPill>
+                  )
+                }
+              />
+              <DataField
+                label="Mode"
+                value={
+                  wheel?.controlMode && (
+                    <StatusPill>{controlModeLabels[wheel.controlMode]}</StatusPill>
+                  )
+                }
+              />
+              <DataField
+                label="CAN"
+                value={
+                  wheel?.canState && (
+                    <StatusPill tone={canStateTones[wheel.canState]}>
+                      {canStateLabels[wheel.canState]}
+                    </StatusPill>
+                  )
+                }
+              />
+            </div>
           </div>
         </div>
 
