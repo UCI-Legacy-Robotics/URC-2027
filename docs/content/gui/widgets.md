@@ -94,7 +94,7 @@ None of these send commands.
 
 `components/link-status/`, in the top bar on every screen. Health of the two radio links as pills: **900 MHz** (MAVLink telemetry and commands) and **5 GHz** (video). Green when OK, amber when degraded, red when lost; once a link isn't OK, the pill also shows the time since the last packet.
 
-- **5 GHz:** the backend probes the rover's MediaMTX every 2 s (`GET /api/video/link`, read through `data/videoLink.ts`). Lost when the rover doesn't answer; OK when it answers, even if it isn't streaming. While OK, it also shows the signal at the base radio, from the backend's poll of the base 5 GHz radio when that's configured.
+- **5 GHz:** the backend probes the rover's MediaMTX every 2 s and pushes the result as the telemetry WebSocket's `videoLink` event, read through `data/telemetry.ts`. Lost when the rover doesn't answer; OK when it answers, even if it isn't streaming. While OK, it also shows the signal at the base radio, from the backend's poll of the base 5 GHz radio when that's configured.
 - **900 MHz:** the backend's health of the MAVLink telemetry link, pushed over the telemetry WebSocket (`/ws/telemetry`, read through `data/telemetry.ts`). Shows `—` until the rover has been heard from since the backend started. While OK, it also shows the signal strength the base radio measures (RSSI, from the radio's `RADIO_STATUS`) when the radio sends one.
 
 ### 900 MHz link
@@ -141,5 +141,5 @@ None of these send commands.
 
 `components/video-feed/`, the video screen's grid. One tile per rover camera (`tiles` in `source.ts`: front, arm), each playing from MediaMTX over WebRTC with its connection state, why it's missing when it is, and a stats panel of live graphs. See [Video feed widget](video-feed.md) for how to read it.
 
-- **Data:** `types.ts`. Video comes straight from MediaMTX (WHEP), not the message schema; the rover link and radio loss come from the backend (`/api/video/link`, `/api/video/stats/<path>`).
+- **Data:** `types.ts`. Video comes straight from MediaMTX (WHEP), not the message schema; the rover link and radio loss come from the backend's `videoLink` and `videoStats` events on the telemetry WebSocket.
 - **Controls:** SOURCE and RELOAD only change what this tile plays, so they work in viewer mode too.

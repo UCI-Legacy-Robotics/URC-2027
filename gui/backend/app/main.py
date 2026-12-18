@@ -59,7 +59,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings.video_radio_password.get_secret_value(),
         base_log=base_log,
     )
-    stream = TelemetryStream(telemetry, video_radio, base_log)
+    stream = TelemetryStream(telemetry, video_radio, base_log, video, rover)
     base_log.start()
     video.start()
     rover.start()
@@ -69,7 +69,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if gamepad:
         gamepad.start()
     app.state.video = video
-    app.state.rover = rover
     app.state.stream = stream
     app.state.gamepad = gamepad
     yield
@@ -91,17 +90,6 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
 @app.get("/api/health")
 def health() -> dict[str, bool]:
     return {"mediamtx": app.state.video.running}
-
-
-@app.get("/api/video/stats/{path:path}")
-async def video_stats(path: str) -> dict[str, Any]:
-    return await app.state.video.path_stats(path)
-
-
-@app.get("/api/video/link")
-def video_link() -> dict[str, Any]:
-    """The 5 GHz video link as the base sees it, and whether the base MediaMTX runs."""
-    return {**app.state.rover.status(), "mediamtx": app.state.video.running}
 
 
 @app.get("/api/gamepad")

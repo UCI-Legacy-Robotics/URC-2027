@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { backendUrl } from '@renderer/data/backend'
-import { useVideoLink, type VideoLinkStatus } from '@renderer/data/videoLink'
+import { useTelemetry } from '@renderer/data/telemetry'
+import type { VideoLinkStatus } from '@renderer/data/telemetryTypes'
 import type { VideoFaultCause, VideoFeedData } from './types'
 import { WhepPlayer, whepUrlFor } from './whep'
 
@@ -136,7 +137,7 @@ export function useVideoFeed(tile?: string): VideoFeedData {
     return () => player.stop()
   }, [whepUrl, path, reloads])
 
-  const { backend, link } = useVideoLink()
+  const { backend, videoLink: link } = useTelemetry()
 
   // Until the new player reports, don't show the old source's state.
   const current: VideoFeedData = data.whepUrl === whepUrl ? data : { state: 'connecting', whepUrl }
