@@ -1,8 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
-import { Dialog } from '@renderer/components/ui/dialog'
 import type { Wheel, WheelName, WheelSample } from '@renderer/data/telemetryTypes'
 import type { WheelStatusData } from './WheelStatus'
-import { WheelDetails } from './WheelDetails'
 import { WheelStatusPanel } from './WheelStatus'
 
 const names: WheelName[] = [
@@ -82,7 +80,7 @@ function live(wheels: Wheel[]): WheelStatusData {
 /** Every wheel enabled and driving. */
 const normal = live(allDriving)
 
-/** Parked: controllers enabled but idle, which isn't worth a warning. */
+/** Parked: controllers enabled but idle, which the tiles don't flag but the modal lists. */
 const parked = live(
   allDriving.map((wheel) => ({
     ...wheel,
@@ -168,49 +166,3 @@ export const Estop: Story = { args: { data: estop } }
 export const WheelSilent: Story = { args: { data: oneSilent } }
 export const LinkLost: Story = { args: { data: linkLost } }
 export const Missing: Story = { args: { data: missing } }
-
-/** One wheel's details modal, open. */
-function OpenDetails({
-  data,
-  name
-}: {
-  data: WheelStatusData
-  name: WheelName
-}): React.JSX.Element {
-  return (
-    <Dialog open>
-      <WheelDetails
-        name={name}
-        wheel={data.wheels?.find((wheel) => wheel.wheel === name)}
-        stale={false}
-        ageMs={data.ageMs}
-        history={data.history}
-      />
-    </Dialog>
-  )
-}
-
-export const DetailsNormal: Story = {
-  args: { data: normal },
-  render: (args) => <OpenDetails data={args.data!} name="leftFront" />
-}
-export const DetailsWarning: Story = {
-  args: { data: warning },
-  render: (args) => <OpenDetails data={args.data!} name="rightMiddle" />
-}
-export const DetailsFault: Story = {
-  args: { data: fault },
-  render: (args) => <OpenDetails data={args.data!} name="rightBack" />
-}
-export const DetailsSilent: Story = {
-  args: { data: oneSilent },
-  render: (args) => <OpenDetails data={args.data!} name="leftFront" />
-}
-export const DetailsParked: Story = {
-  args: { data: parked },
-  render: (args) => <OpenDetails data={args.data!} name="leftFront" />
-}
-export const DetailsReversing: Story = {
-  args: { data: reversing },
-  render: (args) => <OpenDetails data={args.data!} name="leftFront" />
-}
