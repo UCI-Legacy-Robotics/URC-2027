@@ -11,6 +11,9 @@ node_modules/
 # Telemetry logs
 backend/tlogs/
 
+# Radio stat logs, one JSON Lines file per backend run
+backend/logs/
+
 # MediaMTX binary from backend/scripts/install_mediamtx.sh
 backend/bin/
 
