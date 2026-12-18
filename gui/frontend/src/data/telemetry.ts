@@ -8,15 +8,17 @@ import type {
   PiSample,
   PiStats,
   TelemetryLinkStatus,
+  VideoLinkStatus,
   VideoRadioSample,
   VideoRadioStatus,
+  VideoStreamStats,
   WheelSample,
   WheelStatus
 } from './telemetryTypes'
 import { backendUrl } from './backend'
 import { updateWheelLog, type WheelLogEntry } from './wheelLog'
 
-export type { TelemetryLinkStatus, VideoRadioStatus }
+export type { TelemetryLinkStatus, VideoLinkStatus, VideoRadioStatus, VideoStreamStats }
 
 /** A rover message and when it arrived at the backend, as `Date.now()` ms. */
 export interface Received<T> {
@@ -27,6 +29,8 @@ export interface Received<T> {
 type TelemetryEvent =
   | { type: 'link'; data: TelemetryLinkStatus }
   | { type: 'videoRadio'; data: VideoRadioStatus }
+  | { type: 'videoLink'; data: VideoLinkStatus }
+  | { type: 'videoStats'; data: Record<string, VideoStreamStats> }
   | { type: 'jetsonStats'; ageMs: number; data: JetsonStats }
   | { type: 'piStats'; ageMs: number; data: PiStats }
   | { type: 'wheelStatus'; ageMs: number; data: WheelStatus }
@@ -46,6 +50,10 @@ interface TelemetryStore {
   videoRadio?: VideoRadioStatus
   /** The last `historyMs` of `videoRadio`, oldest first. */
   videoRadioHistory: VideoRadioSample[]
+  /** The rover's side of the 5 GHz link. */
+  videoLink?: VideoLinkStatus
+  /** The base MediaMTX's totals for each of the rover's camera paths, about once a second. */
+  videoStats: Record<string, VideoStreamStats>
   jetsonStats?: Received<JetsonStats>
   /** The last `historyMs` of `jetsonStats`, oldest first. */
   jetsonHistory: JetsonSample[]
@@ -68,6 +76,7 @@ export const useTelemetryStore = create<TelemetryStore>()(() => ({
   updatedAt: 0,
   linkHistory: [],
   videoRadioHistory: [],
+  videoStats: {},
   jetsonHistory: [],
   piStats: {},
   piHistory: { telem: [], can: [] },
@@ -115,6 +124,12 @@ function handle(event: TelemetryEvent): void {
       })
       break
     }
+    case 'videoLink':
+      useTelemetryStore.setState({ videoLink: event.data, updatedAt: Date.now() })
+      break
+    case 'videoStats':
+      useTelemetryStore.setState({ videoStats: event.data, updatedAt: Date.now() })
+      break
     case 'jetsonStats': {
       const now = Date.now()
       const receivedAt = now - event.ageMs
@@ -184,6 +199,8 @@ function connect(): void {
       linkHistory: [],
       videoRadio: undefined,
       videoRadioHistory: [],
+      videoLink: undefined,
+      videoStats: {},
       jetsonStats: undefined,
       jetsonHistory: [],
       piStats: {},

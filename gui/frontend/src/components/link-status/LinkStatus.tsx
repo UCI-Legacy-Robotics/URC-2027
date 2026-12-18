@@ -3,9 +3,9 @@ import { useTelemetry } from '@renderer/data/telemetry'
 import type {
   LinkState,
   TelemetryLinkStatus,
+  VideoLinkStatus,
   VideoRadioStatus
 } from '@renderer/data/telemetryTypes'
-import { useVideoLink, type VideoLinkStatus } from '@renderer/data/videoLink'
 
 export interface RadioLink {
   state: LinkState
@@ -90,11 +90,10 @@ function telemetryRadioLink(link: TelemetryLinkStatus | undefined): RadioLink | 
  * its rover probe.
  */
 export function LinkStatus(): React.JSX.Element {
-  const { link, videoRadio } = useTelemetry()
-  const video = useVideoLink().link
+  const { link, videoLink, videoRadio } = useTelemetry()
   return (
     <LinkStatusPills
-      data={{ telemetry: telemetryRadioLink(link), video: videoRadioLink(video, videoRadio) }}
+      data={{ telemetry: telemetryRadioLink(link), video: videoRadioLink(videoLink, videoRadio) }}
     />
   )
 }
