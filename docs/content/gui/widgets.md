@@ -128,6 +128,15 @@ None of these send commands.
 - **Colors:** the CPU ring and bars by level (green below 50 %, amber from 50 %, red from 80 %). Temperature amber from 75 °C, red from 80 °C, where the Pi 4 starts throttling. The clock amber while it's being held down; 600 MHz when idle is normal.
 - **Stale and missing,** per Pi: when the 900 MHz link isn't OK, or no stats arrived from that Pi for 3 s, its values dim and a `STALE` pill shows their age in place of the throttle pill (only one pill fits next to the title). Until a Pi's first message arrives, its card shows `NO DATA`.
 
+### Wheel status
+
+`components/wheel-status/`, main screen, top of the right panel. The six drive wheels laid out as on the rover, front at the top: each wheel's state pill, ground speed (m/s), motor current and controller temperature. Clicking a wheel opens a modal with its wheel speed in rad/s, the controller's state, control mode and CAN state, and the error and warning flags it has set.
+
+- **Data:** `WHEEL_STATUS` at 5 Hz over the telemetry WebSocket, as the `wheelStatus` event, read through `data/telemetry.ts`. `rover_telemetry` builds it from each motor's `RoboclawMotorStatus` (see [rover_telemetry](../rover/rover-telemetry.md#wheel_status)) and sends nothing while drive isn't running. Ground speed is the wheel's rad/s times `wheelRadiusM` in `format.ts`, which copies the provisional `wheel_radius` in `rover_controllers.yaml`.
+- **Pill,** one per wheel, most urgent first: red `E-STOP`, `FAULT`, `ERROR` (any error flag) or `CAN LOST` (the CAN manager hard-blocked the controller), amber `CAN SLOW` (soft block) or `WARNING` (any warning flag but idle, which is set whenever the motor isn't driven), gray `OFF` when the controller is disabled, green `OK`. Gray `NO STATUS` when the rover hasn't heard from that controller for 0.5 s. The tile's border takes the pill's color when it's red or amber.
+- **Colors:** current and temperature turn amber or red only when the controller flags them (over-current warning or current error; temperature warning or over-temperature error). The GUI sets no thresholds of its own.
+- **Stale and missing:** when the 900 MHz link isn't OK, or nothing arrived for 3 s, the values dim, the pills turn gray and a `STALE` pill in the header shows their age. Until the first `WHEEL_STATUS` arrives, the header shows `NO DATA`.
+
 ### Video feed
 
 `components/video-feed/`, the video screen's grid. One tile per rover camera (`tiles` in `source.ts`: front, arm), each playing from MediaMTX over WebRTC with its connection state, why it's missing when it is, and a stats panel of live graphs. See [Video feed widget](video-feed.md) for how to read it.

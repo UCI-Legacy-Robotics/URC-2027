@@ -9,7 +9,8 @@ import type {
   PiStats,
   TelemetryLinkStatus,
   VideoRadioSample,
-  VideoRadioStatus
+  VideoRadioStatus,
+  WheelStatus
 } from './telemetryTypes'
 import { backendUrl } from './backend'
 
@@ -26,6 +27,7 @@ type TelemetryEvent =
   | { type: 'videoRadio'; data: VideoRadioStatus }
   | { type: 'jetsonStats'; ageMs: number; data: JetsonStats }
   | { type: 'piStats'; ageMs: number; data: PiStats }
+  | { type: 'wheelStatus'; ageMs: number; data: WheelStatus }
 
 interface TelemetryStore {
   /** Whether this window's WebSocket to the backend is open. */
@@ -49,6 +51,7 @@ interface TelemetryStore {
   piStats: Partial<Record<PiName, Received<PiStats>>>
   /** The last `historyMs` of each Pi's stats, oldest first. */
   piHistory: Record<PiName, PiSample[]>
+  wheelStatus?: Received<WheelStatus>
 }
 
 /** How much history the store keeps, ms. */
@@ -139,6 +142,14 @@ function handle(event: TelemetryEvent): void {
       })
       break
     }
+    case 'wheelStatus': {
+      const now = Date.now()
+      useTelemetryStore.setState({
+        updatedAt: now,
+        wheelStatus: { receivedAt: now - event.ageMs, data: event.data }
+      })
+      break
+    }
   }
 }
 
@@ -160,7 +171,8 @@ function connect(): void {
       jetsonStats: undefined,
       jetsonHistory: [],
       piStats: {},
-      piHistory: { telem: [], can: [] }
+      piHistory: { telem: [], can: [] },
+      wheelStatus: undefined
     })
     if (users > 0) reconnectTimer = setTimeout(connect, reconnectDelayMs)
   }
