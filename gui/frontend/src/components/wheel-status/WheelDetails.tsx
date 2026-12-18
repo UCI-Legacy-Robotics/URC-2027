@@ -1,9 +1,10 @@
 import { cn } from 'cn'
 import { DataField } from '@renderer/components/ui/DataField'
-import { DetailSection } from '@renderer/components/ui/DetailSection'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
 import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
-import type { Wheel, WheelName } from '@renderer/data/telemetryTypes'
+import { historyMs } from '@renderer/data/telemetry'
+import type { Wheel, WheelName, WheelSample } from '@renderer/data/telemetryTypes'
 import { formatAge } from '@renderer/lib/format'
 import {
   canStateLabels,
@@ -17,42 +18,109 @@ import {
   wheelPill
 } from './format'
 
-function FlagList({
+/** The graphs show all the history the store keeps. */
+const windowSeconds = historyMs / 1000
+
+function sampleTime(sample: WheelSample): number {
+  return sample.receivedAt / 1000
+}
+
+function charts(name: WheelName): ChartSpec<WheelSample>[] {
+  const wheel = (sample: WheelSample): Wheel | undefined =>
+    sample.status.wheels.find((w) => w.wheel === name)
+  return [
+    {
+      title: 'Speed',
+      unit: 'm/s',
+      digits: 2,
+      minSpan: 0.2,
+      lines: [
+        {
+          label: 'ground',
+          value: (s) => {
+            const w = wheel(s)
+            return w ? groundSpeed(w) : null
+          },
+          color: 'fg-strong'
+        }
+      ]
+    },
+    {
+      title: 'Wheel',
+      unit: 'rad/s',
+      digits: 2,
+      minSpan: 2,
+      lines: [{ label: 'wheel', value: (s) => wheel(s)?.velocityRadS ?? null, color: 'ok' }]
+    },
+    {
+      title: 'Current',
+      unit: 'A',
+      digits: 1,
+      minSpan: 1,
+      zeroBased: true,
+      lines: [{ label: 'motor', value: (s) => wheel(s)?.currentA ?? null, color: 'primary' }]
+    },
+    {
+      title: 'Temp',
+      unit: '°C',
+      digits: 1,
+      minSpan: 2,
+      lines: [{ label: 'controller', value: (s) => wheel(s)?.tempC ?? null, color: 'caution' }]
+    }
+  ]
+}
+
+/** Built once per wheel: the charts rebuild whenever their spec changes identity. */
+const wheelCharts = Object.fromEntries(
+  (Object.keys(wheelLabels) as WheelName[]).map((name) => [name, charts(name)])
+) as Record<WheelName, ChartSpec<WheelSample>[]>
+
+/** A full-width strip listing the flags that are set. */
+function FlagBanner({
+  title,
   flags,
   tone
 }: {
-  flags: string[] | undefined
+  title: string
+  flags: string[]
   tone: 'fault' | 'caution'
 }): React.JSX.Element {
-  if (!flags) return <p className="font-mono text-xs text-fg-muted">—</p>
-  if (flags.length === 0) return <p className="font-mono text-xs text-fg-muted">none</p>
   return (
-    <ul className="flex flex-wrap gap-1.5">
-      {flags.map((flag) => (
-        <li key={flag}>
-          <StatusPill tone={tone}>{flag}</StatusPill>
-        </li>
-      ))}
-    </ul>
+    <div
+      role="alert"
+      className={cn(
+        'flex flex-wrap items-baseline gap-x-3 gap-y-1 border px-2 py-1.5 text-xs',
+        tone === 'fault'
+          ? 'border-fault bg-fault/10 text-fault'
+          : 'border-caution bg-caution/10 text-caution'
+      )}
+    >
+      <span className="tracking-wider uppercase">{title}</span>
+      <span className="font-mono">{flags.join(', ')}</span>
+    </div>
   )
 }
 
-/** One wheel's detail modal: every value its controller reports. */
+/** One wheel's detail modal: every value its controller reports, its flags and graphs. */
 export function WheelDetails({
   name,
   wheel,
   stale,
-  ageMs
+  ageMs,
+  history
 }: {
   name: WheelName
   wheel: Wheel | undefined
   stale: boolean
   ageMs: number | undefined
+  history: WheelSample[]
 }): React.JSX.Element {
   const pill = wheelPill(wheel)
   const reporting = wheel?.reporting === true
+  const errors = wheel?.errors ?? []
+  const warnings = wheel?.warnings ?? []
   return (
-    <DialogContent className="max-w-md">
+    <DialogContent className="max-w-4xl">
       <div className="flex h-8 items-center gap-4 border-b border-border pr-12 pl-3">
         <DialogTitle>{wheelLabels[name].long} wheel</DialogTitle>
         <DialogDescription className="sr-only">
@@ -67,16 +135,30 @@ export function WheelDetails({
         </div>
       </div>
 
-      <div className={cn('flex flex-col gap-4 p-3', stale && 'opacity-50')}>
-        {!reporting && (
-          <p className="text-xs text-fg-muted">
-            {wheel
-              ? 'The rover has had no status from this controller for 0.5 s.'
-              : 'No status from the rover yet.'}
-          </p>
-        )}
-        <DetailSection title="Motion">
-          <div className="grid grid-cols-4 gap-2">
+      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
+        <div className={cn('flex flex-col gap-4', stale && 'opacity-50')}>
+          {errors.length > 0 && (
+            <FlagBanner
+              title={errors.length === 1 ? 'Error' : 'Errors'}
+              flags={errors.map((error) => errorLabels[error])}
+              tone="fault"
+            />
+          )}
+          {warnings.length > 0 && (
+            <FlagBanner
+              title={warnings.length === 1 ? 'Warning' : 'Warnings'}
+              flags={warnings.map((warning) => warningLabels[warning])}
+              tone="caution"
+            />
+          )}
+          {!reporting && (
+            <p className="text-xs text-fg-muted">
+              {wheel
+                ? 'The rover has had no status from this controller for 0.5 s.'
+                : 'No status from the rover yet.'}
+            </p>
+          )}
+          <div className="grid grid-cols-7 gap-2">
             <DataField label="Speed" value={wheel && groundSpeed(wheel)?.toFixed(2)} unit="m/s" />
             <DataField label="Wheel" value={wheel?.velocityRadS?.toFixed(2)} unit="rad/s" />
             <DataField
@@ -91,10 +173,6 @@ export function WheelDetails({
               unit="°C"
               tone={wheel ? tempTone(wheel) : 'neutral'}
             />
-          </div>
-        </DetailSection>
-        <DetailSection title="Controller">
-          <div className="grid grid-cols-3 gap-2">
             <DataField label="State" value={wheel?.motorState?.toUpperCase()} />
             <DataField
               label="Mode"
@@ -112,16 +190,21 @@ export function WheelDetails({
               }
             />
           </div>
-        </DetailSection>
-        <DetailSection title="Errors">
-          <FlagList flags={wheel?.errors?.map((error) => errorLabels[error])} tone="fault" />
-        </DetailSection>
-        <DetailSection title="Warnings">
-          <FlagList
-            flags={wheel?.warnings?.map((warning) => warningLabels[warning])}
-            tone="caution"
-          />
-        </DetailSection>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          {wheelCharts[name].map((spec) => (
+            <TimeSeriesChart
+              key={spec.title}
+              spec={spec}
+              samples={history}
+              time={sampleTime}
+              windowSeconds={windowSeconds}
+              syncKey={`wheel-${name}`}
+              className="aspect-video border border-border bg-panel"
+            />
+          ))}
+        </div>
       </div>
     </DialogContent>
   )

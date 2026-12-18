@@ -298,3 +298,10 @@ export interface WheelStatus {
   /** Left front, right front, left middle, right middle, left back, right back. */
   wheels: Wheel[]
 }
+
+/** One past `WheelStatus`, for the history graphs. */
+export interface WheelSample {
+  /** When the backend received it, `Date.now()` ms. */
+  receivedAt: number
+  status: WheelStatus
+}

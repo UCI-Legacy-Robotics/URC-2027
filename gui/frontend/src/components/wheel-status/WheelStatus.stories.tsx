@@ -1,6 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { Dialog } from '@renderer/components/ui/dialog'
-import type { Wheel, WheelName } from '@renderer/data/telemetryTypes'
+import type { Wheel, WheelName, WheelSample } from '@renderer/data/telemetryTypes'
 import type { WheelStatusData } from './WheelStatus'
 import { WheelDetails } from './WheelDetails'
 import { WheelStatusPanel } from './WheelStatus'
@@ -45,8 +45,38 @@ const silent = (name: WheelName): Wheel => ({
 
 const allDriving = names.map(driving)
 
+const end = Date.UTC(2027, 4, 30, 15, 0, 0)
+
+/**
+ * A minute at 5 Hz: parked for the first 10 s, then speeding up to `wheels` over 10 s with a
+ * little deterministic wobble, temperature rising slowly toward its final value.
+ */
+function history(wheels: Wheel[]): WheelSample[] {
+  const count = 300
+  const wobble = (i: number, w: number): number => Math.sin(i * 0.37 + w) * 0.04
+  return Array.from({ length: count }, (_, i) => {
+    const t = i / 5
+    const k = Math.min(1, Math.max(0, (t - 10) / 10))
+    return {
+      receivedAt: end - (count - 1 - i) * 200,
+      status: {
+        wheels: wheels.map((wheel, w) => ({
+          ...wheel,
+          velocityRadS:
+            wheel.velocityRadS === null ? null : wheel.velocityRadS * k * (1 + wobble(i, w)),
+          currentA:
+            wheel.currentA === null
+              ? null
+              : 0.1 + (wheel.currentA - 0.1) * k * (1 + 2 * wobble(i, w + 1)),
+          tempC: wheel.tempC === null ? null : wheel.tempC - 6 * (1 - i / (count - 1))
+        }))
+      }
+    }
+  })
+}
+
 function live(wheels: Wheel[]): WheelStatusData {
-  return { wheels, ageMs: 120, link: 'ok' }
+  return { wheels, ageMs: 120, link: 'ok', history: history(wheels) }
 }
 
 /** Every wheel enabled and driving. */
@@ -105,10 +135,10 @@ const oneSilent = live(
 )
 
 /** The telemetry link dropped 9 s ago: the last values, dimmed and marked stale. */
-const linkLost: WheelStatusData = { wheels: allDriving, ageMs: 9_000, link: 'lost' }
+const linkLost: WheelStatusData = { ...live(allDriving), ageMs: 9_000, link: 'lost' }
 
 /** Drive isn't running: no WHEEL_STATUS has arrived. */
-const missing: WheelStatusData = { link: 'ok' }
+const missing: WheelStatusData = { link: 'ok', history: [] }
 
 /** The main screen's right panel. */
 const rightPanel: Decorator = (Story) => (
@@ -150,6 +180,7 @@ function OpenDetails({
         wheel={data.wheels?.find((wheel) => wheel.wheel === name)}
         stale={false}
         ageMs={data.ageMs}
+        history={data.history}
       />
     </Dialog>
   )
@@ -169,5 +200,9 @@ export const DetailsFault: Story = {
 }
 export const DetailsSilent: Story = {
   args: { data: oneSilent },
+  render: (args) => <OpenDetails data={args.data!} name="leftFront" />
+}
+export const DetailsParked: Story = {
+  args: { data: parked },
   render: (args) => <OpenDetails data={args.data!} name="leftFront" />
 }

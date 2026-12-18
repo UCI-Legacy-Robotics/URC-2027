@@ -10,6 +10,7 @@ import type {
   TelemetryLinkStatus,
   VideoRadioSample,
   VideoRadioStatus,
+  WheelSample,
   WheelStatus
 } from './telemetryTypes'
 import { backendUrl } from './backend'
@@ -52,6 +53,8 @@ interface TelemetryStore {
   /** The last `historyMs` of each Pi's stats, oldest first. */
   piHistory: Record<PiName, PiSample[]>
   wheelStatus?: Received<WheelStatus>
+  /** The last `historyMs` of `wheelStatus`, oldest first. */
+  wheelHistory: WheelSample[]
 }
 
 /** How much history the store keeps, ms. */
@@ -64,7 +67,8 @@ export const useTelemetryStore = create<TelemetryStore>()(() => ({
   videoRadioHistory: [],
   jetsonHistory: [],
   piStats: {},
-  piHistory: { telem: [], can: [] }
+  piHistory: { telem: [], can: [] },
+  wheelHistory: []
 }))
 
 const reconnectDelayMs = 1000
@@ -144,9 +148,16 @@ function handle(event: TelemetryEvent): void {
     }
     case 'wheelStatus': {
       const now = Date.now()
+      const receivedAt = now - event.ageMs
+      const history = useTelemetryStore.getState().wheelHistory
+      const since = receivedAt - historyMs
       useTelemetryStore.setState({
         updatedAt: now,
-        wheelStatus: { receivedAt: now - event.ageMs, data: event.data }
+        wheelStatus: { receivedAt, data: event.data },
+        wheelHistory: [
+          ...history.filter((sample) => sample.receivedAt > since),
+          { receivedAt, status: event.data }
+        ]
       })
       break
     }
@@ -172,7 +183,8 @@ function connect(): void {
       jetsonHistory: [],
       piStats: {},
       piHistory: { telem: [], can: [] },
-      wheelStatus: undefined
+      wheelStatus: undefined,
+      wheelHistory: []
     })
     if (users > 0) reconnectTimer = setTimeout(connect, reconnectDelayMs)
   }

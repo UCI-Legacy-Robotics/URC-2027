@@ -4,7 +4,7 @@ import { SectionHeader } from '@renderer/components/ui/SectionHeader'
 import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
 import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
 import { useTelemetry } from '@renderer/data/telemetry'
-import type { LinkState, Wheel, WheelName } from '@renderer/data/telemetryTypes'
+import type { LinkState, Wheel, WheelName, WheelSample } from '@renderer/data/telemetryTypes'
 import { formatAge } from '@renderer/lib/format'
 import { isStale } from '@renderer/lib/stale'
 import { currentTone, groundSpeed, tempTone, wheelLabels, wheelPill } from './format'
@@ -18,6 +18,8 @@ export interface WheelStatusData {
   ageMs?: number
   /** Health of the telemetry link the status comes over; it's stale unless `ok`. */
   link?: LinkState
+  /** The last minute of status, oldest first, at 5 Hz while drive is running. */
+  history: WheelSample[]
 }
 
 /** Top-down, front at the top: each row is the left wheel then the right. */
@@ -39,12 +41,14 @@ function WheelTile({
   name,
   wheel,
   stale,
-  ageMs
+  ageMs,
+  history
 }: {
   name: WheelName
   wheel: Wheel | undefined
   stale: boolean
   ageMs: number | undefined
+  history: WheelSample[]
 }): React.JSX.Element {
   const pill = wheelPill(wheel)
   const speed = wheel && groundSpeed(wheel)
@@ -80,7 +84,7 @@ function WheelTile({
           </div>
         </div>
       </DialogTrigger>
-      <WheelDetails name={name} wheel={wheel} stale={stale} ageMs={ageMs} />
+      <WheelDetails name={name} wheel={wheel} stale={stale} ageMs={ageMs} history={history} />
     </Dialog>
   )
 }
@@ -113,14 +117,26 @@ export function WheelStatusPanel({
       <div className="grid grid-cols-[1fr_auto_1fr] gap-2 p-2">
         {rows.map(([left, right], i) => (
           <div key={left} className="contents">
-            <WheelTile name={left} wheel={byName.get(left)} stale={stale} ageMs={data?.ageMs} />
+            <WheelTile
+              name={left}
+              wheel={byName.get(left)}
+              stale={stale}
+              ageMs={data?.ageMs}
+              history={data?.history ?? []}
+            />
             {i === 0 && (
               <div className="row-span-3 flex w-6 flex-col items-center justify-between border border-border py-1 text-xs tracking-wider text-fg-muted uppercase">
                 <span className="[writing-mode:vertical-rl]">Front</span>
                 <span className="[writing-mode:vertical-rl]">Back</span>
               </div>
             )}
-            <WheelTile name={right} wheel={byName.get(right)} stale={stale} ageMs={data?.ageMs} />
+            <WheelTile
+              name={right}
+              wheel={byName.get(right)}
+              stale={stale}
+              ageMs={data?.ageMs}
+              history={data?.history ?? []}
+            />
           </div>
         ))}
       </div>
@@ -129,11 +145,12 @@ export function WheelStatusPanel({
 }
 
 function useWheelStatusData(): WheelStatusData {
-  const { wheelStatus, link, updatedAt } = useTelemetry()
+  const { wheelStatus, wheelHistory, link, updatedAt } = useTelemetry()
   return {
     wheels: wheelStatus?.data.wheels,
     ageMs: wheelStatus ? Math.max(0, updatedAt - wheelStatus.receivedAt) : undefined,
-    link: link?.state
+    link: link?.state,
+    history: wheelHistory
   }
 }
 
