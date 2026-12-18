@@ -31,7 +31,7 @@ The `Joy` is laid out exactly like the `joy` package's `game_controller_node`, s
 
 Each drive motor's `RoboclawMotorComponent` on mainpi publishes `RoboclawMotorStatus` at 20 Hz. The node keeps the latest from each of the six wheels and sends them together as one `WHEEL_STATUS` every 0.2 s, in the order left front, right front, left middle, right middle, left back, right back (`WHEEL_JOINTS` in `wheel_status.py`):
 
-- Velocity is turned from output-shaft rev/s into mrad/s, current into cA and temperature into cdegC.
+- Numbers keep the status's own units, only scaled to integers: position (rev) to mrev, velocity (rev/s) to mrev/s, current to cA and temperature to cdegC. The base station does any unit conversion.
 - The motor state, control mode and CAN state strings become the `ROVER_MOTOR_STATE`, `ROVER_MOTOR_CONTROL_MODE` and `ROVER_CAN_STATE` enums, and the error names become the Roboclaw error bits.
 - A wheel with no status for 0.5 s is sent with every field at its invalid value.
 - Nothing is sent while none of the six has reported for 0.5 s, so the radio isn't spent while drive is down.

@@ -1,11 +1,9 @@
 """Scale the six drive wheels' rover_interfaces/RoboclawMotorStatus into MAVLink WHEEL_STATUS."""
 
-import math
-
 from rover_interfaces.msg import RoboclawMotorStatus
 
 from rover_telemetry import rover_dialect
-from rover_telemetry.scaling import INT16_MAX, UINT8_MAX, UINT16_MAX, cdeg, scaled
+from rover_telemetry.scaling import INT16_MAX, INT32_MAX, UINT8_MAX, UINT16_MAX, cdeg, scaled
 
 WHEEL_JOINTS = (
     'left_front_wheel_joint',
@@ -45,6 +43,7 @@ ERROR_BITS = {
 """RoboclawMotorComponent's error names; bit n is RoboclawMotorDevice::ErrorFlag n + 1."""
 
 INVALID = {
+    'position': INT32_MAX,
     'velocity': INT16_MAX,
     'current': INT16_MAX,
     'temperature': INT16_MAX,
@@ -56,13 +55,14 @@ INVALID = {
 
 
 def _wheel(msg: RoboclawMotorStatus) -> dict:
-    """One wheel's WHEEL_STATUS values. The status reports output-shaft rev/s."""
+    """One wheel's WHEEL_STATUS values, in the status's own units (rev, rev/s, A, degC)."""
     flags = 0
     for error in msg.errors:
         if error.name in ERROR_BITS:
             flags |= 1 << ERROR_BITS[error.name]
     return {
-        'velocity': scaled(msg.velocity * 2 * math.pi, 1000, -INT16_MAX - 1, INT16_MAX),
+        'position': scaled(msg.position, 1000, -INT32_MAX - 1, INT32_MAX),
+        'velocity': scaled(msg.velocity, 1000, -INT16_MAX - 1, INT16_MAX),
         'current': scaled(msg.current, 100, -INT16_MAX - 1, INT16_MAX),
         'temperature': cdeg(msg.temperature),
         'error_flags': flags,
