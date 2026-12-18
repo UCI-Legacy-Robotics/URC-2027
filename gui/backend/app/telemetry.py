@@ -33,12 +33,11 @@ RADIO_SOURCE = (ord("3"), ord("D"))
 
 
 def _sik_dbm(value: int) -> float | None:
-    """SiK's RSSI and noise units to dBm. UINT8_MAX means unknown."""
-    return None if value == 255 else round(value / 1.9 - 127, 1)
-
+    """RFD SiK with S27 RSSI_IN_DBM=1: the field is -dBm."""
+    return None if value == 255 else -float(value)
 
 def _sik_end(rssi: int, noise: int) -> dict[str, float | None]:
-    margin = None if 255 in (rssi, noise) else round((rssi - noise) / 1.9, 1)
+    margin = None if 255 in (rssi, noise) else float(noise - rssi)
     return {"rssiDbm": _sik_dbm(rssi), "noiseDbm": _sik_dbm(noise), "marginDb": margin}
 
 
