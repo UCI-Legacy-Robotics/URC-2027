@@ -105,7 +105,27 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ### Telemetry link
 
-The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), for bench tests without the radio (see [Test without the radio](../rover/rover-telemetry.md#test-without-the-radio)). For the radio, set the base RFD900x's serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/serial/by-id/<radio>,57600`. On Linux, your user must be in the `dialout` group to open it. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used.
+The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), for bench tests without the radio (see [Test without the radio](../rover/rover-telemetry.md#test-without-the-radio)). For the radio, set the base RFD900x's serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/serial/by-id/<radio>,57600`. On Linux, your user must be in the `dialout` group to open it. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used. The backend starts without the radio plugged in: the link reports `lost`, and the backend tries to open it again every 2 s, so plugging the radio in (or back in after it's unplugged) brings the link up without a restart.
+
+### Xbox controller
+
+The backend reads the Xbox controller for drive teleop itself, with [evdev](https://python-evdev.readthedocs.io), so it works whether or not the GUI is open. Plug the controller into the base laptop with a USB cable or the Xbox Wireless Adapter. Both use the kernel's `xpad` driver. Bluetooth reports a different layout and isn't supported. evdev is Linux-only: on macOS and Windows the backend runs without a controller and `/api/gamepad` always reports it disconnected. The backend uses the first controller it finds, or `BASE_GAMEPAD_DEVICE` if set (an evdev path, e.g. `/dev/input/by-id/usb-Microsoft_Controller_...-event-joystick`). If the controller is unplugged, the backend looks for it again every second.
+
+The left trigger is a deadman switch: hold it at least `BASE_GAMEPAD_DEADMAN_THRESHOLD` (default `0.5`) of the way to drive. While it's released, the backend keeps sending `MANUAL_CONTROL` with every stick and trigger at 0, so the rover gets a stop 20 times a second; buttons still go through. See [MANUAL_CONTROL](../system/mavlink.md#manual_control).
+
+`GET /api/gamepad` shows what the backend reads. `deadman` is whether the deadman switch is held:
+
+```json
+{"connected": true, "name": "Microsoft X-Box One S pad", "deadman": true, "axes": {"leftX": 0.0, "leftY": 0.62, "rightX": 0.0, "rightY": 0.0, "leftTrigger": 0.8, "rightTrigger": 1.0}, "buttons": {"a": false, "b": false, "x": false, "y": false, "lb": true, "rb": false, "view": false, "menu": false, "xbox": false, "leftStick": false, "rightStick": false, "dpadLeft": false, "dpadRight": false, "dpadUp": false, "dpadDown": false}}
+```
+
+For bench testing, http://localhost:8000/debug/gamepad shows the same live, refreshing 10 times a second: whether the deadman switch is held, a bar per axis, and the buttons light up while pressed.
+
+Sticks go from -1 to 1, with up and right positive. Triggers go from 0 to 1. A stick that's less than `BASE_GAMEPAD_DEADZONE` (default `0.1`) of full tilt from center reads 0, and the rest of its travel is rescaled to still reach ±1.
+
+While a controller is connected, the backend sends it to the rover on the telemetry link as `MANUAL_CONTROL`, `BASE_MANUAL_CONTROL_RATE_HZ` times a second (default `20`). Which field carries which input is in [MAVLink dialect](../system/mavlink.md#manual_control). With no controller connected it sends nothing.
+
+On Ubuntu the logged-in desktop user can read controllers without extra setup. If the backend runs as a service or over SSH and `/api/gamepad` stays disconnected with the controller plugged in, add that user to the `input` group (`sudo usermod -aG input $USER`, then log in again).
 
 ### Base station video
 

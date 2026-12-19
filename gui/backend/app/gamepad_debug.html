@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gamepad</title>
+<style>
+  body { font: 14px monospace; background: #111; color: #ddd; margin: 24px; }
+  h1 { font-size: 16px; }
+  .row { display: flex; align-items: center; gap: 12px; margin: 4px 0; }
+  .label { width: 110px; }
+  .bar { position: relative; width: 300px; height: 14px; background: #333; }
+  .fill { position: absolute; top: 0; bottom: 0; background: #4a9eff; }
+  .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #888; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; max-width: 520px; }
+  .btn { padding: 4px 8px; border: 1px solid #555; }
+  .btn.on { background: #4a9eff; color: #000; border-color: #4a9eff; }
+  .off { color: #f66; }
+  .held { color: #6f6; }
+</style>
+</head>
+<body>
+<h1 id="status">Connecting…</h1>
+<div id="deadman"></div>
+<div id="axes"></div>
+<div class="buttons" id="buttons"></div>
+<script>
+  const STICKS = ["leftX", "leftY", "rightX", "rightY"];
+  const statusEl = document.getElementById("status");
+  const deadmanEl = document.getElementById("deadman");
+  const axesEl = document.getElementById("axes");
+  const buttonsEl = document.getElementById("buttons");
+
+  function axisRow(name, value) {
+    const stick = STICKS.includes(name);
+    const left = stick ? 50 + Math.min(value, 0) * 50 : 0;
+    const width = stick ? Math.abs(value) * 50 : value * 100;
+    return `<div class="row"><span class="label">${name}</span>` +
+      `<div class="bar"><div class="fill" style="left:${left}%;width:${width}%"></div>` +
+      (stick ? '<div class="mid"></div>' : "") +
+      `</div><span>${value.toFixed(2)}</span></div>`;
+  }
+
+  async function poll() {
+    try {
+      const s = await (await fetch("/api/gamepad")).json();
+      if (!s.connected) {
+        statusEl.innerHTML = '<span class="off">No controller connected</span>';
+        deadmanEl.innerHTML = axesEl.innerHTML = buttonsEl.innerHTML = "";
+      } else {
+        statusEl.textContent = s.name;
+        deadmanEl.innerHTML = s.deadman
+          ? '<span class="held">Deadman held: driving</span>'
+          : '<span class="off">Deadman released: hold LT to drive</span>';
+        axesEl.innerHTML = Object.entries(s.axes).map(([k, v]) => axisRow(k, v)).join("");
+        buttonsEl.innerHTML = Object.entries(s.buttons)
+          .map(([k, v]) => `<span class="btn${v ? " on" : ""}">${k}</span>`).join("");
+      }
+    } catch {
+      statusEl.innerHTML = '<span class="off">Backend not answering</span>';
+    }
+    setTimeout(poll, 100);
+  }
+  poll();
+</script>
+</body>
+</html>

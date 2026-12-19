@@ -1,6 +1,6 @@
 # rover_telemetry
 
-`rover_telemetry` (`rover_ros2_ws/src/rover_telemetry`) is the rover's only ROS ↔ MAVLink bridge. Right now it only sends: each stats message it receives goes out as one MAVLink message (see [MAVLink dialect](../system/mavlink.md)). Commands from the base station and heartbeats aren't implemented yet.
+`rover_telemetry` (`rover_ros2_ws/src/rover_telemetry`) is the rover's only ROS ↔ MAVLink bridge. Each stats message it receives goes out as one MAVLink message (see [MAVLink dialect](../system/mavlink.md)), and it sends a `HEARTBEAT` (`MAV_TYPE_GROUND_ROVER`) once a second. Over UDP the base can only answer once it has heard from the rover, so the heartbeat is what lets the base's messages through when no stats node is running.
 
 It runs on telempi, which has the rover's RFD900x on USB, not on the Jetson, so the 900 MHz link stays up when the Jetson throttles or crashes (see [System overview](../system/overview.md)). It reaches topics on the other computers over the rover's Ethernet switch.
 
@@ -11,6 +11,20 @@ It runs on telempi, which has the rover's RFD900x on USB, not on the Jetson, so 
 | `/can_pi/stats` | `PiStats` | `PI_STATS`, `pi_id` = `ROVER_PI_CAN` |
 
 The `pi_id` for each Pi topic is fixed in `telemetry_node.py`; to listen on another topic name, remap it (`-r can_pi/stats:=<other>`).
+
+From the base station it receives:
+
+| Received | Published on | Message |
+| -------- | ------------ | ------- |
+| `MANUAL_CONTROL` from system `base_system_id` with `target` = `system_id`, 20 Hz while the base's Xbox controller is connected | `/joy` | `sensor_msgs/Joy` |
+
+The `Joy` is laid out exactly like the `joy` package's `game_controller_node`, so a node written against a controller plugged into the rover (such as drive's `arcade`) works unchanged with the base station's controller:
+
+- `axes`: left stick X, left stick Y, right stick X, right stick Y, left trigger, right trigger. Sticks are up and **left** positive, from -1 to 1. Triggers are 0 at rest and **-1** fully pressed.
+- `buttons`: 21 entries in SDL's order: A, B, X, Y, View, Xbox, Menu, left stick click, right stick click, LB, RB, D-pad up, down, left, right, then 6 that are always 0.
+- `header.frame_id` is `joy`; `header.stamp` is when this node received it.
+
+`MANUAL_CONTROL` uses the controller's own signs (see [MAVLink dialect](../system/mavlink.md#manual_control)), so `y`, `r` and the triggers change sign here. The base applies the stick deadzone before sending. Nothing is published while no `MANUAL_CONTROL` arrives.
 
 It's Python, using pymavlink for code generation and the connection. The scaling from ROS units to the dialect's integers is in `jetson_stats.py` and `pi_stats.py`, with the shared helpers in `scaling.py`.
 
@@ -29,8 +43,9 @@ flowchart LR
     JS -->|"/jetson/stats<br/>JetsonStats (Ethernet)"| RT
     PSC -->|"/can_pi/stats<br/>PiStats (Ethernet)"| RT
     PST -->|"/telem_pi/stats<br/>PiStats"| RT
-    RT -->|"JETSON_STATS, PI_STATS<br/>MAVLink 2"| LINK(["RFD900x 900 MHz,<br/>or UDP on the bench"])
-    LINK --> BACK["gui/backend"]
+    RT <-->|"JETSON_STATS, PI_STATS, HEARTBEAT<br/>MANUAL_CONTROL<br/>MAVLink 2"| LINK(["RFD900x 900 MHz,<br/>or UDP on the bench"])
+    LINK <--> BACK["gui/backend"]
+    RT -->|"/joy<br/>sensor_msgs/Joy"| JOY["drive teleop"]
 ```
 
 ## Parameters
@@ -40,6 +55,7 @@ flowchart LR
 | `connection` | `udpout:localhost:14550` | pymavlink connection string: a serial device and baud such as `/dev/serial/by-id/<radio>,57600` for the radio, or `udpout:<host>:<port>` to send UDP to the base. |
 | `system_id` | `1` | MAVLink system ID of the rover. |
 | `component_id` | `191` | MAVLink component ID (`MAV_COMP_ID_ONBOARD_COMPUTER`). |
+| `base_system_id` | `255` | MAVLink system ID of the base station. Only its messages are acted on. |
 
 ## Tests
 

@@ -1,6 +1,6 @@
 # rover_telemetry
 
-The rover's only ROS ↔ MAVLink bridge. Sends `JETSON_STATS` to the base station over the telemetry link.
+The rover's only ROS ↔ MAVLink bridge. Sends rover stats to the base station over the telemetry link and publishes the base station's Xbox controller on `/joy`.
 
 ```bash
 colcon build --symlink-install --packages-up-to rover_telemetry
