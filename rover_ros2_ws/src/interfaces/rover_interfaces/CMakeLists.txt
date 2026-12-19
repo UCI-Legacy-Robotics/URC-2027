@@ -8,6 +8,9 @@ find_package(std_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/JetsonStats.msg"
   "msg/PiStats.msg"
+  "msg/RoboclawMotor/RoboclawMotorError.msg"
+  "msg/RoboclawMotor/RoboclawMotorStatus.msg"
+  "msg/RoboclawMotor/RoboclawMotorControl.msg"
   DEPENDENCIES std_msgs)
 
 ament_export_dependencies(rosidl_default_runtime)

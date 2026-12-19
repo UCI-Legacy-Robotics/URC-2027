@@ -58,6 +58,7 @@ public:
   void set_pos(float pos_rev) noexcept;
   void set_vel(float vel_rev_s) noexcept;
   void set_duty(int32_t duty_pwm) noexcept;
+  void disable_control() noexcept;
 
   // --- Lock-Free Telemetry Getters (Updated by rx_loop) ---
   float get_pos() const noexcept { return pos_est_.load(std::memory_order_acquire); }
@@ -83,7 +84,7 @@ private:
       uint8_t encoderTicksPerRev = 28,
       std::string manager_name = "can0");
 
-  // YellowJacket CANSimple Command IDs
+  // CANSimple Command IDs
   static constexpr uint8_t kCmdHeartbeat = 0x001;
   static constexpr uint8_t kCmdGetEncoderEstimates = 0x009;
   static constexpr uint8_t kCmdSetControllerMode = 0x00B;

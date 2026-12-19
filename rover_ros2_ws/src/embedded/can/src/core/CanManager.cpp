@@ -4,18 +4,62 @@
 #include <linux/can/raw.h>
 #include <net/if.h>
 #include <poll.h>
+#include <pthread.h>
+#include <sched.h>
 #include <sys/ioctl.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
 #include <initializer_list>
 
 namespace {
 constexpr std::size_t kInitialQueueCapacity = 256;
 constexpr int kMaxWriteRetries = 4;
+constexpr int kRxThreadPriority = 90;
+constexpr int kTxThreadPriority = 88;
+constexpr int kWatchdogThreadPriority = 1;
 thread_local CanManager* current_manager_worker = nullptr;
+
+void set_realtime_priority(int priority) noexcept {
+  sched_param param{};
+  param.sched_priority = priority;
+  if (const int err = ::pthread_setschedparam(::pthread_self(), SCHED_FIFO, &param); err != 0) {
+    errno = err;
+    ::perror("CanManager: pthread_setschedparam failed; continuing at normal priority");
+  }
+}
+
+void lock_process_memory() noexcept {
+  static std::once_flag lock_memory_once;
+  std::call_once(lock_memory_once, [] {
+    if (::mlockall(MCL_CURRENT | MCL_FUTURE) != 0) {
+      ::perror("CanManager: mlockall failed; continuing without locked memory");
+    }
+  });
+}
+
+void enable_priority_inheritance(std::mutex& mutex) {
+  pthread_mutexattr_t attr;
+  if (::pthread_mutexattr_init(&attr) != 0) {
+    throw std::runtime_error("failed to configure mutex priority inheritance");
+  }
+  if (::pthread_mutexattr_setprotocol(&attr, PTHREAD_PRIO_INHERIT) != 0) {
+    ::pthread_mutexattr_destroy(&attr);
+    throw std::runtime_error("failed to configure mutex priority inheritance");
+  }
+
+  pthread_mutex_t* native_mutex = mutex.native_handle();
+  if (::pthread_mutex_destroy(native_mutex) != 0 ||
+      ::pthread_mutex_init(native_mutex, &attr) != 0) {
+    ::pthread_mutexattr_destroy(&attr);
+    throw std::runtime_error("failed to enable mutex priority inheritance");
+  }
+  ::pthread_mutexattr_destroy(&attr);
+}
 }
 
 std::shared_ptr<CanManager> CanManager::get_instance(const std::string& interface_name) {
@@ -34,6 +78,10 @@ std::shared_ptr<CanManager> CanManager::get_instance(const std::string& interfac
 CanManager::CanManager(std::string interface_name)
     : interface_name_(std::move(interface_name)),
       rx_routes_(std::make_shared<const std::vector<RxRoute>>()) {
+  enable_priority_inheritance(lifecycle_mutex_); // Not needed, but keep for good practice
+  enable_priority_inheritance(registry_mutex_); // Important to avoid priority inversion which blocks watchdog thread
+  enable_priority_inheritance(tx_mutex_); // Critical to avoid priority inversion which blocks tx thread
+
   std::vector<std::shared_ptr<TxMessage>> storage;
   storage.reserve(kInitialQueueCapacity);
   tx_queue_ = std::priority_queue<
@@ -82,6 +130,8 @@ bool CanManager::start() {
   if (running_.load(std::memory_order_acquire)) {
     return true;
   }
+
+  lock_process_memory();
 
   const auto reap_thread = [](std::thread& thread) {
     if (!thread.joinable()) {
@@ -137,10 +187,14 @@ bool CanManager::start() {
   // Keep the manager alive until its worker loops have stopped.
   const auto self = shared_from_this();
   active_threads_.store(0, std::memory_order_release);
-  const auto launch = [this, &self](std::thread& thread, auto loop) {
+  const auto launch = [this, &self](std::thread& thread, const char* name, int rt_priority, auto loop) {
     active_threads_.fetch_add(1, std::memory_order_acq_rel);
     try {
-      thread = std::thread([self, loop] {
+      thread = std::thread([self, name, rt_priority, loop] {
+        ::pthread_setname_np(::pthread_self(), name);
+        if (rt_priority > 0) {
+          set_realtime_priority(rt_priority);
+        }
         current_manager_worker = self.get();
         (self.get()->*loop)();
         self->thread_finished();
@@ -152,9 +206,9 @@ bool CanManager::start() {
     }
   };
   try {
-    launch(rx_thread_, &CanManager::rx_loop);
-    launch(tx_thread_, &CanManager::tx_loop);
-    launch(watchdog_thread_, &CanManager::watchdog_loop);
+    launch(rx_thread_, "can_rx", kRxThreadPriority, &CanManager::rx_loop);
+    launch(tx_thread_, "can_tx", kTxThreadPriority, &CanManager::tx_loop);
+    launch(watchdog_thread_, "can_watchdog", kWatchdogThreadPriority, &CanManager::watchdog_loop);
   } catch (...) {
     running_.store(false, std::memory_order_release);
     tx_cv_.notify_all();
@@ -507,7 +561,6 @@ void CanManager::watchdog_loop() {
   while (running_.load(std::memory_order_acquire)) {
     const int64_t now = CanDevice::now_ns();
     {
-      snapshot.clear();
       std::lock_guard<std::mutex> lock(registry_mutex_);
       for (const auto& [name, entry] : devices_) {
         if (auto device = entry.device.lock()) {
@@ -519,6 +572,7 @@ void CanManager::watchdog_loop() {
     for (const auto& dev : snapshot) {
       dev->check_watchdog(now);
     }
+  snapshot.clear();
 
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
