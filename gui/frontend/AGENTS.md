@@ -19,6 +19,7 @@ There's no test suite. UI changes are verified in Storybook or the running app, 
 - **Viewer mode never controls the rover.** Read the mode with `useMode()` and disable controls in viewer mode.
 - **Theme tokens only.** Colors come from the `@theme` block in `src/styles/main.css`; Tailwind's default palette is removed. No hex values or arbitrary pixel values.
 - **Build from `components/ui/`** (StatusPill, DataField, shadcn components, …) rather than raw elements. shadcn components are copied in with `pnpm dlx shadcn@latest add <component>` and restyled.
+- **Reuse before you build.** Before writing any piece of UI, check `components/ui/` for a component that does it, or one that can with an optional prop that leaves its current callers unchanged, and ask before adding a near-duplicate. A new generic piece (a banner, gauge, badge: anything not tied to one widget's data) goes in `components/ui/` as its own component from the start, never inline in a widget, and gets a row in the style guide (`components/ui/StyleGuide.tsx`).
 - **State** is Zustand in `data/`. **Map** is MapLibre GL with offline tiles; **plots** are uPlot. Don't add libraries outside the tech stack.
 - **Offline:** nothing loads from outside the build folder. The CSP in `src/index.html` blocks it; don't loosen it.
 - Prettier: single quotes, no semicolons, 100 columns, no trailing commas. Import renderer code through the `@renderer/` alias.

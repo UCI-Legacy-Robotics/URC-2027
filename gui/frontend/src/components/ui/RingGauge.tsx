@@ -14,22 +14,43 @@ const radius = 15.5
 const circumference = 2 * Math.PI * radius
 
 /**
- * A 0–100 % value as a ring with the number inside and a label under it, colored by level
- * (see `levelTone`) unless `tone` is given. A missing value shows an empty ring and `—`.
+ * A value as a ring with the number inside and a label under it. By default a 0–100 %
+ * `percent`, colored by level (see `levelTone`) unless `tone` is given.
+ *
+ * With `max`, it shows `value` instead: the ring fills `value / max` and the number shows
+ * `digits` decimals with `unit` after the label. `centered` is for signed values: the ring fills
+ * clockwise from the top for positive values and counter-clockwise for negative ones, full at
+ * ±`max`. Values past `max` show a full ring. In this mode the ring is `tone`, default `ok`.
+ *
+ * A missing value shows an empty ring and `—`.
  */
 export function RingGauge({
   label,
   percent,
+  value,
+  max,
+  unit,
+  digits = 0,
+  centered = false,
   tone,
   className
 }: {
   label: string
-  percent: number | null | undefined
+  percent?: number | null
+  value?: number | null
+  max?: number
+  unit?: string
+  digits?: number
+  centered?: boolean
   tone?: StatusTone
   className?: string
 }): React.JSX.Element {
-  const value = percent ?? null
-  const fill = value === null ? 0 : Math.min(100, Math.max(0, value)) / 100
+  const scaled = max !== undefined
+  const shown = (scaled ? value : percent) ?? null
+  const full = scaled ? max : 100
+  const fill = shown === null ? 0 : Math.min(1, Math.abs(shown) / full)
+  const reverse = centered && shown !== null && shown < 0
+  const stroke = scaled ? (tone ?? 'ok') : (tone ?? levelTone(shown))
   return (
     <div className={cn('flex flex-col items-center gap-1', className)}>
       <div className="relative size-12">
@@ -49,14 +70,20 @@ export function RingGauge({
             fill="none"
             strokeWidth="3"
             strokeDasharray={`${fill * circumference} ${circumference}`}
-            className={strokeClass[tone ?? levelTone(value)]}
+            // The SVG is turned a quarter left, so flipping its y axis mirrors the ring left to
+            // right: the fill runs counter-clockwise from the top.
+            transform={reverse ? 'translate(0 36) scale(1 -1)' : undefined}
+            className={strokeClass[stroke]}
           />
         </svg>
         <span className="absolute inset-0 grid place-items-center font-mono text-xs text-fg-strong">
-          {value === null ? '—' : `${Math.round(value)}%`}
+          {shown === null ? '—' : scaled ? shown.toFixed(digits) : `${Math.round(shown)}%`}
         </span>
       </div>
-      <span className="text-xs tracking-wider text-fg-muted uppercase">{label}</span>
+      <span className="text-xs tracking-wider text-fg-muted uppercase">
+        {label}
+        {scaled && unit && <span className="ml-1 normal-case">{unit}</span>}
+      </span>
     </div>
   )
 }

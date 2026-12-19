@@ -238,3 +238,74 @@ export interface VideoRadioSample {
   receivedAt: number
   status: VideoRadioStatus
 }
+
+/** A drive wheel, in `WHEEL_STATUS` order. */
+export type WheelName =
+  'leftFront' | 'rightFront' | 'leftMiddle' | 'rightMiddle' | 'leftBack' | 'rightBack'
+
+/** State a wheel's Roboclaw motor controller reports. */
+export type MotorState = 'disabled' | 'enabled' | 'estop' | 'fault'
+
+/** Control mode a wheel's Roboclaw motor controller reports. */
+export type MotorControlMode = 'none' | 'dutyCycle' | 'current' | 'velocity' | 'position'
+
+/**
+ * How the CAN Pi's CAN manager is treating a motor controller: `softBlock` and `hardBlock`
+ * when it has stopped answering.
+ */
+export type MotorCanState = 'normal' | 'softBlock' | 'hardBlock'
+
+/** Roboclaw error flags. */
+export type MotorError =
+  | 'estop'
+  | 'overTemp'
+  | 'logicBattHigh'
+  | 'logicBattLow'
+  | 'motor'
+  | 'motorSpeed'
+  | 'motorPosition'
+  | 'motorCurrent'
+
+/** Roboclaw warning flags. */
+export type MotorWarning =
+  'overCurrent' | 'mainBattHigh' | 'mainBattLow' | 'temp' | 'idle' | 'reset' | 'overRegen'
+
+/** One drive wheel's motor controller. Null where the rover had no value. */
+export interface Wheel {
+  wheel: WheelName
+  /** False when the rover hasn't heard from this controller for 0.5 s; every value is null. */
+  reporting: boolean
+  /** Output-shaft position from the encoder, rev. */
+  positionRev: number | null
+  /** Output-shaft speed from the encoder, rev/s. Positive drives the rover forward. */
+  velocityRevS: number | null
+  /** Ground speed the wheel would drive at without slip, m/s. */
+  speedMS: number | null
+  /** Motor current, A. */
+  currentA: number | null
+  /** Controller temperature, °C. */
+  tempC: number | null
+  motorState: MotorState | null
+  controlMode: MotorControlMode | null
+  canState: MotorCanState | null
+  /** Error flags set, empty when none. */
+  errors: MotorError[] | null
+  /** Warning flags set, empty when none. The controller clears them once they're read. */
+  warnings: MotorWarning[] | null
+}
+
+/**
+ * The six drive wheels' motor controllers: `WHEEL_STATUS`, 5 Hz while drive is running and
+ * nothing while it isn't.
+ */
+export interface WheelStatus {
+  /** Left front, right front, left middle, right middle, left back, right back. */
+  wheels: Wheel[]
+}
+
+/** One past `WheelStatus`, for the history graphs. */
+export interface WheelSample {
+  /** When the backend received it, `Date.now()` ms. */
+  receivedAt: number
+  status: WheelStatus
+}

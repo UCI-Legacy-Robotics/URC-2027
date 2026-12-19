@@ -9,6 +9,7 @@ It runs on telempi, which has the rover's RFD900x on USB, not on the Jetson, so 
 | `/jetson/stats` | `JetsonStats` (see [Jetson stats](jetson-stats.md)) | `JETSON_STATS` |
 | `/telem_pi/stats` | `PiStats` (see [Pi stats](pi-stats.md)) | `PI_STATS`, `pi_id` = `ROVER_PI_TELEM` |
 | `/can_pi/stats` | `PiStats` | `PI_STATS`, `pi_id` = `ROVER_PI_CAN` |
+| `/drive/<joint>/status` for the six wheel joints | `RoboclawMotorStatus` | one `WHEEL_STATUS` for all six, 5 Hz (see [below](#wheel_status)) |
 
 The `pi_id` for each Pi topic is fixed in `telemetry_node.py`; to listen on another topic name, remap it (`-r can_pi/stats:=<other>`).
 
@@ -26,7 +27,16 @@ The `Joy` is laid out exactly like the `joy` package's `game_controller_node`, s
 
 `MANUAL_CONTROL` uses the controller's own signs (see [MAVLink dialect](../system/mavlink.md#manual_control)), so `y`, `r` and the triggers change sign here. The base applies the stick deadzone before sending. Nothing is published while no `MANUAL_CONTROL` arrives.
 
-It's Python, using pymavlink for code generation and the connection. The scaling from ROS units to the dialect's integers is in `jetson_stats.py` and `pi_stats.py`, with the shared helpers in `scaling.py`.
+### WHEEL_STATUS
+
+Each drive motor's `RoboclawMotorComponent` on mainpi publishes `RoboclawMotorStatus` at 20 Hz. The node keeps the latest from each of the six wheels and sends them together as one `WHEEL_STATUS` every 0.2 s, in the order left front, right front, left middle, right middle, left back, right back (`WHEEL_JOINTS` in `wheel_status.py`):
+
+- Numbers keep the status's own units, only scaled to integers: position (rev) to mrev, velocity (rev/s) to mrev/s, current to cA and temperature to cdegC. The base station does any unit conversion.
+- The motor state, control mode and CAN state strings become the `ROVER_MOTOR_STATE`, `ROVER_MOTOR_CONTROL_MODE` and `ROVER_CAN_STATE` enums, and the error names become the Roboclaw error bits.
+- A wheel with no status for 0.5 s is sent with every field at its invalid value.
+- Nothing is sent while none of the six has reported for 0.5 s, so the radio isn't spent while drive is down.
+
+It's Python, using pymavlink for code generation and the connection. The scaling from ROS units to the dialect's integers is in `jetson_stats.py`, `pi_stats.py` and `wheel_status.py`, with the shared helpers in `scaling.py`.
 
 ```mermaid
 flowchart LR
@@ -35,6 +45,7 @@ flowchart LR
     end
     subgraph MAINPI["mainpi"]
         PSC["pi_stats"]
+        RM["6 × RoboclawMotorComponent"]
     end
     subgraph TELEMPI["telempi"]
         PST["pi_stats"]
@@ -43,7 +54,8 @@ flowchart LR
     JS -->|"/jetson/stats<br/>JetsonStats (Ethernet)"| RT
     PSC -->|"/can_pi/stats<br/>PiStats (Ethernet)"| RT
     PST -->|"/telem_pi/stats<br/>PiStats"| RT
-    RT <-->|"JETSON_STATS, PI_STATS, HEARTBEAT<br/>MANUAL_CONTROL<br/>MAVLink 2"| LINK(["RFD900x 900 MHz,<br/>or UDP on the bench"])
+    RM -->|"/drive/&lt;joint&gt;/status<br/>RoboclawMotorStatus (Ethernet)"| RT
+    RT <-->|"JETSON_STATS, PI_STATS, WHEEL_STATUS, HEARTBEAT<br/>MANUAL_CONTROL<br/>MAVLink 2"| LINK(["RFD900x 900 MHz,<br/>or UDP on the bench"])
     LINK <--> BACK["gui/backend"]
     RT -->|"/joy<br/>sensor_msgs/Joy"| JOY["drive teleop"]
 ```

@@ -368,6 +368,48 @@ enums["ROVER_PI"][1] = EnumEntry("ROVER_PI_CAN", """CAN Pi: the CAN HAT, drive m
 ROVER_PI_ENUM_END = 2
 enums["ROVER_PI"][2] = EnumEntry("ROVER_PI_ENUM_END", """""")
 
+# ROVER_MOTOR_STATE
+enums["ROVER_MOTOR_STATE"] = Enum()
+enums["ROVER_MOTOR_STATE"].bitmask = False
+ROVER_MOTOR_STATE_DISABLED = 0
+enums["ROVER_MOTOR_STATE"][0] = EnumEntry("ROVER_MOTOR_STATE_DISABLED", """""")
+ROVER_MOTOR_STATE_ENABLED = 1
+enums["ROVER_MOTOR_STATE"][1] = EnumEntry("ROVER_MOTOR_STATE_ENABLED", """""")
+ROVER_MOTOR_STATE_ESTOP = 2
+enums["ROVER_MOTOR_STATE"][2] = EnumEntry("ROVER_MOTOR_STATE_ESTOP", """""")
+ROVER_MOTOR_STATE_FAULT = 3
+enums["ROVER_MOTOR_STATE"][3] = EnumEntry("ROVER_MOTOR_STATE_FAULT", """""")
+ROVER_MOTOR_STATE_ENUM_END = 4
+enums["ROVER_MOTOR_STATE"][4] = EnumEntry("ROVER_MOTOR_STATE_ENUM_END", """""")
+
+# ROVER_MOTOR_CONTROL_MODE
+enums["ROVER_MOTOR_CONTROL_MODE"] = Enum()
+enums["ROVER_MOTOR_CONTROL_MODE"].bitmask = False
+ROVER_MOTOR_CONTROL_MODE_NO_CONTROL = 0
+enums["ROVER_MOTOR_CONTROL_MODE"][0] = EnumEntry("ROVER_MOTOR_CONTROL_MODE_NO_CONTROL", """""")
+ROVER_MOTOR_CONTROL_MODE_DUTY_CYCLE = 1
+enums["ROVER_MOTOR_CONTROL_MODE"][1] = EnumEntry("ROVER_MOTOR_CONTROL_MODE_DUTY_CYCLE", """""")
+ROVER_MOTOR_CONTROL_MODE_CURRENT_LOOP = 2
+enums["ROVER_MOTOR_CONTROL_MODE"][2] = EnumEntry("ROVER_MOTOR_CONTROL_MODE_CURRENT_LOOP", """""")
+ROVER_MOTOR_CONTROL_MODE_VELOCITY = 3
+enums["ROVER_MOTOR_CONTROL_MODE"][3] = EnumEntry("ROVER_MOTOR_CONTROL_MODE_VELOCITY", """""")
+ROVER_MOTOR_CONTROL_MODE_POSITION = 4
+enums["ROVER_MOTOR_CONTROL_MODE"][4] = EnumEntry("ROVER_MOTOR_CONTROL_MODE_POSITION", """""")
+ROVER_MOTOR_CONTROL_MODE_ENUM_END = 5
+enums["ROVER_MOTOR_CONTROL_MODE"][5] = EnumEntry("ROVER_MOTOR_CONTROL_MODE_ENUM_END", """""")
+
+# ROVER_CAN_STATE
+enums["ROVER_CAN_STATE"] = Enum()
+enums["ROVER_CAN_STATE"].bitmask = False
+ROVER_CAN_STATE_NORMAL = 0
+enums["ROVER_CAN_STATE"][0] = EnumEntry("ROVER_CAN_STATE_NORMAL", """""")
+ROVER_CAN_STATE_SOFT_BLOCK = 1
+enums["ROVER_CAN_STATE"][1] = EnumEntry("ROVER_CAN_STATE_SOFT_BLOCK", """""")
+ROVER_CAN_STATE_HARD_BLOCK = 2
+enums["ROVER_CAN_STATE"][2] = EnumEntry("ROVER_CAN_STATE_HARD_BLOCK", """""")
+ROVER_CAN_STATE_ENUM_END = 3
+enums["ROVER_CAN_STATE"][3] = EnumEntry("ROVER_CAN_STATE_ENUM_END", """""")
+
 # HL_FAILURE_FLAG
 enums["HL_FAILURE_FLAG"] = Enum()
 enums["HL_FAILURE_FLAG"].bitmask = True
@@ -6328,6 +6370,7 @@ MAVLINK_MSG_ID_BAD_DATA = -1
 MAVLINK_MSG_ID_UNKNOWN = -2
 MAVLINK_MSG_ID_JETSON_STATS = 48000
 MAVLINK_MSG_ID_PI_STATS = 48001
+MAVLINK_MSG_ID_WHEEL_STATUS = 48002
 MAVLINK_MSG_ID_SYS_STATUS = 1
 MAVLINK_MSG_ID_SYSTEM_TIME = 2
 MAVLINK_MSG_ID_PING = 4
@@ -6646,6 +6689,55 @@ class MAVLink_pi_stats_message(MAVLink_message):
 # Define name on the class for backwards compatibility (it is now msgname).
 # Done with setattr to hide the class variable from mypy.
 setattr(MAVLink_pi_stats_message, "name", mavlink_msg_deprecated_name_property())
+
+
+class MAVLink_wheel_status_message(MAVLink_message):
+    """
+    The six drive wheels' Roboclaw motor controllers, 5 Hz:
+    rover_interfaces/RoboclawMotorStatus in its own units, scaled to
+    integers. Every array is ordered left front, right front, left
+    middle, right middle, left back, right back. A wheel whose status
+    hasn't arrived recently has every field invalid.
+    """
+
+    id = MAVLINK_MSG_ID_WHEEL_STATUS
+    msgname = "WHEEL_STATUS"
+    fieldnames = ["position", "velocity", "current", "temperature", "error_flags", "motor_state", "control_mode", "can_state"]
+    ordered_fieldnames = ["position", "velocity", "current", "temperature", "error_flags", "motor_state", "control_mode", "can_state"]
+    fieldtypes = ["int32_t", "int16_t", "int16_t", "int16_t", "uint16_t", "uint8_t", "uint8_t", "uint8_t"]
+    fielddisplays_by_name: Dict[str, str] = {}
+    fieldenums_by_name: Dict[str, str] = {"motor_state": "ROVER_MOTOR_STATE", "control_mode": "ROVER_MOTOR_CONTROL_MODE", "can_state": "ROVER_CAN_STATE"}
+    fieldunits_by_name: Dict[str, str] = {"position": "mrev", "velocity": "mrev/s", "current": "cA", "temperature": "cdegC"}
+    native_format = bytearray(b"<ihhhHBBB")
+    orders = [0, 1, 2, 3, 4, 5, 6, 7]
+    lengths = [6, 6, 6, 6, 6, 6, 6, 6]
+    array_lengths = [6, 6, 6, 6, 6, 6, 6, 6]
+    crc_extra = 118
+    unpacker = struct.Struct("<6i6h6h6h6H6B6B6B")
+    instance_field = None
+    instance_offset = -1
+
+    def __init__(self, position: Sequence[int], velocity: Sequence[int], current: Sequence[int], temperature: Sequence[int], error_flags: Sequence[int], motor_state: Sequence[int], control_mode: Sequence[int], can_state: Sequence[int]):
+        MAVLink_message.__init__(self, MAVLink_wheel_status_message.id, MAVLink_wheel_status_message.msgname)
+        self._fieldnames = MAVLink_wheel_status_message.fieldnames
+        self._instance_field = MAVLink_wheel_status_message.instance_field
+        self._instance_offset = MAVLink_wheel_status_message.instance_offset
+        self.position = position
+        self.velocity = velocity
+        self.current = current
+        self.temperature = temperature
+        self.error_flags = error_flags
+        self.motor_state = motor_state
+        self.control_mode = control_mode
+        self.can_state = can_state
+
+    def pack(self, mav: "MAVLink", force_mavlink1: bool = False) -> bytes:
+        return self._pack(mav, self.crc_extra, self.unpacker.pack(self.position[0], self.position[1], self.position[2], self.position[3], self.position[4], self.position[5], self.velocity[0], self.velocity[1], self.velocity[2], self.velocity[3], self.velocity[4], self.velocity[5], self.current[0], self.current[1], self.current[2], self.current[3], self.current[4], self.current[5], self.temperature[0], self.temperature[1], self.temperature[2], self.temperature[3], self.temperature[4], self.temperature[5], self.error_flags[0], self.error_flags[1], self.error_flags[2], self.error_flags[3], self.error_flags[4], self.error_flags[5], self.motor_state[0], self.motor_state[1], self.motor_state[2], self.motor_state[3], self.motor_state[4], self.motor_state[5], self.control_mode[0], self.control_mode[1], self.control_mode[2], self.control_mode[3], self.control_mode[4], self.control_mode[5], self.can_state[0], self.can_state[1], self.can_state[2], self.can_state[3], self.can_state[4], self.can_state[5]), force_mavlink1=force_mavlink1)
+
+
+# Define name on the class for backwards compatibility (it is now msgname).
+# Done with setattr to hide the class variable from mypy.
+setattr(MAVLink_wheel_status_message, "name", mavlink_msg_deprecated_name_property())
 
 
 class MAVLink_sys_status_message(MAVLink_message):
@@ -16723,6 +16815,7 @@ setattr(MAVLink_heartbeat_message, "name", mavlink_msg_deprecated_name_property(
 mavlink_map: Dict[int, Type[MAVLink_message]] = {
     MAVLINK_MSG_ID_JETSON_STATS: MAVLink_jetson_stats_message,
     MAVLINK_MSG_ID_PI_STATS: MAVLink_pi_stats_message,
+    MAVLINK_MSG_ID_WHEEL_STATUS: MAVLink_wheel_status_message,
     MAVLINK_MSG_ID_SYS_STATUS: MAVLink_sys_status_message,
     MAVLINK_MSG_ID_SYSTEM_TIME: MAVLink_system_time_message,
     MAVLINK_MSG_ID_PING: MAVLink_ping_message,
@@ -17426,6 +17519,46 @@ class MAVLink(object):
 
         """
         self.send(self.pi_stats_encode(pi_id, cpu_load, cpu_core_load, cpu_freq, ram_used, ram_total, swap_used, swap_total, cpu_temp, core_voltage, throttled, disk_used, disk_total, uptime), force_mavlink1=force_mavlink1)
+
+    def wheel_status_encode(self, position: Sequence[int], velocity: Sequence[int], current: Sequence[int], temperature: Sequence[int], error_flags: Sequence[int], motor_state: Sequence[int], control_mode: Sequence[int], can_state: Sequence[int]) -> MAVLink_wheel_status_message:
+        """
+        The six drive wheels' Roboclaw motor controllers, 5 Hz:
+        rover_interfaces/RoboclawMotorStatus in its own units, scaled
+        to integers. Every array is ordered left front, right front,
+        left middle, right middle, left back, right back. A wheel
+        whose status hasn't arrived recently has every field invalid.
+
+        position                  : Output-shaft position from the encoder. [mrev] (type:int32_t)
+        velocity                  : Output-shaft speed from the encoder, with the same sign as the joint velocity diff_cont commands. [mrev/s] (type:int16_t)
+        current                   : Motor current. [cA] (type:int16_t)
+        temperature               : Controller temperature. [cdegC] (type:int16_t)
+        error_flags               : Roboclaw error and warning bits. Bit n is RoboclawMotorDevice::ErrorFlag n + 1: bits 0-7 are errors (e-stop, over temperature, logic battery high, logic battery low, motor, motor speed, motor position, motor current), bits 8-14 warnings (over current, main battery high, main battery low, temperature, idle, reset, over regen). (type:uint16_t)
+        motor_state               : Controller state. (type:uint8_t, values:ROVER_MOTOR_STATE)
+        control_mode              : Active control mode. (type:uint8_t, values:ROVER_MOTOR_CONTROL_MODE)
+        can_state                 : CAN manager's view of the controller. (type:uint8_t, values:ROVER_CAN_STATE)
+
+        """
+        return MAVLink_wheel_status_message(position, velocity, current, temperature, error_flags, motor_state, control_mode, can_state)
+
+    def wheel_status_send(self, position: Sequence[int], velocity: Sequence[int], current: Sequence[int], temperature: Sequence[int], error_flags: Sequence[int], motor_state: Sequence[int], control_mode: Sequence[int], can_state: Sequence[int], force_mavlink1: bool = False) -> None:
+        """
+        The six drive wheels' Roboclaw motor controllers, 5 Hz:
+        rover_interfaces/RoboclawMotorStatus in its own units, scaled
+        to integers. Every array is ordered left front, right front,
+        left middle, right middle, left back, right back. A wheel
+        whose status hasn't arrived recently has every field invalid.
+
+        position                  : Output-shaft position from the encoder. [mrev] (type:int32_t)
+        velocity                  : Output-shaft speed from the encoder, with the same sign as the joint velocity diff_cont commands. [mrev/s] (type:int16_t)
+        current                   : Motor current. [cA] (type:int16_t)
+        temperature               : Controller temperature. [cdegC] (type:int16_t)
+        error_flags               : Roboclaw error and warning bits. Bit n is RoboclawMotorDevice::ErrorFlag n + 1: bits 0-7 are errors (e-stop, over temperature, logic battery high, logic battery low, motor, motor speed, motor position, motor current), bits 8-14 warnings (over current, main battery high, main battery low, temperature, idle, reset, over regen). (type:uint16_t)
+        motor_state               : Controller state. (type:uint8_t, values:ROVER_MOTOR_STATE)
+        control_mode              : Active control mode. (type:uint8_t, values:ROVER_MOTOR_CONTROL_MODE)
+        can_state                 : CAN manager's view of the controller. (type:uint8_t, values:ROVER_CAN_STATE)
+
+        """
+        self.send(self.wheel_status_encode(position, velocity, current, temperature, error_flags, motor_state, control_mode, can_state), force_mavlink1=force_mavlink1)
 
     def sys_status_encode(self, onboard_control_sensors_present: int, onboard_control_sensors_enabled: int, onboard_control_sensors_health: int, load: int, voltage_battery: int, current_battery: int, battery_remaining: int, drop_rate_comm: int, errors_comm: int, errors_count1: int, errors_count2: int, errors_count3: int, errors_count4: int, onboard_control_sensors_present_extended: int = 0, onboard_control_sensors_enabled_extended: int = 0, onboard_control_sensors_health_extended: int = 0) -> MAVLink_sys_status_message:
         """

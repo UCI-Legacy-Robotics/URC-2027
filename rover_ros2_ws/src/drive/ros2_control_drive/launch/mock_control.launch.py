@@ -12,13 +12,15 @@ def generate_launch_description():
         mappings={'hardware_plugin': 'mock_components/GenericSystem'}).toxml()
     return LaunchDescription([
         Node(package='robot_state_publisher', executable='robot_state_publisher',
+             namespace='drive',
              parameters=[{'robot_description': description, 'use_sim_time': False}],
              output='screen'),
         Node(package='controller_manager', executable='ros2_control_node',
+             namespace='drive',
              parameters=[str(share / 'config/rover_controllers.yaml')],
-             remappings=[('~/robot_description', '/robot_description')], output='screen'),
+             remappings=[('~/robot_description', '/drive/robot_description')], output='screen'),
         Node(package='controller_manager', executable='spawner',
              arguments=['joint_broad', 'diff_cont', '--controller-manager',
-                        '/controller_manager', '--controller-manager-timeout', '30'],
+                        '/drive/controller_manager', '--controller-manager-timeout', '30'],
              output='screen'),
     ])
