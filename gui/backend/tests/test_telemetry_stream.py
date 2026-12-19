@@ -1,12 +1,17 @@
+import json
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 
-from app.messages import jetson_stats, pi_stats
+from app.base_log import BaseLog, connect
+from app.mediamtx import MediaMtx
+from app.messages import jetson_stats, pi_stats, wheel_status
+from app.rover_link import RoverLink
 from app.telemetry import INSTANCE_FIELDS, LatestKey, MessageListener
 from app.telemetry_stream import TelemetryStream
 from app.video_radio import VideoRadio
@@ -48,6 +53,17 @@ PI_FIELDS: dict[str, Any] = {
     "uptime": 3939,
 }
 
+WHEEL_FIELDS: dict[str, Any] = {
+    "position": [12346, 12000, -500, 0, 0x7FFFFFFF, 11000],
+    "velocity": [500, 490, -250, 0, 0x7FFF, 480],
+    "current": [314, 290, 340, 0, 0x7FFF, 620],
+    "temperature": [3450, 3300, 3600, 0, 0x7FFF, 5100],
+    "error_flags": [0, 0, 0, 0b10, 0xFFFF, 0b1_0000_0001],
+    "motor_state": [1, 1, 1, 3, 0xFF, 2],
+    "control_mode": [3, 3, 3, 0, 0xFF, 3],
+    "can_state": [0, 0, 0, 2, 0xFF, 1],
+}
+
 
 class FakeLink:
     def __init__(self) -> None:
@@ -73,14 +89,33 @@ class FakeLink:
             listener(msg_type, now, fields)
 
 
-def _client(link: FakeLink, video_radio: VideoRadio | None = None) -> TestClient:
-    stream = TelemetryStream(link, video_radio, check_interval_s=0.02)  # type: ignore[arg-type]
+def _client(
+    link: FakeLink,
+    video_radio: VideoRadio | None = None,
+    base_log: BaseLog | None = None,
+    video: MediaMtx | None = None,
+    rover: RoverLink | None = None,
+) -> TestClient:
+    stream = TelemetryStream(
+        link,  # type: ignore[arg-type]
+        video_radio,
+        base_log,
+        video,
+        rover,
+        link_interval_s=0.1,
+        check_interval_s=0.02,
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        # Opened on the event loop's thread, as in app.main: the log writes from it.
+        if base_log:
+            base_log.start()
         stream.start()
         yield
         await stream.stop()
+        if base_log:
+            base_log.close()
 
     app = FastAPI(lifespan=lifespan)
 
@@ -147,6 +182,61 @@ def test_pi_stats_unread_values_are_null() -> None:
     assert data["uptimeS"] is None
 
 
+def test_wheel_status_in_display_units() -> None:
+    wheels = wheel_status(WHEEL_FIELDS)["wheels"]
+    assert [w["wheel"] for w in wheels] == [
+        "leftFront",
+        "rightFront",
+        "leftMiddle",
+        "rightMiddle",
+        "leftBack",
+        "rightBack",
+    ]
+    assert wheels[0] == {
+        "wheel": "leftFront",
+        "reporting": True,
+        "positionRev": 12.346,
+        "velocityRevS": 0.5,
+        "speedMS": 0.361,
+        "currentA": 3.14,
+        "tempC": 34.5,
+        "motorState": "enabled",
+        "controlMode": "velocity",
+        "canState": "normal",
+        "errors": [],
+        "warnings": [],
+    }
+    assert wheels[2]["velocityRevS"] == -0.25
+    assert wheels[2]["speedMS"] == -0.181
+    assert wheels[2]["positionRev"] == -0.5
+    assert wheels[3]["motorState"] == "fault"
+    assert wheels[3]["canState"] == "hardBlock"
+    assert wheels[3]["errors"] == ["overTemp"]
+    assert wheels[5]["motorState"] == "estop"
+    assert wheels[5]["errors"] == ["estop"]
+    assert wheels[5]["warnings"] == ["overCurrent"]
+
+
+def test_wheel_status_silent_wheel_is_null() -> None:
+    wheel = wheel_status(WHEEL_FIELDS)["wheels"][4]
+    assert wheel["reporting"] is False
+    assert all(
+        wheel[k] is None
+        for k in (
+            "positionRev",
+            "velocityRevS",
+            "speedMS",
+            "currentA",
+            "tempC",
+            "motorState",
+            "controlMode",
+            "canState",
+            "errors",
+            "warnings",
+        )
+    )
+
+
 def test_new_client_gets_the_latest_from_each_pi() -> None:
     link = FakeLink()
     link.receive("PI_STATS", {**PI_FIELDS, "pi_id": 0})
@@ -183,6 +273,50 @@ def test_new_client_gets_the_video_radio_after_the_link() -> None:
         assert event["data"]["state"] == "off"
 
 
+def _video(tmp_path: Path) -> MediaMtx:
+    # No binary and nothing on the API port: MediaMTX is down.
+    return MediaMtx(
+        tmp_path / "mediamtx",
+        tmp_path / "mediamtx.yml",
+        "127.0.0.1",
+        1.0,
+        api_url="http://127.0.0.1:1",
+    )
+
+
+def test_new_client_gets_the_video_link_after_the_link(tmp_path: Path) -> None:
+    link = FakeLink()
+    rover = RoverLink("192.0.2.1", 8554, ["rover/front", "rover/arm"])
+    with (
+        _client(link, video=_video(tmp_path), rover=rover) as client,
+        client.websocket_connect("/ws") as ws,
+    ):
+        assert ws.receive_json()["type"] == "link"
+        event = ws.receive_json()
+        assert event["type"] == "videoLink"
+        assert event["data"]["state"] == "unknown"
+        assert event["data"]["streams"] == {}
+        assert event["data"]["mediamtx"] is False
+
+
+def test_pushes_video_stats_for_each_rover_path(tmp_path: Path) -> None:
+    link = FakeLink()
+    video = _video(tmp_path)
+    video.record_log_line("[path rover/arm] [RTSP source] 3 RTP packets lost")
+    rover = RoverLink("192.0.2.1", 8554, ["rover/front", "rover/arm"])
+    with (
+        _client(link, video=video, rover=rover) as client,
+        client.websocket_connect("/ws") as ws,
+    ):
+        event = ws.receive_json()
+        while event["type"] != "videoStats":
+            event = ws.receive_json()
+        assert event["data"] == {
+            "rover/front": {"rtpPacketsLost": 0, "ready": False},
+            "rover/arm": {"rtpPacketsLost": 3, "ready": False},
+        }
+
+
 def test_pushes_messages_and_link_changes() -> None:
     link = FakeLink()
     with _client(link) as client, client.websocket_connect("/ws") as ws:
@@ -193,3 +327,21 @@ def test_pushes_messages_and_link_changes() -> None:
         by_type = {event["type"]: event for event in events}
         assert by_type["jetsonStats"]["data"]["powerW"] == 6.72
         assert by_type["link"]["data"]["state"] == "ok"
+
+
+def test_link_status_is_logged_each_time_it_is_sent(tmp_path: Path) -> None:
+    base_log = BaseLog(tmp_path / "base.sqlite3")
+    link = FakeLink()
+    with _client(link, base_log=base_log):
+        time.sleep(0.05)
+        link.state = "ok"
+        time.sleep(0.3)
+
+    db = connect(tmp_path / "base.sqlite3")
+    rows = db.execute("SELECT type, data FROM records ORDER BY t_ns").fetchall()
+    assert {kind for kind, _ in rows} == {"telemetryLink"}
+    states = [json.loads(data)["state"] for _, data in rows]
+    assert states[0] == "lost"
+    assert "ok" in states
+    # A state change plus one every link_interval_s, not every check.
+    assert len(states) < 8

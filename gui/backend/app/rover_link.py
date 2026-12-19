@@ -72,6 +72,10 @@ class RoverLink:
         self._last_answer: float | None = None
         self._task: asyncio.Task[None] | None = None
 
+    @property
+    def paths(self) -> list[str]:
+        return list(self._paths)
+
     def start(self) -> None:
         self._task = asyncio.create_task(self._run())
 

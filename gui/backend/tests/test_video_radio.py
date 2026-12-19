@@ -1,7 +1,10 @@
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from app.base_log import BaseLog, connect
 from app.video_radio import LoginFailed, VideoRadio, link_stats
 
 # The parts of an airOS 8.7.11 /status.cgi from the base NanoBeam that link_stats reads.
@@ -101,3 +104,21 @@ async def test_poll_states(result: dict[str, Any] | Exception, state: str) -> No
 
 def test_off_without_a_host() -> None:
     assert VideoRadio(None, "", "").status()["state"] == "off"
+
+
+@pytest.mark.asyncio
+async def test_each_poll_is_logged(tmp_path: Path) -> None:
+    base_log = BaseLog(tmp_path / "base.sqlite3")
+    base_log.start()
+    radio = VideoRadio("192.168.1.20", "viewer", "secret", base_log=base_log)
+    radio._client = FakeClient(STATUS)  # type: ignore[assignment]
+    await radio.poll_once()
+    radio._client = FakeClient(OSError("timed out"))  # type: ignore[assignment]
+    await radio.poll_once()
+    base_log.close()
+
+    db = connect(tmp_path / "base.sqlite3")
+    rows = db.execute("SELECT type, data FROM records ORDER BY t_ns").fetchall()
+    assert [kind for kind, _ in rows] == ["videoRadio", "videoRadio"]
+    assert [json.loads(data)["state"] for _, data in rows] == ["ok", "unreachable"]
+    assert json.loads(rows[0][1])["link"]["base"]["signalDbm"] == -36

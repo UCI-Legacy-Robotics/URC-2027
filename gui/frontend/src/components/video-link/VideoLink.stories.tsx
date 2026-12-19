@@ -1,8 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
-import { Dialog } from '@renderer/components/ui/dialog'
 import type { VideoLinkData } from './VideoLink'
 import { VideoLinkPanel } from './VideoLink'
-import { VideoLinkDetails } from './VideoLinkDetails'
 import type {
   VideoLinkStats,
   VideoRadioSample,
@@ -119,25 +117,3 @@ export const Warning: Story = { args: { data: warning } }
 export const LinkLost: Story = { args: { data: linkLost } }
 export const LoginFailed: Story = { args: { data: loginFailed } }
 export const MissingData: Story = { args: { data: missingData } }
-
-/** The DETAILS modal, open. */
-function OpenDetails({ data }: { data: VideoLinkData }): React.JSX.Element {
-  return (
-    <Dialog open>
-      <VideoLinkDetails data={data} />
-    </Dialog>
-  )
-}
-
-export const DetailsNormal: Story = {
-  args: { data: normal },
-  render: (args) => <OpenDetails data={args.data!} />
-}
-export const DetailsWarning: Story = {
-  args: { data: warning },
-  render: (args) => <OpenDetails data={args.data!} />
-}
-export const DetailsLinkLost: Story = {
-  args: { data: linkLost },
-  render: (args) => <OpenDetails data={args.data!} />
-}

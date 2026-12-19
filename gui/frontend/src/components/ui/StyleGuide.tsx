@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react'
+import { ArcGauge } from './ArcGauge'
+import { Banner } from './Banner'
+import { EventLog } from './EventLog'
 import { Button } from './button'
+import { RingGauge } from './RingGauge'
 import { StatusPill, type StatusTone } from './StatusPill'
 
 // The style guide shown in Storybook (Design / Style guide). Token values are read live
@@ -84,6 +88,9 @@ function Swatch({ name, use }: { name: string; use: string }): React.JSX.Element
 }
 
 /** The full style guide page. */
+/** A fixed time, so the style guide looks the same on every load. */
+const logAt = Date.UTC(2027, 4, 30, 15, 0, 0)
+
 export function StyleGuide(): React.JSX.Element {
   return (
     <div className="flex min-h-screen flex-col gap-10 bg-bg p-8 text-fg">
@@ -162,6 +169,54 @@ export function StyleGuide(): React.JSX.Element {
             </StatusPill>
           ))}
         </div>
+      </Section>
+
+      <Section title="Banners">
+        <div className="flex max-w-2xl flex-col gap-2">
+          {tones.map((tone) => (
+            <Banner key={tone} tone={tone} title={tone}>
+              Details of the condition
+            </Banner>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Event log">
+        <div className="flex h-40 gap-4">
+          <EventLog
+            title="Log"
+            className="w-56"
+            entries={[
+              { key: '3', text: 'Over current', tone: 'caution', at: logAt + 52_000 },
+              {
+                key: '2',
+                text: 'Motor fault',
+                tone: 'fault',
+                at: logAt + 31_000,
+                clearedAt: logAt + 44_000
+              },
+              { key: '1', text: 'Idle', tone: 'caution', at: logAt, clearedAt: logAt + 12_000 }
+            ]}
+          />
+          <EventLog title="Empty" className="w-56" entries={[]} />
+        </div>
+        <p className="text-xs text-fg-muted">
+          Newest first. A condition that is still on has a tone bar; a cleared one is dimmed.
+        </p>
+      </Section>
+
+      <Section title="Gauges">
+        <div className="flex flex-wrap items-end gap-6">
+          <RingGauge label="Ring %" percent={64} />
+          <RingGauge label="Ring" value={14.2} max={20} unit="A" digits={1} />
+          <ArcGauge label="Arc" value={14.2} max={20} unit="A" digits={1} />
+          <ArcGauge label="Centered +" value={0.81} max={1.15} unit="m/s" digits={2} centered />
+          <ArcGauge label="Centered −" value={-0.4} max={1.15} unit="m/s" digits={2} centered />
+          <ArcGauge label="Missing" value={null} max={1} />
+        </div>
+        <p className="text-xs text-fg-muted">
+          Ring for a share of a whole (load, buffer), arc for a reading on a scale (speed, current).
+        </p>
       </Section>
 
       <Section title="Buttons (shadcn, not yet restyled)">

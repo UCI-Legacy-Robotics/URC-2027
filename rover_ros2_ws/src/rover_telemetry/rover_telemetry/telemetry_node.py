@@ -1,21 +1,28 @@
 """Forward rover topics to the base station as MAVLink, and its controller input to ROS."""
 
+import time
+
 from pymavlink import mavutil
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from rover_interfaces.msg import JetsonStats, PiStats
+from rover_interfaces.msg import JetsonStats, PiStats, RoboclawMotorStatus
 from sensor_msgs.msg import Joy
 
 from rover_telemetry import rover_dialect
 from rover_telemetry.jetson_stats import jetson_stats_fields
 from rover_telemetry.manual_control import joy_from_manual_control
 from rover_telemetry.pi_stats import pi_stats_fields
+from rover_telemetry.wheel_status import WHEEL_JOINTS, wheel_status_fields
 
 PI_STATS_TOPICS = {
     'telem_pi/stats': rover_dialect.ROVER_PI_TELEM,
     'can_pi/stats': rover_dialect.ROVER_PI_CAN,
 }
+
+WHEEL_STATUS_PERIOD_S = 0.2
+# Motors publish status at 20 Hz; a wheel silent this long is sent as invalid.
+WHEEL_STALE_S = 0.5
 
 
 class RoverTelemetry(Node):
@@ -47,6 +54,13 @@ class RoverTelemetry(Node):
             self.create_subscription(
                 PiStats, topic, lambda msg, pi_id=pi_id: self.on_pi_stats(msg, pi_id),
                 qos_profile_sensor_data)
+        # Latest status of each wheel and its monotonic arrival time, in WHEEL_JOINTS order.
+        self.wheels = [None] * len(WHEEL_JOINTS)
+        for i, joint in enumerate(WHEEL_JOINTS):
+            self.create_subscription(
+                RoboclawMotorStatus, f'drive/{joint}/status',
+                lambda msg, i=i: self.on_wheel_status(msg, i), qos_profile_sensor_data)
+        self.create_timer(WHEEL_STATUS_PERIOD_S, self.send_wheel_status)
 
         # Over UDP the base can only answer once it has heard from the rover.
         self.create_timer(1.0, self.send_heartbeat)
@@ -89,6 +103,22 @@ class RoverTelemetry(Node):
             self.link.mav.pi_stats_send(**pi_stats_fields(msg, pi_id))
         except OSError as e:
             self.get_logger().warn(f'Sending PI_STATS failed: {e}', throttle_duration_sec=5.0)
+
+    def on_wheel_status(self, msg: RoboclawMotorStatus, index: int):
+        self.wheels[index] = (time.monotonic(), msg)
+
+    def send_wheel_status(self):
+        now = time.monotonic()
+        latest = [
+            wheel[1] if wheel is not None and now - wheel[0] < WHEEL_STALE_S else None
+            for wheel in self.wheels]
+        # Nothing while drive is down, so the radio isn't spent on six invalid wheels.
+        if not any(latest):
+            return
+        try:
+            self.link.mav.wheel_status_send(**wheel_status_fields(latest))
+        except OSError as e:
+            self.get_logger().warn(f'Sending WHEEL_STATUS failed: {e}', throttle_duration_sec=5.0)
 
     def destroy_node(self):
         self.link.close()

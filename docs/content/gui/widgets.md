@@ -63,7 +63,7 @@ Import the live widget into its screen in `src/shell/`: `MainScreen.tsx` (left a
 | link lost | Stale data after the radio link drops |
 | missing data | Fields that haven't arrived yet |
 
-Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). Use the Storybook toolbar toggle to check each story in both control and viewer mode.
+Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). A modal or other view the widget opens doesn't get stories of its own: open it from the panel story with the same data. Give a state a story when its modal is the only place it shows. Use the Storybook toolbar toggle to check each story in both control and viewer mode.
 
 ## Rules
 
@@ -94,7 +94,7 @@ None of these send commands.
 
 `components/link-status/`, in the top bar on every screen. Health of the two radio links as pills: **900 MHz** (MAVLink telemetry and commands) and **5 GHz** (video). Green when OK, amber when degraded, red when lost; once a link isn't OK, the pill also shows the time since the last packet.
 
-- **5 GHz:** the backend probes the rover's MediaMTX every 2 s (`GET /api/video/link`, read through `data/videoLink.ts`). Lost when the rover doesn't answer; OK when it answers, even if it isn't streaming. While OK, it also shows the signal at the base radio, from the backend's poll of the base 5 GHz radio when that's configured.
+- **5 GHz:** the backend probes the rover's MediaMTX every 2 s and pushes the result as the telemetry WebSocket's `videoLink` event, read through `data/telemetry.ts`. Lost when the rover doesn't answer; OK when it answers, even if it isn't streaming. While OK, it also shows the signal at the base radio, from the backend's poll of the base 5 GHz radio when that's configured.
 - **900 MHz:** the backend's health of the MAVLink telemetry link, pushed over the telemetry WebSocket (`/ws/telemetry`, read through `data/telemetry.ts`). Shows `—` until the rover has been heard from since the backend started. While OK, it also shows the signal strength the base radio measures (RSSI, from the radio's `RADIO_STATUS`) when the radio sends one.
 
 ### 900 MHz link
@@ -136,9 +136,18 @@ None of these send commands.
 - **Header pill:** green `DRIVE ENABLED` while the left trigger (the deadman switch) is held, so stick input reaches the rover; amber `HOLD LT` while it's released and the rover gets zeros; red `NO CONTROLLER` when none is plugged into the base laptop; red `BACKEND DOWN` while the WebSocket is closed.
 - **Colors:** the stick dots and trigger bars are green while the deadman is held and gray while the rover gets zeros. Pressed buttons in the modal are amber.
 
+### Wheel status
+
+`components/wheel-status/`, main screen, right panel, under the gamepad. The six drive wheels laid out as on the rover, front at the top: each wheel's state pill, ground speed (m/s), motor current and controller temperature. Clicking a wheel opens a modal with every value its controller reports and graphs of the last minute of the four motion values. Ground speed (m/s), wheel speed (rev/s), current and temperature are 270° dials with the label in the open bottom: speed and wheel have zero at the top and fill clockwise driving forward and counter-clockwise in reverse, full at the ±10 rad/s command limit (1.15 m/s, 1.59 rev/s); current is full at 20 A and temperature at 100 °C, placeholders in `format.ts` until the motor and Roboclaw limits are known. State, control mode and CAN state are pills: state green when enabled, gray when disabled, red at e-stop or fault; CAN green when normal, amber at a soft block, red at a hard block. A scrolling log down the right side lists every error (red) and warning (amber, idle included) the wheel has set since the GUI connected, newest first: one line per time a flag turned on, with a tone bar while it's still set, dimmed with the time it cleared once it's off. The store builds it from each `wheelStatus` (`updateWheelLog` in `data/wheelLog.ts`), ignores a wheel while it isn't reporting, keeps the last 1000 entries and clears it when the connection drops.
+
+- **Data:** `WHEEL_STATUS` at 5 Hz over the telemetry WebSocket, as the `wheelStatus` event, read through `data/telemetry.ts`, which keeps the last minute for the graphs. `rover_telemetry` builds it from each motor's `RoboclawMotorStatus` (see [rover_telemetry](../rover/rover-telemetry.md#wheel_status)) and sends nothing while drive isn't running. The backend converts it to display units in `gui/backend/app/messages.py`, ground speed included: the wheel's rev/s times its circumference, from `WHEEL_RADIUS_M`, which copies the provisional `wheel_radius` in `rover_controllers.yaml`.
+- **Pill,** one per wheel, most urgent first: red `E-STOP`, `FAULT`, `ERROR` (any error flag) or `CAN LOST` (the CAN manager hard-blocked the controller), amber `CAN SLOW` (soft block) or `WARNING` (any warning flag but idle, which is set whenever the motor isn't driven), gray `OFF` when the controller is disabled, green `OK`. Gray `NO STATUS` when the rover hasn't heard from that controller for 0.5 s. The tile's border takes the pill's color when it's red or amber.
+- **Colors:** current and temperature turn amber or red only when the controller flags them (over-current warning or current error; temperature warning or over-temperature error). The GUI sets no thresholds of its own.
+- **Stale and missing:** when the 900 MHz link isn't OK, or nothing arrived for 3 s, the values dim, the pills turn gray and a `STALE` pill in the header shows their age. Until the first `WHEEL_STATUS` arrives, the header shows `NO DATA`.
+
 ### Video feed
 
 `components/video-feed/`, the video screen's grid. One tile per rover camera (`tiles` in `source.ts`: front, arm), each playing from MediaMTX over WebRTC with its connection state, why it's missing when it is, and a stats panel of live graphs. See [Video feed widget](video-feed.md) for how to read it.
 
-- **Data:** `types.ts`. Video comes straight from MediaMTX (WHEP), not the message schema; the rover link and radio loss come from the backend (`/api/video/link`, `/api/video/stats/<path>`).
+- **Data:** `types.ts`. Video comes straight from MediaMTX (WHEP), not the message schema; the rover link and radio loss come from the backend's `videoLink` and `videoStats` events on the telemetry WebSocket.
 - **Controls:** SOURCE and RELOAD only change what this tile plays, so they work in viewer mode too.
