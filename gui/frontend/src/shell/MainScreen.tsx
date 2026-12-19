@@ -1,3 +1,4 @@
+import { Gamepad } from '@renderer/components/gamepad/Gamepad'
 import { JetsonStats } from '@renderer/components/jetson-stats/JetsonStats'
 import { PiStats } from '@renderer/components/pi-stats/PiStats'
 import { TelemetryLink } from '@renderer/components/telemetry-link/TelemetryLink'
@@ -27,7 +28,7 @@ export function MainScreen(): React.JSX.Element {
         <EmptyArea label="main · center" />
       </main>
       <aside className="w-80 shrink-0 overflow-y-auto border-l border-border bg-panel">
-        <EmptyArea label="main · right" />
+        <Gamepad />
       </aside>
     </div>
   )

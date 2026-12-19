@@ -128,6 +128,14 @@ None of these send commands.
 - **Colors:** the CPU ring and bars by level (green below 50 %, amber from 50 %, red from 80 %). Temperature amber from 75 °C, red from 80 °C, where the Pi 4 starts throttling. The clock amber while it's being held down; 600 MHz when idle is normal.
 - **Stale and missing,** per Pi: when the 900 MHz link isn't OK, or no stats arrived from that Pi for 3 s, its values dim and a `STALE` pill shows their age in place of the throttle pill (only one pill fits next to the title). Until a Pi's first message arrives, its card shows `NO DATA`.
 
+### Gamepad
+
+`components/gamepad/`, main screen, top of the right panel. The base laptop's Xbox controller as the backend reads it and sends it to the rover: both sticks as a dot in a square with their values, both triggers as bars. **DETAILS** opens a modal with the controller's name, both sticks, a bar and value for every axis (stick axes fill out from the center), and every button grouped by where it sits on the controller (face, bumpers, D-pad, stick clicks, center), lit while pressed.
+
+- **Data:** `/ws/gamepad` at 20 Hz, read through `data/gamepad.ts`. See [Xbox controller](../setup/gui.md#xbox-controller) for how the backend reads the controller and what the deadman switch does.
+- **Header pill:** green `DRIVE ENABLED` while the left trigger (the deadman switch) is held, so stick input reaches the rover; amber `HOLD LT` while it's released and the rover gets zeros; red `NO CONTROLLER` when none is plugged into the base laptop; red `BACKEND DOWN` while the WebSocket is closed.
+- **Colors:** the stick dots and trigger bars are green while the deadman is held and gray while the rover gets zeros. Pressed buttons in the modal are amber.
+
 ### Video feed
 
 `components/video-feed/`, the video screen's grid. One tile per rover camera (`tiles` in `source.ts`: front, arm), each playing from MediaMTX over WebRTC with its connection state, why it's missing when it is, and a stats panel of live graphs. See [Video feed widget](video-feed.md) for how to read it.

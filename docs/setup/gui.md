@@ -119,7 +119,7 @@ The left trigger is a deadman switch: hold it at least `BASE_GAMEPAD_DEADMAN_THR
 {"connected": true, "name": "Microsoft X-Box One S pad", "deadman": true, "axes": {"leftX": 0.0, "leftY": 0.62, "rightX": 0.0, "rightY": 0.0, "leftTrigger": 0.8, "rightTrigger": 1.0}, "buttons": {"a": false, "b": false, "x": false, "y": false, "lb": true, "rb": false, "view": false, "menu": false, "xbox": false, "leftStick": false, "rightStick": false, "dpadLeft": false, "dpadRight": false, "dpadUp": false, "dpadDown": false}}
 ```
 
-For bench testing, http://localhost:8000/debug/gamepad shows the same live, refreshing 10 times a second: whether the deadman switch is held, a bar per axis, and the buttons light up while pressed.
+`/ws/gamepad` pushes the same at the rate `MANUAL_CONTROL` goes to the rover (`BASE_MANUAL_CONTROL_RATE_HZ`, default 20 Hz), so a client sees every input the rover gets; the GUI's [gamepad widget](../gui/widgets.md#gamepad) reads it. For bench testing without the GUI, http://localhost:8000/debug/gamepad shows it too: whether the deadman switch is held, a bar per axis, and the buttons light up while pressed.
 
 Sticks go from -1 to 1, with up and right positive. Triggers go from 0 to 1. A stick that's less than `BASE_GAMEPAD_DEADZONE` (default `0.1`) of full tilt from center reads 0, and the rest of its travel is rescaled to still reach ±1.
 
