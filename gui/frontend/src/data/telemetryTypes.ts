@@ -346,3 +346,54 @@ export interface WheelSample {
   receivedAt: number
   status: WheelStatus
 }
+
+/** The base laptop's Xbox controller's sticks and triggers, after the backend's stick deadzone. */
+export interface GamepadAxes {
+  /** Sticks, -1 to 1, right positive. */
+  leftX: number
+  /** Sticks, -1 to 1, up positive. */
+  leftY: number
+  rightX: number
+  rightY: number
+  /** Triggers, 0 (released) to 1. The left trigger is the deadman switch. */
+  leftTrigger: number
+  rightTrigger: number
+}
+
+/** Each of the controller's buttons, true while pressed. The D-pad counts as four buttons. */
+export interface GamepadButtons {
+  a: boolean
+  b: boolean
+  x: boolean
+  y: boolean
+  lb: boolean
+  rb: boolean
+  view: boolean
+  menu: boolean
+  xbox: boolean
+  leftStick: boolean
+  rightStick: boolean
+  dpadUp: boolean
+  dpadDown: boolean
+  dpadLeft: boolean
+  dpadRight: boolean
+}
+
+/**
+ * The base laptop's Xbox controller as the backend reads it, on `/ws/gamepad` at the rate
+ * it sends `MANUAL_CONTROL` to the rover (20 Hz).
+ */
+export type GamepadStatus =
+  | { connected: false; name: null; deadman: false; axes: null; buttons: null }
+  | {
+      connected: true
+      /** The controller's name from the kernel, e.g. `Microsoft X-Box One pad`. */
+      name: string
+      /**
+       * Whether the left trigger is held past the backend's deadman threshold. While it isn't,
+       * the rover gets every stick and trigger as 0.
+       */
+      deadman: boolean
+      axes: GamepadAxes
+      buttons: GamepadButtons
+    }

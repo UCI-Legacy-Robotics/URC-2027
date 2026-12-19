@@ -40,27 +40,31 @@
       `</div><span>${value.toFixed(2)}</span></div>`;
   }
 
-  async function poll() {
-    try {
-      const s = await (await fetch("/api/gamepad")).json();
-      if (!s.connected) {
-        statusEl.innerHTML = '<span class="off">No controller connected</span>';
-        deadmanEl.innerHTML = axesEl.innerHTML = buttonsEl.innerHTML = "";
-      } else {
-        statusEl.textContent = s.name;
-        deadmanEl.innerHTML = s.deadman
-          ? '<span class="held">Deadman held: driving</span>'
-          : '<span class="off">Deadman released: hold LT to drive</span>';
-        axesEl.innerHTML = Object.entries(s.axes).map(([k, v]) => axisRow(k, v)).join("");
-        buttonsEl.innerHTML = Object.entries(s.buttons)
-          .map(([k, v]) => `<span class="btn${v ? " on" : ""}">${k}</span>`).join("");
-      }
-    } catch {
-      statusEl.innerHTML = '<span class="off">Backend not answering</span>';
+  function render(s) {
+    if (!s.connected) {
+      statusEl.innerHTML = '<span class="off">No controller connected</span>';
+      deadmanEl.innerHTML = axesEl.innerHTML = buttonsEl.innerHTML = "";
+      return;
     }
-    setTimeout(poll, 100);
+    statusEl.textContent = s.name;
+    deadmanEl.innerHTML = s.deadman
+      ? '<span class="held">Deadman held: driving</span>'
+      : '<span class="off">Deadman released: hold LT to drive</span>';
+    axesEl.innerHTML = Object.entries(s.axes).map(([k, v]) => axisRow(k, v)).join("");
+    buttonsEl.innerHTML = Object.entries(s.buttons)
+      .map(([k, v]) => `<span class="btn${v ? " on" : ""}">${k}</span>`).join("");
   }
-  poll();
+
+  function connect() {
+    const ws = new WebSocket(`ws://${location.host}/ws/gamepad`);
+    ws.onmessage = (e) => render(JSON.parse(e.data));
+    ws.onclose = () => {
+      statusEl.innerHTML = '<span class="off">Backend not answering</span>';
+      deadmanEl.innerHTML = axesEl.innerHTML = buttonsEl.innerHTML = "";
+      setTimeout(connect, 1000);
+    };
+  }
+  connect();
 </script>
 </body>
 </html>

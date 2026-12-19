@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import sys
 from collections.abc import AsyncIterator
@@ -5,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, WebSocket
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
@@ -75,6 +76,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.video = video
     app.state.stream = stream
     app.state.gamepad = gamepad
+    app.state.gamepad_interval_s = 1 / settings.manual_control_rate_hz
     yield
     if gamepad:
         gamepad.stop()
@@ -111,9 +113,22 @@ def gamepad_status() -> dict[str, Any]:
     return app.state.gamepad.snapshot()
 
 
+@app.websocket("/ws/gamepad")
+async def gamepad_ws(websocket: WebSocket) -> None:
+    """`/api/gamepad` pushed at the rate MANUAL_CONTROL goes to the rover, so a client
+    sees every input the rover gets. Read-only: accepts no commands."""
+    await websocket.accept()
+    try:
+        while True:
+            await websocket.send_json(gamepad_status())
+            await asyncio.sleep(app.state.gamepad_interval_s)
+    except WebSocketDisconnect:
+        pass
+
+
 @app.get("/debug/gamepad")
 def gamepad_debug_page() -> FileResponse:
-    """A page that shows `/api/gamepad` live, for bench testing the controller."""
+    """A page that shows `/ws/gamepad` live, for bench testing the controller."""
     return FileResponse(Path(__file__).parent / "gamepad_debug.html")
 
 
