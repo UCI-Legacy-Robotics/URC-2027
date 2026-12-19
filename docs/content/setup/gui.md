@@ -57,7 +57,7 @@ Packaging the Electron app for the base laptop (`pnpm build:linux`, AppImage/.de
 
 Commits that don't touch the GUI skip these checks. If you staged only part of a file, only that part is formatted and committed; your unstaged changes stay unstaged.
 
-Hooks can be skipped with `--no-verify`, so CI ([`.github/workflows/gui.yml`](../../.github/workflows/gui.yml)) runs everything again on every pull request that touches the GUI: typecheck, lint, format check, the production build and the Storybook build.
+Hooks can be skipped with `--no-verify`, so CI ([`.github/workflows/gui.yml`](../../../.github/workflows/gui.yml)) runs everything again on every pull request that touches the GUI: typecheck, lint, format check, the production build and the Storybook build.
 
 To run them by hand, from `gui/frontend`:
 
@@ -105,7 +105,7 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ### Telemetry link
 
-The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), which is how it runs until the RFD900x is up (over Tailscale, the laptop must be on the telemetry Pi's tailnet so the Pi can reach it). For the radio, set the serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/ttyUSB0,57600`. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used. The backend starts without the radio plugged in: the link reports `lost`, and the backend tries to open it again every 2 s, so plugging the radio in (or back in after it's unplugged) brings the link up without a restart.
+The backend reads MAVLink from the rover on `BASE_TELEMETRY_CONNECTION`, a pymavlink connection string. The default, `udpin:0.0.0.0:14550`, listens for UDP from [`rover_telemetry`](../rover/rover-telemetry.md), for bench tests without the radio (see [Test without the radio](../rover/rover-telemetry.md#test-without-the-radio)). For the radio, set the base RFD900x's serial device, e.g. `BASE_TELEMETRY_CONNECTION=/dev/serial/by-id/<radio>,57600`. On Linux, your user must be in the `dialout` group to open it. Only packets from `BASE_ROVER_SYSTEM_ID` (default `1`) are used. The backend starts without the radio plugged in: the link reports `lost`, and the backend tries to open it again every 2 s, so plugging the radio in (or back in after it's unplugged) brings the link up without a restart.
 
 ### Xbox controller
 

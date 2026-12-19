@@ -14,4 +14,4 @@ ros2 launch rover_bringup front_camera.launch.py             # one camera on its
 ros2 launch rover_bringup arm_camera.launch.py
 ```
 
-See [docs/rover/video-stream-manager.md](../../../../docs/rover/video-stream-manager.md) for the video launch and its configs.
+See [docs/content/rover/video-stream-manager.md](../../../../docs/content/rover/video-stream-manager.md) for the video launch and its configs.

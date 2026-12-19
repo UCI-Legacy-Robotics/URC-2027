@@ -7,7 +7,7 @@ import { useMemo, useSyncExternalStore } from 'react'
  * arm camera's, no hash is `main`.
  *
  * Planned: a `debug` screen that can only be opened in debug mode, never in mission
- * mode (see docs/gui/architecture.md).
+ * mode (see docs/content/gui/architecture.md).
  */
 export const screenIds = ['main', 'video'] as const
 export type ScreenId = (typeof screenIds)[number]

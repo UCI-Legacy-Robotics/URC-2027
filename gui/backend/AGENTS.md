@@ -1,6 +1,6 @@
 # GUI backend
 
-FastAPI server on the base laptop: owns the 900 MHz radio, decodes MAVLink, streams telemetry over WebSockets and serves the built UI to viewers. See `docs/gui/architecture.md` for the control model and failsafes.
+FastAPI server on the base laptop: owns the 900 MHz radio, decodes MAVLink, streams telemetry over WebSockets and serves the built UI to viewers. See `docs/content/gui/architecture.md` for the control model and failsafes.
 
 Run everything from `gui/backend/` through uv (`uv run ...`); bare `python` may not be the project venv.
 

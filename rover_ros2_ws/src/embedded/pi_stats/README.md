@@ -8,4 +8,4 @@ source install/setup.bash
 ros2 run pi_stats pi_stats --ros-args -r __ns:=/telem_pi -p host:=telem_pi
 ```
 
-See [docs/rover/pi-stats.md](../../../../docs/rover/pi-stats.md) for installing vcgencmd, the message and parameters.
+See [docs/content/rover/pi-stats.md](../../../../docs/content/rover/pi-stats.md) for installing vcgencmd, the message and parameters.

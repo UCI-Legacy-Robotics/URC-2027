@@ -2,7 +2,7 @@
 // frames to H.264 with x264 and publishes them over RTSP to the rover's MediaMTX.
 //
 // Runs as a component so it can share a process with the camera driver and
-// receive frames without serialization (see docs/rover/video-stream-manager.md).
+// receive frames without serialization (see docs/content/rover/video-stream-manager.md).
 
 #include <gst/app/gstappsrc.h>
 #include <gst/gst.h>
