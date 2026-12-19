@@ -119,7 +119,7 @@ def _radio_status() -> bytes:
     mav = dialect.MAVLink(None, srcSystem=ord("3"), srcComponent=ord("D"))
     # rssi, remrssi, txbuf, noise, remnoise, rxerrors, fixed
     return bytes(
-        dialect.MAVLink_radio_status_message(110, 105, 12, 46, 48, 3, 41).pack(mav)
+        dialect.MAVLink_radio_status_message(69, 72, 12, 103, 102, 3, 41).pack(mav)
     )
 
 
@@ -129,7 +129,7 @@ def test_reports_the_radios_own_status(link_and_sender) -> None:  # type: ignore
     _wait_for(lambda: link.status()["radio"] is not None)
 
     radio = link.status()["radio"]
-    assert radio["local"] == {"rssiDbm": -69.1, "noiseDbm": -102.8, "marginDb": 33.7}
+    assert radio["local"] == {"rssiDbm": -69.0, "noiseDbm": -103.0, "marginDb": 34.0}
     assert radio["remote"]["marginDb"] == 30.0
     assert radio["txBufferPercent"] == 88  # 12 % free
     assert (radio["rxErrors"], radio["corrected"]) == (3, 41)

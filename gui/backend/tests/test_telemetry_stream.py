@@ -9,7 +9,9 @@ from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 
 from app.base_log import BaseLog, connect
+from app.mediamtx import MediaMtx
 from app.messages import jetson_stats, pi_stats, wheel_status
+from app.rover_link import RoverLink
 from app.telemetry import INSTANCE_FIELDS, LatestKey, MessageListener
 from app.telemetry_stream import TelemetryStream
 from app.video_radio import VideoRadio
@@ -91,11 +93,15 @@ def _client(
     link: FakeLink,
     video_radio: VideoRadio | None = None,
     base_log: BaseLog | None = None,
+    video: MediaMtx | None = None,
+    rover: RoverLink | None = None,
 ) -> TestClient:
     stream = TelemetryStream(
         link,  # type: ignore[arg-type]
         video_radio,
         base_log,
+        video,
+        rover,
         link_interval_s=0.1,
         check_interval_s=0.02,
     )
@@ -265,6 +271,50 @@ def test_new_client_gets_the_video_radio_after_the_link() -> None:
         event = ws.receive_json()
         assert event["type"] == "videoRadio"
         assert event["data"]["state"] == "off"
+
+
+def _video(tmp_path: Path) -> MediaMtx:
+    # No binary and nothing on the API port: MediaMTX is down.
+    return MediaMtx(
+        tmp_path / "mediamtx",
+        tmp_path / "mediamtx.yml",
+        "127.0.0.1",
+        1.0,
+        api_url="http://127.0.0.1:1",
+    )
+
+
+def test_new_client_gets_the_video_link_after_the_link(tmp_path: Path) -> None:
+    link = FakeLink()
+    rover = RoverLink("192.0.2.1", 8554, ["rover/front", "rover/arm"])
+    with (
+        _client(link, video=_video(tmp_path), rover=rover) as client,
+        client.websocket_connect("/ws") as ws,
+    ):
+        assert ws.receive_json()["type"] == "link"
+        event = ws.receive_json()
+        assert event["type"] == "videoLink"
+        assert event["data"]["state"] == "unknown"
+        assert event["data"]["streams"] == {}
+        assert event["data"]["mediamtx"] is False
+
+
+def test_pushes_video_stats_for_each_rover_path(tmp_path: Path) -> None:
+    link = FakeLink()
+    video = _video(tmp_path)
+    video.record_log_line("[path rover/arm] [RTSP source] 3 RTP packets lost")
+    rover = RoverLink("192.0.2.1", 8554, ["rover/front", "rover/arm"])
+    with (
+        _client(link, video=video, rover=rover) as client,
+        client.websocket_connect("/ws") as ws,
+    ):
+        event = ws.receive_json()
+        while event["type"] != "videoStats":
+            event = ws.receive_json()
+        assert event["data"] == {
+            "rover/front": {"rtpPacketsLost": 0, "ready": False},
+            "rover/arm": {"rtpPacketsLost": 3, "ready": False},
+        }
 
 
 def test_pushes_messages_and_link_changes() -> None:

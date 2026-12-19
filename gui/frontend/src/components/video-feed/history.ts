@@ -1,20 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import { backendUrl } from '@renderer/data/backend'
+import { useTelemetryStore } from '@renderer/data/telemetry'
+import type { VideoStreamStats } from '@renderer/data/telemetryTypes'
 import type { StatsSample, VideoFeedData } from './types'
 
 /** How much history the stats panel keeps and shows, seconds. */
 export const historySeconds = 60
 
-interface RadioTotals {
-  rtpPacketsLost: number
-  inboundFramesInError?: number
-}
-
-/** The backend's stats URL for the stream a WHEP URL plays, or undefined if unparsable. */
-export function radioStatsUrlFor(whepUrl: string): string | undefined {
+/** The stream path a WHEP URL plays, e.g. `rover/front`, or undefined if unparsable. */
+function streamPathFor(whepUrl: string): string | undefined {
   try {
-    const path = new URL(whepUrl).pathname.replace(/\/whep$/, '')
-    return `${backendUrl()}/api/video/stats${path}`
+    return new URL(whepUrl).pathname.replace(/^\/|\/whep$/g, '')
   } catch {
     return undefined
   }
@@ -71,27 +66,17 @@ export function useStatsHistory(
   })
 
   useEffect(() => {
-    let lastRadio: RadioTotals | undefined
-    let lastRadioUrl: string | undefined
+    let lastRadio: VideoStreamStats | undefined
+    let lastRadioPath: string | undefined
 
-    const fetchRadio = async (url: string | undefined): Promise<RadioTotals | undefined> => {
-      if (!url) return undefined
-      try {
-        const res = await fetch(url, { signal: AbortSignal.timeout(900) })
-        return res.ok ? ((await res.json()) as RadioTotals) : undefined
-      } catch {
-        return undefined
-      }
-    }
-
-    const tick = async (): Promise<void> => {
+    const tick = (): void => {
       const current = dataRef.current
       const playing = current?.state === 'playing'
       const stats = playing ? current.stats : undefined
       const gap = takeGap()
-      const url = current ? radioStatsUrlFor(current.whepUrl) : undefined
-      const radio = await fetchRadio(url)
-      const sameSource = url === lastRadioUrl && lastRadio && radio
+      const path = current ? streamPathFor(current.whepUrl) : undefined
+      const radio = path ? useTelemetryStore.getState().videoStats[path] : undefined
+      const sameSource = path === lastRadioPath && lastRadio && radio
       const sample: StatsSample = {
         t: Date.now() / 1000,
         fps: stats?.fps ?? null,
@@ -107,7 +92,7 @@ export function useStatsHistory(
             : null
       }
       lastRadio = radio
-      lastRadioUrl = url
+      lastRadioPath = path
       const key = keyRef.current
       setHistory((prev) => ({
         key,
@@ -115,7 +100,7 @@ export function useStatsHistory(
       }))
     }
 
-    const timer = setInterval(() => void tick(), 1000)
+    const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
   }, [takeGap])
 

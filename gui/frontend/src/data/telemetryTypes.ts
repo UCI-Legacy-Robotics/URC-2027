@@ -239,6 +239,43 @@ export interface VideoRadioSample {
   status: VideoRadioStatus
 }
 
+/**
+ * The rover's side of the 5 GHz link, as the backend's probe sees it:
+ * - `ok`: the rover's MediaMTX answered (see `streams` for which cameras are streaming)
+ * - `unreachable`: no answer from the rover (5 GHz link down or rover off)
+ * - `unknown`: the backend hasn't probed yet
+ */
+export type RoverVideoState = 'ok' | 'unreachable' | 'unknown'
+
+/** The backend's probe of the rover's MediaMTX, every 2 s, and the base MediaMTX's state. */
+export interface VideoLinkStatus {
+  state: RoverVideoState
+  detail: string | null
+  /**
+   * Whether the rover is streaming each camera path it was probed for, e.g.
+   * `{ 'rover/front': true, 'rover/arm': false }`. Empty while the rover doesn't answer. A
+   * path that isn't listed wasn't probed.
+   */
+  streams: Record<string, boolean>
+  roverHost: string
+  /** Time since the rover last answered, ms. Null if it hasn't answered since the backend started. */
+  lastSeenMs: number | null
+  /** Whether the base MediaMTX is running. */
+  mediamtx: boolean
+}
+
+/** The base MediaMTX's running totals for one camera path, since the backend started. */
+export interface VideoStreamStats {
+  /** RTP packets lost between the rover and the base, counted from MediaMTX's log. */
+  rtpPacketsLost: number
+  /** Whether the base MediaMTX has the stream. */
+  ready: boolean
+  /** Missing while the base MediaMTX doesn't answer. */
+  inboundBytes?: number
+  /** Frames that arrived damaged. Missing while the base MediaMTX doesn't answer. */
+  inboundFramesInError?: number
+}
+
 /** A drive wheel, in `WHEEL_STATUS` order. */
 export type WheelName =
   'leftFront' | 'rightFront' | 'leftMiddle' | 'rightMiddle' | 'leftBack' | 'rightBack'

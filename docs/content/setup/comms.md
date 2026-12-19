@@ -85,4 +85,5 @@ Work from the rover outward: the computers see each other, then the ROS topic cr
 | `Permission denied` opening `/dev/serial/...` | The user isn't in `dialout`. Add it, then log out and back in |
 | `rover_telemetry` runs but the 900 MHz badge stays red | Wrong device or baud on either side, radios with different net ID or air speed, or `BASE_TELEMETRY_CONNECTION` unset so the base listens for UDP |
 | Link is up but no radio signal stats | MAVLink framing is off on the radios (`ATS6=1`) |
+| 900 MHz signal reads below the noise floor (negative margin) on a good link | RSSI isn't reported in dBm on the radios (`ATS27=1`) |
 | `jetson_stats` logs a jtop error | The jtop service isn't running: `sudo systemctl restart jtop.service` on the Jetson |
