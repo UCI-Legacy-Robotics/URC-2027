@@ -17,3 +17,7 @@ export function formatUptime(totalSeconds: number): string {
   if (minutes > 0) return `${minutes}m ${pad(seconds)}s`
   return `${seconds}s`
 }
+
+export function gib(mib: number): number {
+  return mib / 1024
+}

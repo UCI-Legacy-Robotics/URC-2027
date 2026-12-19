@@ -3,7 +3,7 @@
 Each camera runs in its own component container with its own
 video_stream_manager (front_camera.launch.py, arm_camera.launch.py), so one
 camera's process failing doesn't stop the other's stream.
-MediaMTX is not started here: it runs on its own (see docs/rover/video-stream-manager.md).
+MediaMTX is not started here: it runs on its own (see docs/content/rover/video-stream-manager.md).
 
     ros2 launch rover_bringup video.launch.py
     ros2 launch rover_bringup video.launch.py test_source:=true   # no ZED needed

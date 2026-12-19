@@ -22,4 +22,9 @@ install(FILES "${DIALECT_PY}" DESTINATION "${PYTHON_INSTALL_DIR}/${PROJECT_NAME}
 
 install(PROGRAMS scripts/rover_telemetry DESTINATION lib/${PROJECT_NAME})
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_stats_fields test/test_stats_fields.py)
+endif()
+
 ament_package()

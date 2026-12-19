@@ -4,6 +4,9 @@ import type {
   JetsonSample,
   JetsonStats,
   LinkSample,
+  PiName,
+  PiSample,
+  PiStats,
   TelemetryLinkStatus,
   VideoRadioSample,
   VideoRadioStatus
@@ -22,6 +25,7 @@ type TelemetryEvent =
   | { type: 'link'; data: TelemetryLinkStatus }
   | { type: 'videoRadio'; data: VideoRadioStatus }
   | { type: 'jetsonStats'; ageMs: number; data: JetsonStats }
+  | { type: 'piStats'; ageMs: number; data: PiStats }
 
 interface TelemetryStore {
   /** Whether this window's WebSocket to the backend is open. */
@@ -41,6 +45,10 @@ interface TelemetryStore {
   jetsonStats?: Received<JetsonStats>
   /** The last `historyMs` of `jetsonStats`, oldest first. */
   jetsonHistory: JetsonSample[]
+  /** The latest from each Pi; missing until that Pi's first arrives. */
+  piStats: Partial<Record<PiName, Received<PiStats>>>
+  /** The last `historyMs` of each Pi's stats, oldest first. */
+  piHistory: Record<PiName, PiSample[]>
 }
 
 /** How much history the store keeps, ms. */
@@ -51,7 +59,9 @@ export const useTelemetryStore = create<TelemetryStore>()(() => ({
   updatedAt: 0,
   linkHistory: [],
   videoRadioHistory: [],
-  jetsonHistory: []
+  jetsonHistory: [],
+  piStats: {},
+  piHistory: { telem: [], can: [] }
 }))
 
 const reconnectDelayMs = 1000
@@ -109,6 +119,26 @@ function handle(event: TelemetryEvent): void {
       })
       break
     }
+    case 'piStats': {
+      const pi = event.data.pi
+      if (pi === null) break
+      const now = Date.now()
+      const receivedAt = now - event.ageMs
+      const { piStats, piHistory } = useTelemetryStore.getState()
+      const since = receivedAt - historyMs
+      useTelemetryStore.setState({
+        updatedAt: now,
+        piStats: { ...piStats, [pi]: { receivedAt, data: event.data } },
+        piHistory: {
+          ...piHistory,
+          [pi]: [
+            ...piHistory[pi].filter((sample) => sample.receivedAt > since),
+            { receivedAt, stats: event.data }
+          ]
+        }
+      })
+      break
+    }
   }
 }
 
@@ -128,7 +158,9 @@ function connect(): void {
       videoRadio: undefined,
       videoRadioHistory: [],
       jetsonStats: undefined,
-      jetsonHistory: []
+      jetsonHistory: [],
+      piStats: {},
+      piHistory: { telem: [], can: [] }
     })
     if (users > 0) reconnectTimer = setTimeout(connect, reconnectDelayMs)
   }

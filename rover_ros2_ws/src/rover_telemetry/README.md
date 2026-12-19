@@ -8,4 +8,4 @@ source install/setup.bash
 ros2 run rover_telemetry rover_telemetry --ros-args -p connection:=udpout:<base-ip>:14550
 ```
 
-See [docs/rover/rover-telemetry.md](../../../docs/rover/rover-telemetry.md) for installing pymavlink, parameters and testing over Tailscale.
+See [docs/content/rover/rover-telemetry.md](../../../docs/content/rover/rover-telemetry.md) for installing pymavlink, parameters, running over the radio and testing without it.

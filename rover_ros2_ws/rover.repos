@@ -1,5 +1,5 @@
 # Third-party packages fetched with vcs, not committed to this repo.
-# Only machines that need them import them (see docs/setup/rover.md):
+# Only machines that need them import them (see docs/content/setup/rover.md):
 #   cd rover_ros2_ws && vcs import src < rover.repos
 # They land in src/external/, which is git-ignored.
 
