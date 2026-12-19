@@ -38,7 +38,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings.rover_host, settings.rover_rtsp_port, settings.rover_stream_paths
     )
     gamepad = (
-        Gamepad(settings.gamepad_device, settings.gamepad_deadzone)
+        Gamepad(
+            settings.gamepad_device,
+            settings.gamepad_deadzone,
+            settings.gamepad_deadman_threshold,
+        )
         if sys.platform == "linux"
         else None
     )
@@ -101,9 +105,16 @@ def video_link() -> dict[str, Any]:
 
 @app.get("/api/gamepad")
 def gamepad_status() -> dict[str, Any]:
-    """The base laptop's Xbox controller: whether it's connected, its axes and buttons."""
+    """The base laptop's Xbox controller: whether it's connected, whether the deadman
+    switch is held, and its axes and buttons."""
     if app.state.gamepad is None:
-        return {"connected": False, "name": None, "axes": None, "buttons": None}
+        return {
+            "connected": False,
+            "name": None,
+            "deadman": False,
+            "axes": None,
+            "buttons": None,
+        }
     return app.state.gamepad.snapshot()
 
 
