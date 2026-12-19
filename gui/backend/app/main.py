@@ -9,6 +9,7 @@ from fastapi import FastAPI, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
+from app.base_log import BaseLog
 from app.mediamtx import MediaMtx
 from app.rover_link import RoverLink
 from app.settings import Settings
@@ -55,12 +56,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ),
         control_interval_s=1 / settings.manual_control_rate_hz,
     )
+    base_log = BaseLog(settings.log_db if settings.log_enabled else None)
     video_radio = VideoRadio(
         settings.video_radio_host,
         settings.video_radio_user,
         settings.video_radio_password.get_secret_value(),
+        base_log=base_log,
     )
-    stream = TelemetryStream(telemetry, video_radio)
+    stream = TelemetryStream(telemetry, video_radio, base_log)
+    base_log.start()
     video.start()
     rover.start()
     telemetry.start()
@@ -77,6 +81,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         gamepad.stop()
     await stream.stop()
     await video_radio.stop()
+    base_log.close()
     telemetry.stop()
     await rover.stop()
     await video.stop()

@@ -1,11 +1,14 @@
+import json
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, WebSocket
 from fastapi.testclient import TestClient
 
+from app.base_log import BaseLog, connect
 from app.messages import jetson_stats, pi_stats, wheel_status
 from app.telemetry import INSTANCE_FIELDS, LatestKey, MessageListener
 from app.telemetry_stream import TelemetryStream
@@ -84,14 +87,29 @@ class FakeLink:
             listener(msg_type, now, fields)
 
 
-def _client(link: FakeLink, video_radio: VideoRadio | None = None) -> TestClient:
-    stream = TelemetryStream(link, video_radio, check_interval_s=0.02)  # type: ignore[arg-type]
+def _client(
+    link: FakeLink,
+    video_radio: VideoRadio | None = None,
+    base_log: BaseLog | None = None,
+) -> TestClient:
+    stream = TelemetryStream(
+        link,  # type: ignore[arg-type]
+        video_radio,
+        base_log,
+        link_interval_s=0.1,
+        check_interval_s=0.02,
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        # Opened on the event loop's thread, as in app.main: the log writes from it.
+        if base_log:
+            base_log.start()
         stream.start()
         yield
         await stream.stop()
+        if base_log:
+            base_log.close()
 
     app = FastAPI(lifespan=lifespan)
 
@@ -259,3 +277,21 @@ def test_pushes_messages_and_link_changes() -> None:
         by_type = {event["type"]: event for event in events}
         assert by_type["jetsonStats"]["data"]["powerW"] == 6.72
         assert by_type["link"]["data"]["state"] == "ok"
+
+
+def test_link_status_is_logged_each_time_it_is_sent(tmp_path: Path) -> None:
+    base_log = BaseLog(tmp_path / "base.sqlite3")
+    link = FakeLink()
+    with _client(link, base_log=base_log):
+        time.sleep(0.05)
+        link.state = "ok"
+        time.sleep(0.3)
+
+    db = connect(tmp_path / "base.sqlite3")
+    rows = db.execute("SELECT type, data FROM records ORDER BY t_ns").fetchall()
+    assert {kind for kind, _ in rows} == {"telemetryLink"}
+    states = [json.loads(data)["state"] for _, data in rows]
+    assert states[0] == "lost"
+    assert "ok" in states
+    # A state change plus one every link_interval_s, not every check.
+    assert len(states) < 8
