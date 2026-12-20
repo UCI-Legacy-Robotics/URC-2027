@@ -97,7 +97,7 @@ None of these send commands.
 
 ### Link status
 
-`components/link-status/`, in the top bar on every screen. Health of the two radio links as pills: **900 MHz** (MAVLink telemetry and commands) and **5 GHz** (video). Green when OK, amber when degraded, red when lost; once a link isn't OK, the pill also shows the time since the last packet.
+`components/link-status/`, in the top bar on every screen. Health of the two radio links as pills: **900 MHz** (MAVLink telemetry and commands) and **5 GHz** (video). Green when OK, amber when degraded, red when lost; once a link isn't OK, the pill also shows the time since the last packet (`4.2s`, `42s`, `3m`, `1h 05m`). A red `BACKEND DOWN` pill comes first while this window's telemetry WebSocket to the backend is closed; the other widgets then show `NO DATA`.
 
 - **5 GHz:** the backend probes the rover's MediaMTX every 2 s and pushes the result as the telemetry WebSocket's `videoLink` event, read through `data/telemetry.ts`. Lost when the rover doesn't answer; OK when it answers, even if it isn't streaming. While OK, it also shows the signal at the base radio, from the backend's poll of the base 5 GHz radio when that's configured.
 - **900 MHz:** the backend's health of the MAVLink telemetry link, pushed over the telemetry WebSocket (`/ws/telemetry`, read through `data/telemetry.ts`). Shows `—` until the rover has been heard from since the backend started. While OK, it also shows the signal strength the base radio measures (RSSI, from the radio's `RADIO_STATUS`) when the radio sends one.
@@ -108,6 +108,7 @@ None of these send commands.
 
 - **Data:** the `link` event of the telemetry WebSocket about once a second, read through `data/telemetry.ts`, which keeps the last minute. Loss, rate and packet age are measured by the backend; signal, noise, buffer and error counts come from the RFD900x's own `RADIO_STATUS`, which it only sends with MAVLink framing on (`S6:MAVLINK=1`) and once the backend's heartbeat reaches it. Over UDP there is none, and those fields show `—`.
 - **Colors:** margin red below 10 dB, amber below 20 dB; loss amber above 2 %, red above 20 % (where the backend calls the link degraded); the buffer by level (green below 50 %, amber from 50 %, red from 80 %).
+- **Lost and missing:** `NO DATA` until the backend sends the first link status. While the link isn't OK, amber `DEGRADED` or red `LOST` shows the time since the last packet, and while it's lost the values dim. Without a fresh `RADIO_STATUS`, an amber `NO STATUS` pill shows while the link is OK, and an amber line in the panel and the modal says why.
 
 ### 5 GHz link
 
@@ -115,6 +116,7 @@ None of these send commands.
 
 - **Data:** the `videoRadio` event of the telemetry WebSocket. The backend reads the base radio's airOS `/status.cgi` every 2 s with a read-only login from `gui/backend/.env`; see [GUI setup](../setup/gui.md#5-ghz-radio). `data/telemetry.ts` keeps the last minute of readings.
 - **Colors:** margin red below 10 dB, amber below 20 dB; the in-use ring by level (green below 50 %, amber from 50 %, red from 80 %).
+- **Lost, stale and missing:** `NO DATA` until the backend sends the first radio status. When the base radio has lost the rover radio, red `LOST` shows the age of the last values it reported, and those stay on screen dimmed (dashes once they're over a minute old). While the radio is read but its last answer is over 6 s old (3 missed polls), the values dim and `STALE` shows their age. When it can't be read, a red `UNREACHABLE` or amber `LOGIN FAILED` pill shows, with the backend's reason under the values in the same color.
 
 ### Jetson stats
 
@@ -138,7 +140,7 @@ None of these send commands.
 `components/gamepad/`, main screen, top of the right panel. The base laptop's Xbox controller as the backend reads it and sends it to the rover: both sticks as a dot in a square with their values, both triggers as bars. **DETAILS** opens a modal with the controller's name, both sticks, a bar and value for every axis (stick axes fill out from the center), and every button grouped by where it sits on the controller (face, bumpers, D-pad, stick clicks, center), lit while pressed.
 
 - **Data:** `/ws/gamepad` at 20 Hz, read through `data/gamepad.ts`. See [Xbox controller](../setup/gui.md#xbox-controller) for how the backend reads the controller and what the deadman switch does.
-- **Header pill:** green `DRIVE ENABLED` while the left trigger (the deadman switch) is held, so stick input reaches the rover; amber `HOLD LT` while it's released and the rover gets zeros; red `NO CONTROLLER` when none is plugged into the base laptop; red `BACKEND DOWN` while the WebSocket is closed.
+- **Header pill:** green `DRIVE ENABLED` while the left trigger (the deadman switch) is held, so stick input reaches the rover; amber `HOLD LT` while it's released and the rover gets zeros; red `NO CONTROLLER` when none is plugged into the base laptop; gray `NO DATA` until the backend sends the first status, and while it's down (the top bar shows `BACKEND DOWN`).
 - **Colors:** the stick dots and trigger bars are green while the deadman is held and gray while the rover gets zeros. Pressed buttons in the modal are amber.
 
 ### Wheel status

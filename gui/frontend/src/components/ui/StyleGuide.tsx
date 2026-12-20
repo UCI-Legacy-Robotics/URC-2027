@@ -186,7 +186,9 @@ export function StyleGuide(): React.JSX.Element {
             [
               ['No data', 'none', undefined],
               ['Live', 'live', 400],
-              ['Stale', 'stale', 14_000]
+              ['Stale', 'stale', 14_000],
+              ['Degraded link', 'degraded', 2_100],
+              ['Lost link', 'lost', 14_000]
             ] as const
           ).map(([title, freshness, ageMs]) => (
             <div key={title} className="w-56 border border-border bg-panel">
@@ -194,7 +196,10 @@ export function StyleGuide(): React.JSX.Element {
                 title={title}
                 actions={<FreshnessPill freshness={freshness} ageMs={ageMs} />}
               />
-              <StaleDim stale={freshness === 'stale'} className="grid grid-cols-2 gap-2 p-2">
+              <StaleDim
+                stale={freshness === 'stale' || freshness === 'lost'}
+                className="grid grid-cols-2 gap-2 p-2"
+              >
                 <DataField label="Temp" value={ageMs && '48.2'} unit="°C" />
                 <DataField label="Power" value={ageMs && '11.6'} unit="W" />
               </StaleDim>
@@ -205,7 +210,8 @@ export function StyleGuide(): React.JSX.Element {
           <code className="font-mono">FreshnessPill</code> in the header and{' '}
           <code className="font-mono">StaleDim</code> around the values, from{' '}
           <code className="font-mono">lib/freshness.ts</code>: no data until the first message,
-          stale after 3 missed updates (at least 3 s) or while the 900 MHz link isn&apos;t ok.
+          stale after 3 missed updates (at least 3 s) or while the 900 MHz link isn&apos;t ok. Link
+          panels pass their link state instead: degraded, or lost (dimmed).
         </p>
       </Section>
 

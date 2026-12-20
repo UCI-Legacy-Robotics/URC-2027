@@ -1,13 +1,21 @@
 import { DataField } from '@renderer/components/ui/DataField'
-import { marginTone } from '@renderer/lib/level'
+import { DetailsTrigger } from '@renderer/components/ui/DetailsTrigger'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
+import { marginTone, worstMargin } from '@renderer/lib/level'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { StatusNote } from '@renderer/components/ui/StatusNote'
-import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
+import { Dialog } from '@renderer/components/ui/dialog'
 import { useTelemetry } from '@renderer/data/telemetry'
-import type { VideoRadioSample, VideoRadioStatus } from '@renderer/data/telemetryTypes'
-import { formatRate, stateLabel, stateTone, usagePercent, worstMargin } from './format'
+import type {
+  VideoLinkStats,
+  VideoRadioSample,
+  VideoRadioStatus
+} from '@renderer/data/telemetryTypes'
+import { ageSince } from '@renderer/lib/freshness'
+import { formatMcs, shownLink, stateLabel, stateTone, usagePercent } from './format'
 import { VideoLinkDetails } from './VideoLinkDetails'
 
 export interface VideoLinkData {
@@ -15,6 +23,8 @@ export interface VideoLinkData {
   status?: VideoRadioStatus
   /** The last minute of statuses, oldest first. */
   history: VideoRadioSample[]
+  /** The newest link values in `history` and their age, ms, shown dimmed while the link is lost. */
+  lastLink?: { link: VideoLinkStats; ageMs: number }
 }
 
 /**
@@ -24,7 +34,7 @@ export interface VideoLinkData {
  */
 export function VideoLinkPanel({ data }: { data: VideoLinkData | undefined }): React.JSX.Element {
   const status = data?.status
-  const link = status?.link ?? undefined
+  const { freshness, link, ageMs } = shownLink(data)
   const video = link?.roverToBase
   const margin = worstMargin(link?.base.marginDb, link?.rover.marginDb)
 
@@ -35,19 +45,21 @@ export function VideoLinkPanel({ data }: { data: VideoLinkData | undefined }): R
           title="5 GHz link"
           actions={
             <>
-              {status && status.state !== 'ok' && (
+              <FreshnessPill freshness={freshness} ageMs={ageMs} />
+              {freshness === 'live' && status && status.state !== 'ok' && (
                 <StatusPill tone={stateTone[status.state]}>{stateLabel[status.state]}</StatusPill>
               )}
-              <DialogTrigger className="px-1 text-xs tracking-wider text-fg-muted uppercase hover:text-fg-strong focus-visible:text-primary focus-visible:outline-none">
-                Details
-              </DialogTrigger>
+              <DetailsTrigger />
             </>
           }
         />
         <VideoLinkDetails data={data} />
       </Dialog>
 
-      <div className="flex flex-col gap-3 p-2">
+      <StaleDim
+        stale={freshness === 'stale' || freshness === 'lost'}
+        className="flex flex-col gap-3 p-2"
+      >
         <div className="grid grid-cols-4 items-center gap-2">
           <RingGauge label="In use" percent={usagePercent(video)} />
           <DataField label="Signal" value={link?.base.signalDbm} unit="dBm" />
@@ -56,20 +68,24 @@ export function VideoLinkPanel({ data }: { data: VideoLinkData | undefined }): R
         </div>
         <div className="grid grid-cols-2 gap-2">
           <DataField label="Capacity" value={video?.capacityMbps?.toFixed(0)} unit="Mb/s" />
-          <DataField label="Rate" value={formatRate(video)} />
+          <DataField label="Rate" value={formatMcs(video)} />
         </div>
         {status?.detail && (
           <StatusNote tone={stateTone[status.state]} className="truncate">
             {status.detail}
           </StatusNote>
         )}
-      </div>
+      </StaleDim>
     </section>
   )
 }
 
 /** `VideoLinkPanel` fed from the telemetry store. */
 export function VideoLink(): React.JSX.Element {
-  const { videoRadio, videoRadioHistory } = useTelemetry()
-  return <VideoLinkPanel data={{ status: videoRadio, history: videoRadioHistory }} />
+  const { videoRadio, videoRadioHistory, updatedAt } = useTelemetry()
+  const last = videoRadioHistory.findLast((sample) => sample.status.link)
+  const lastLink = last?.status.link
+    ? { link: last.status.link, ageMs: ageSince(last.receivedAt, updatedAt) ?? 0 }
+    : undefined
+  return <VideoLinkPanel data={{ status: videoRadio, history: videoRadioHistory, lastLink }} />
 }

@@ -6,7 +6,6 @@ import type {
   VideoLinkStatus,
   VideoRadioStatus
 } from '@renderer/data/telemetryTypes'
-import { formatAge } from '@renderer/lib/format'
 import { freshness } from '@renderer/lib/freshness'
 import { linkStateTone } from '@renderer/lib/level'
 
@@ -33,11 +32,11 @@ function LinkPill({ label, link }: { label: string; link?: RadioLink }): React.J
     return <StatusPill tone="neutral">{label} —</StatusPill>
   }
   return (
-    <StatusPill tone={linkStateTone[link.state]}>
+    <StatusPill
+      tone={linkStateTone[link.state]}
+      ageMs={link.state === 'ok' ? undefined : link.lastSeenMs}
+    >
       {label} {link.state}
-      {link.state !== 'ok' && link.lastSeenMs !== undefined && (
-        <span className="opacity-70">{formatAge(link.lastSeenMs)}</span>
-      )}
       {link.state === 'ok' && link.rssiDbm !== undefined && (
         <span className="opacity-70">{Math.round(link.rssiDbm)} dBm</span>
       )}
