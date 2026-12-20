@@ -3,15 +3,15 @@ import { useTelemetry } from '@renderer/data/telemetry'
 import type {
   LinkState,
   TelemetryLinkStatus,
-  VideoLinkStatus,
+  VideoRadioSample,
   VideoRadioStatus
 } from '@renderer/data/telemetryTypes'
-import { freshness } from '@renderer/lib/freshness'
+import { ageSince, freshness } from '@renderer/lib/freshness'
 import { linkStateTone } from '@renderer/lib/level'
 
 export interface RadioLink {
   state: LinkState
-  /** Time since the last packet was received, in milliseconds. Missing if never heard. */
+  /** Time since the link was last heard (900 MHz) or last up (5 GHz), ms. Missing if never. */
   lastSeenMs?: number
   /** Received signal strength in dBm, if the radio reports it (RFD900x does). */
   rssiDbm?: number
@@ -23,7 +23,7 @@ export interface LinkStatusData {
   backend?: 'unknown' | 'up' | 'down'
   /** 900 MHz RFD900x link: MAVLink telemetry and all commands. Missing until first heard. */
   telemetry?: RadioLink
-  /** 5 GHz link: video and media files. Missing until first heard. */
+  /** 5 GHz link: video and media files. Missing while the base radio can't be read. */
   video?: RadioLink
 }
 
@@ -58,17 +58,21 @@ export function LinkStatusPills({ data }: { data: LinkStatusData | undefined }):
   )
 }
 
-/** The rover answering at all means the 5 GHz link is up, whether or not it's streaming. */
+/**
+ * The 5 GHz link as the base radio sees it: lost when it has lost the rover radio, unknown
+ * while it can't be read or its last answer is stale (polled every 2 s).
+ */
 function videoRadioLink(
-  link: VideoLinkStatus | undefined,
-  radio: VideoRadioStatus | undefined
+  radio: VideoRadioStatus | undefined,
+  history: VideoRadioSample[],
+  now: number
 ): RadioLink | undefined {
-  if (!link || link.state === 'unknown') return undefined
-  return {
-    state: link.state === 'unreachable' ? 'lost' : 'ok',
-    lastSeenMs: link.lastSeenMs ?? undefined,
-    rssiDbm: radio?.link?.base.signalDbm ?? undefined
+  if (radio?.state === 'no-link') {
+    const lastUp = history.findLast((sample) => sample.status.link)
+    return { state: 'lost', lastSeenMs: ageSince(lastUp?.receivedAt, now) }
   }
+  if (radio?.state !== 'ok' || freshness(radio.ageMs, 2000) !== 'live') return undefined
+  return { state: 'ok', rssiDbm: radio.link?.base.signalDbm ?? undefined }
 }
 
 function telemetryRadioLink(link: TelemetryLinkStatus | undefined): RadioLink | undefined {
@@ -83,17 +87,17 @@ function telemetryRadioLink(link: TelemetryLinkStatus | undefined): RadioLink | 
 }
 
 /**
- * `LinkStatusPills` fed from the backend: its own connection from the telemetry WebSocket, 900 MHz from its MAVLink link health, 5 GHz from
- * its rover probe.
+ * `LinkStatusPills` fed from the backend: its own connection from the telemetry WebSocket,
+ * 900 MHz from its MAVLink link health, 5 GHz from its poll of the base radio.
  */
 export function LinkStatus(): React.JSX.Element {
-  const { backend, link, videoLink, videoRadio } = useTelemetry()
+  const { backend, link, videoRadio, videoRadioHistory, updatedAt } = useTelemetry()
   return (
     <LinkStatusPills
       data={{
         backend,
         telemetry: telemetryRadioLink(link),
-        video: videoRadioLink(videoLink, videoRadio)
+        video: videoRadioLink(videoRadio, videoRadioHistory, updatedAt)
       }}
     />
   )

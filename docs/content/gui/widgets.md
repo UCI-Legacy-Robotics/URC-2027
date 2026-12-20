@@ -100,7 +100,7 @@ None of these send commands.
 
 `components/link-status/`, in the top bar on every screen. Health of the two radio links as pills: **900 MHz** (MAVLink telemetry and commands) and **5 GHz** (video). Green when OK, amber when degraded, red when lost; once a link isn't OK, the pill also shows the time since the last packet (`4.2s`, `42s`, `3m`, `1h 05m`). A red `BACKEND DOWN` pill comes first while this window's telemetry WebSocket to the backend is closed; the other widgets then show `NO DATA`.
 
-- **5 GHz:** the backend probes the rover's MediaMTX every 2 s and pushes the result as the telemetry WebSocket's `videoLink` event, read through `data/telemetry.ts`. Lost when the rover doesn't answer; OK when it answers, even if it isn't streaming. While OK, it also shows the signal at the base radio, from the backend's poll of the base 5 GHz radio when that's configured.
+- **5 GHz:** the base radio, as the [5 GHz link](#5-ghz-link) panel reads it (the telemetry WebSocket's `videoRadio` event, every 2 s). OK with the signal at the base while the radio has the rover radio; red `LOST` with the time since it last had it; `—` while the radio can't be read, isn't configured or its last answer is over 6 s old. Whether the rover's cameras are streaming shows on the video screen.
 - **900 MHz:** the backend's health of the MAVLink telemetry link, pushed over the telemetry WebSocket (`/ws/telemetry`, read through `data/telemetry.ts`). Shows `—` until the rover has been heard from since the backend started. While OK, it also shows the signal strength the base radio measures (RSSI, from the radio's `RADIO_STATUS`) when the radio sends one.
 
 ### 900 MHz link
