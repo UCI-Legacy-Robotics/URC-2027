@@ -1,5 +1,4 @@
 import { DataField } from '@renderer/components/ui/DataField'
-import { formatUptime } from '@renderer/lib/format'
 import { marginTone } from '@renderer/lib/level'
 import { DetailHeader } from '@renderer/components/ui/DetailHeader'
 import { DetailSection, HeaderField } from '@renderer/components/ui/DetailSection'
@@ -9,6 +8,7 @@ import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
 import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
+import { Uptime } from '@renderer/components/ui/Uptime'
 import { DialogContent } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
 import type {
@@ -116,7 +116,15 @@ export function VideoLinkDetails({ data }: { data: VideoLinkData | undefined }):
             <HeaderField label="Channel">{link.frequencyMhz ?? '—'} MHz</HeaderField>
             <HeaderField label="Width">{link.channelWidthMhz ?? '—'} MHz</HeaderField>
             <HeaderField label="Linked">
-              {link.linkUptimeS === null ? '—' : formatUptime(link.linkUptimeS)}
+              {link.linkUptimeS === null ? (
+                '—'
+              ) : (
+                <Uptime
+                  key={link.linkUptimeS}
+                  seconds={link.linkUptimeS}
+                  running={freshness === 'live'}
+                />
+              )}
             </HeaderField>
           </>
         ) : (
@@ -150,9 +158,15 @@ export function VideoLinkDetails({ data }: { data: VideoLinkData | undefined }):
               <RingGauge label="CPU" percent={link?.roverRadio.cpuPercent} />
               <DataField label="Temp" value={link?.roverRadio.temperatureC} unit="°C" />
               <DataField
-                label="Up"
+                label="Uptime"
                 value={
-                  link?.roverRadio.uptimeS == null ? null : formatUptime(link.roverRadio.uptimeS)
+                  link?.roverRadio.uptimeS == null ? null : (
+                    <Uptime
+                      key={link.roverRadio.uptimeS}
+                      seconds={link.roverRadio.uptimeS}
+                      running={freshness === 'live'}
+                    />
+                  )
                 }
                 className="col-span-2"
               />

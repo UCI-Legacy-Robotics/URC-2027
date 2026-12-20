@@ -54,7 +54,7 @@ function PiCard({ pi, data }: { pi: PiName; data: PiData | undefined }): React.J
         <div className="grid grid-cols-4 items-center gap-2">
           <RingGauge label="CPU" percent={stats?.cpuPercent} />
           <DataField
-            label="Temp"
+            label="SoC"
             value={stats?.cpuTempC?.toFixed(1)}
             unit="°C"
             tone={tempTone(stats?.cpuTempC ?? null)}
@@ -65,7 +65,7 @@ function PiCard({ pi, data }: { pi: PiName; data: PiData | undefined }): React.J
             unit="MHz"
             tone={stats ? clockTone(stats) : 'neutral'}
           />
-          <DataField label="Core" value={stats?.coreVolts?.toFixed(2)} unit="V" />
+          <DataField label="Core" value={stats?.coreVolts?.toFixed(3)} unit="V" />
         </div>
         <UsageBar label="RAM" usedMiB={stats?.ramUsedMiB} totalMiB={stats?.ramTotalMiB} />
       </StaleDim>
