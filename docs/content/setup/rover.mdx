@@ -1,4 +1,6 @@
-# Rover setup
+---
+title: Rover setup
+---
 
 Set up and build the ROS 2 workspace (`rover_ros2_ws`).
 
@@ -6,7 +8,7 @@ Set up and build the ROS 2 workspace (`rover_ros2_ws`).
 
 ## Rover computers
 
-The rover has three computers on one Ethernet switch, on the subnet `192.168.1.0/24`. The 5 GHz radio is on the same switch, so the base station and a laptop on the switch reach each one directly. Why the work is split this way is in [System overview](../system/overview.md).
+The rover has three computers on one Ethernet switch, on the subnet `192.168.1.0/24`. The 5 GHz radio is on the same switch, so the base station and a laptop on the switch reach each one directly. Why the work is split this way is in [System overview](../system/overview.mdx).
 
 | Computer | IP | Runs |
 | -------- | -- | ---- |
@@ -93,7 +95,7 @@ Both Pis run Ubuntu Server 24.04, not Raspberry Pi OS: ROS 2 Jazzy only has bina
    PIP_BREAK_SYSTEM_PACKAGES=1 rosdep install --from-paths src/interfaces src/rover_telemetry --ignore-src -y
    colcon build --symlink-install --packages-up-to rover_telemetry
    ```
-5. On telempi, let `pi` open the RFD900x, then log in again: `sudo usermod -aG dialout pi`. Running it is in [rover_telemetry](../rover/rover-telemetry.md#run-over-the-radio).
+5. On telempi, let `pi` open the RFD900x, then log in again: `sudo usermod -aG dialout pi`. Running it is in [rover_telemetry](../rover/rover-telemetry.mdx#run-over-the-radio).
 
 ## ROS domain
 

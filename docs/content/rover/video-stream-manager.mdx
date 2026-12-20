@@ -1,6 +1,8 @@
-# Video stream manager
+---
+title: Video stream manager
+---
 
-`video_stream_manager` (in `rover_ros2_ws/src/embedded/`) encodes a camera image topic to H.264 and publishes it over RTSP to the rover's MediaMTX. From there, MediaMTX handles the 5 GHz link and the viewers (see [Video](../system/video.md)).
+`video_stream_manager` (in `rover_ros2_ws/src/embedded/`) encodes a camera image topic to H.264 and publishes it over RTSP to the rover's MediaMTX. From there, MediaMTX handles the 5 GHz link and the viewers (see [Video](../system/video.mdx)).
 
 It's a component (`video_stream_manager::StreamManager`), and each camera gets its own instance in the same process as its driver, so frames arrive without serialization and are handed to GStreamer without a copy:
 
@@ -51,7 +53,7 @@ Subscribes (sensor-data QoS) to one of:
 | `x264_threads` | `0` | x264 threads. `0` lets x264 choose. |
 | `retry_period` | `2.0` | Seconds to wait before rebuilding a failed pipeline |
 
-Parameters are read at startup. Changing bitrate and resolution at runtime from the GUI is planned (see [Video](../system/video.md)) but not built yet.
+Parameters are read at startup. Changing bitrate and resolution at runtime from the GUI is planned (see [Video](../system/video.mdx)) but not built yet.
 
 ## Run
 
@@ -65,7 +67,7 @@ The rover's MediaMTX must be running first. It isn't part of the ROS launch: it 
 | `front_camera.launch.py` | ZED wrapper + stream manager in `/zed/camera_container` | `camera_model` (`zed2i`), `test_source`, `intra_process`, `log_level` |
 | `arm_camera.launch.py` | `mjpeg_camera` + stream manager in `/arm_camera/camera_container` | `device`, `intra_process`, `log_level` |
 
-**On the Jetson** (after [importing the ZED wrapper](../setup/rover.md#third-party-packages-jetson-only)):
+**On the Jetson** (after [importing the ZED wrapper](../setup/rover.mdx#third-party-packages-jetson-only)):
 
 ```bash
 ros2 launch rover_bringup video.launch.py arm_camera:=true   # both cameras
@@ -138,4 +140,4 @@ sudo systemctl disable mediamtx  # don't start at boot
 
 With no stream published, MediaMTX sits idle, so it can stay on while you test other subsystems.
 
-To test on a laptop without installing the service, run a MediaMTX binary with this config directly, e.g. the base station's (see [GUI setup](../setup/gui.md#base-station-video)): `gui/backend/bin/mediamtx rover_ros2_ws/src/bringup/rover_bringup/mediamtx/mediamtx.yml`. Use a `ROS_DOMAIN_ID` other than the rover's (see [Rover setup](../setup/rover.md#ros-domain)).
+To test on a laptop without installing the service, run a MediaMTX binary with this config directly, e.g. the base station's (see [GUI setup](../setup/gui.mdx#base-station-video)): `gui/backend/bin/mediamtx rover_ros2_ws/src/bringup/rover_bringup/mediamtx/mediamtx.yml`. Use a `ROS_DOMAIN_ID` other than the rover's (see [Rover setup](../setup/rover.mdx#ros-domain)).

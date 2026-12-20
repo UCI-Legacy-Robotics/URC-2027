@@ -1,4 +1,6 @@
-# MAVLink dialect
+---
+title: MAVLink dialect
+---
 
 [`mavlink/rover.xml`](../../../mavlink/rover.xml) defines every message sent over the 900 MHz telemetry radio between the rover and the base station. It includes the standard `common.xml`.
 
@@ -29,9 +31,9 @@ Allocated so far:
 
 | ID | Name | Kind |
 | -- | ---- | ---- |
-| 48000 | `JETSON_STATS` | message, 1 Hz, 56-byte payload (see [Jetson stats](../rover/jetson-stats.md)) |
-| 48001 | `PI_STATS` | message, 1 Hz per Pi, 36-byte payload; `pi_id` is a `ROVER_PI` enum (see [Pi stats](../rover/pi-stats.md)) |
-| 48002 | `WHEEL_STATUS` | message, 5 Hz while any drive motor reports, 90-byte payload; the six drive wheels' Roboclaw status (see [rover_telemetry](../rover/rover-telemetry.md#wheel_status)) |
+| 48000 | `JETSON_STATS` | message, 1 Hz, 56-byte payload (see [Jetson stats](../rover/jetson-stats.mdx)) |
+| 48001 | `PI_STATS` | message, 1 Hz per Pi, 36-byte payload; `pi_id` is a `ROVER_PI` enum (see [Pi stats](../rover/pi-stats.mdx)) |
+| 48002 | `WHEEL_STATUS` | message, 5 Hz while any drive motor reports, 90-byte payload; the six drive wheels' Roboclaw status (see [rover_telemetry](../rover/rover-telemetry.mdx#wheel_status)) |
 
 ## Standard messages we use
 
@@ -40,11 +42,11 @@ Allocated so far:
 | `HEARTBEAT` | base → rover | 1 Hz | Ground station heartbeat. The RFD900x only sends its own `RADIO_STATUS` once it has seen MAVLink from the base. |
 | `HEARTBEAT` | rover → base | 1 Hz | Lets the base answer over UDP before any stats arrive. |
 | `RADIO_STATUS` | each RFD900x → its end | about 1 Hz | Signal, noise and error counters of the 900 MHz link. |
-| `MANUAL_CONTROL` | base → rover | 20 Hz while the Xbox controller is connected | Teleop input. Nothing is sent while no controller is connected. `rover_telemetry` publishes it as `/joy` (see [rover_telemetry](../rover/rover-telemetry.md)). |
+| `MANUAL_CONTROL` | base → rover | 20 Hz while the Xbox controller is connected | Teleop input. Nothing is sent while no controller is connected. `rover_telemetry` publishes it as `/joy` (see [rover_telemetry](../rover/rover-telemetry.mdx)). |
 
 ### MANUAL_CONTROL
 
-The base station sends the Xbox controller's input as it is: the rover decides what each stick and button does. `target` is the rover's system ID. Axes are scaled to ±1000 with up and right positive, after the base station's stick deadzone. While the left trigger (the deadman switch) isn't held, every axis is sent as 0 and only `buttons` carry input (see [GUI setup](../setup/gui.md#xbox-controller)):
+The base station sends the Xbox controller's input as it is: the rover decides what each stick and button does. `target` is the rover's system ID. Axes are scaled to ±1000 with up and right positive, after the base station's stick deadzone. While the left trigger (the deadman switch) isn't held, every axis is sent as 0 and only `buttons` carry input (see [GUI setup](../setup/gui.mdx#xbox-controller)):
 
 | Field | Input |
 | ----- | ----- |
@@ -77,4 +79,4 @@ gui/backend/scripts/gen_mavlink.sh
 
 Commit the regenerated `gui/backend/app/generated/rover.py` with the XML change.
 
-Rover: `rover_telemetry` generates `rover_dialect.py` from `rover.xml` with mavgen on every `colcon build`, so nothing is committed. Rebuild it after a dialect change. See [rover_telemetry](../rover/rover-telemetry.md).
+Rover: `rover_telemetry` generates `rover_dialect.py` from `rover.xml` with mavgen on every `colcon build`, so nothing is committed. Rebuild it after a dialect change. See [rover_telemetry](../rover/rover-telemetry.mdx).

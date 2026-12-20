@@ -1,0 +1,54 @@
+---
+title: Overview
+---
+
+All project docs live in this folder (`docs/content/`). READMEs next to the code only hold a one-line description, the commands you run there, and links back here.
+
+Read them on the docs site at **https://docs.legacyuci.com**, with search and one-page guides, or here on GitHub.
+
+## Start here
+
+| I want to… | Read |
+| ---------- | ---- |
+| Set up and run the telemetry link (comms) | [Comms setup](setup/comms.mdx) |
+| Set up and build the rover workspace | [Rover setup](setup/rover.mdx) |
+| Set up and run the GUI | [GUI setup](setup/gui.mdx) |
+| Understand how the system fits together | [System overview](system/overview.mdx) |
+| Build a GUI widget | [Writing a widget](gui/widgets.mdx) |
+| Open a PR | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
+| Write or change docs | [Writing docs](writing-docs.mdx) |
+
+## Contents
+
+**Setup**
+
+- [Comms](setup/comms.mdx): the rover computers, telempi and the radio link to the base station, top to bottom on one page
+- [Rover](setup/rover.mdx): the rover's computers and network, Ubuntu/WSL, ROS 2 Jazzy, setting up a Pi, building and testing the workspace
+- [GUI](setup/gui.mdx): Node, pnpm, uv, running and checking the frontend and backend
+
+**System**
+
+- [Overview](system/overview.mdx): rover computers, radio links and base station
+- [Video](system/video.mdx): camera streams over 5 GHz
+- [Science](system/science.mdx): science sequences and panoramas
+- [MAVLink dialect](system/mavlink.mdx): message IDs, adding messages, regenerating code
+
+**Rover**
+
+- [Drive description](rover/drive-description.mdx): URDF frames, joints and known gaps
+- [Jetson stats](rover/jetson-stats.mdx): `jetson_stats` node, jtop install, `JetsonStats` message
+- [Pi stats](rover/pi-stats.mdx): `pi_stats` node on both Pis, vcgencmd install, throttle flags, `PiStats` message
+- [rover_telemetry](rover/rover-telemetry.mdx): the ROS ↔ MAVLink bridge on telempi, its parameters, running over the radio and testing without it
+- [Video stream manager](rover/video-stream-manager.mdx): camera topic to H.264 to MediaMTX, camera launch files, the arm OV9281 and `mjpeg_camera`
+
+**GUI**
+
+- [Architecture](gui/architecture.mdx): control model, failsafes, shell, tech stack
+- [Writing a widget](gui/widgets.mdx)
+- [Design direction](gui/design.mdx)
+- [Video feed widget](gui/video-feed.mdx): reading the video tile and its stats graphs
+- [Base log](gui/base-log.mdx): the 900 MHz and 5 GHz stats the backend records, `base-log` to list runs and export time ranges
+
+## Writing docs
+
+See [Writing docs](writing-docs.mdx) for where a page goes, its outline and the rules every page follows.

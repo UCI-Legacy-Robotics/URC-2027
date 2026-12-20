@@ -1,0 +1,204 @@
+---
+title: Writing docs
+description: Where a page goes, which type it is, how it's laid out, and the rules every page follows.
+---
+
+Read this before you add or change a page. Every page follows these rules, so whichever page you open, you know where to look.
+
+## Where a page goes
+
+| Section | Folder | Holds |
+| ------- | ------ | ----- |
+| Bringup | `bringup/` | Starting each part of the rover and base station, and checking it works. One page per subsystem, one per machine |
+| Setup | `setup/` | One-time installs: a dev machine, the rover computers, the base laptop |
+| System | `system/` | How the parts fit together |
+| Rover | `rover/` | One reference page per ROS package, and the list of every ROS topic |
+| Base station | `base-station/` | The backend, the list of every MAVLink message, GUI architecture and design, writing a widget, and one page per widget |
+
+To add a page, create `<folder>/<name>.mdx`, add it to the folder's `meta.json` (which orders the sidebar) and to the contents list on the [home page](/).
+
+## Page types
+
+Every page is one of these types and follows its outline. Leave out a section that has nothing in it; don't add sections of other kinds.
+
+| Type | For | Example |
+| ---- | --- | ------- |
+| Bringup | Start one subsystem, or everything on one machine | Bring up drive |
+| Setup | Install something once | Set up a Pi |
+| Reference | What one package, widget or interface is: topics, parameters, states | `rover_telemetry` |
+| Architecture | How parts fit together, and what's still to build | Video |
+| Guide | How to do a development task | Writing a widget |
+
+### Bringup
+
+A subsystem page owns its commands and checks. A machine page (in `bringup/machines/`) only pulls sections from the subsystem pages with `::embed`, so the same command is never written twice. The [bringup index](/bringup) has one row per subsystem: machine, command and how to check it.
+
+```md
+---
+title: Bring up <subsystem>
+description: What it starts, on which machines.
+---
+
+## Before you start      what must be set up, built or already running, as links
+## Start                 per machine: where to run it and the command
+## Check it's working    numbered checks, each with what you should see
+## Stop
+## Troubleshooting       table: symptom | cause and fix
+```
+
+### Setup
+
+```md
+## <Thing to set up>     <Steps>: one step per action, each with its command
+## Check                 a command and what it should print
+```
+
+### Reference
+
+```md
+(intro)                  one or two sentences: what it is, where it runs
+                         facts table: topics or messages, rate, QoS, language
+## Parameters            table: name | default | meaning
+## Run                   one command; link to the bringup page for the full start
+## Tests
+```
+
+Add sections for what's specific to the thing (a widget's states, a message's fields) between Parameters and Run.
+
+### Architecture
+
+```md
+(intro)                  one paragraph: what this part of the system does
+                         bullets: the decisions a reader needs
+                         one Mermaid diagram of this part only
+## Future work           table: what | where | notes
+```
+
+Planned and unbuilt work only appears here, in Future work, and in diagrams drawn as planned. Other pages describe what exists. Never add "what works today" or status tables.
+
+### Guide
+
+Numbered steps or short sections in the order you'd do the task, ending in a checklist if there are rules to check before a PR.
+
+## Writing
+
+- **Lead with what to do.** Put the command or the answer first and the explanation after it.
+- **Short paragraphs**, three sentences at most. Prefer a table, a list or steps over prose.
+- **Explain why only where it helps**, inline, in a sentence or two: a constraint, or why the obvious approach is wrong.
+- **No history or process**: no dates, people's names, task IDs, "was changed", "we decided". That goes in the commit or PR.
+- **Names**: the computers are the **Jetson**, **telempi**, **mainpi** and the **base station** (the base laptop). Code names such as the `/telem_pi` namespace stay as they are in code.
+- **Code in backticks**: packages, nodes, topics, messages, files, parameters, commands.
+- **Commands** go in fenced blocks with the language (`bash`, `yaml`), one command per line, run from the folder the text names.
+- **Links** between pages are relative (`../rover/pi-stats.mdx#parameters`). Links to code are relative to the page too; the site turns them into GitHub links.
+- **Diagrams** are Mermaid code blocks. Draw only the part the page is about; the full system diagram is on [System overview](/system/overview).
+- **MDX**: a bare `<` or `{` in text is read as code. Put it in backticks, or write `&lt;`.
+
+## One fact, one place
+
+Each fact is written once, on the page of the thing that owns it, and linked from everywhere else:
+
+| Fact | Lives on |
+| ---- | -------- |
+| A topic's message, publisher, rate, QoS | The publishing package's reference page. The [ROS topics](/rover/topics) list links to it |
+| A MAVLink message's ID, direction, rate, fields | [MAVLink dialect](/base-station/mavlink) |
+| A command to start something, and how to check it | The subsystem's bringup page |
+| A parameter or setting | The reference page of the package or service that reads it |
+| Machine addresses and logins | [Rover computers](/setup/rover#rover-computers) |
+
+Bringup and setup pages may pull a whole section from another page with a line of its own:
+
+```md
+::embed[../rover/rover-telemetry.mdx#run-over-the-radio]
+```
+
+That puts the section's content, without its heading, in place of the line, with its links fixed. The build fails if the section doesn't exist. Other page types link instead.
+
+## Components
+
+Pages can use five components: `Steps`, `Tabs`, `Callout`, `Accordion` and `Cards`.
+
+### Steps
+
+Numbered steps on setup and bringup pages. Each step starts with a `###` heading.
+
+````mdx
+<Steps>
+<Step>
+### Install the radio's group
+
+```bash
+sudo usermod -aG dialout pi
+```
+</Step>
+<Step>
+### Log out and back in
+</Step>
+</Steps>
+````
+
+### Tabs
+
+The same step done differently on each machine or OS. Each tab's `value` must match one of the `items`.
+
+````mdx
+<Tabs items={['telempi', 'mainpi']}>
+<Tab value="telempi">
+```bash
+ros2 run pi_stats pi_stats --ros-args -r __ns:=/telem_pi -p host:=telem_pi
+```
+</Tab>
+<Tab value="mainpi">
+```bash
+ros2 run pi_stats pi_stats --ros-args -r __ns:=/can_pi -p host:=can_pi
+```
+</Tab>
+</Tabs>
+````
+
+### Callout
+
+A warning the reader mustn't miss, such as a step that needs internet before going to the field. `type` is `info`, `warn` or `error`. One or two per page at most.
+
+```mdx
+<Callout type="warn" title="Needs internet">
+Download MediaMTX before you leave: the field has no internet.
+</Callout>
+```
+
+### Accordion
+
+Detail most readers skip, such as a long troubleshooting entry. Each `Accordion` goes inside `Accordions`.
+
+```mdx
+<Accordions>
+<Accordion title="ZED: CAMERA NOT DETECTED">
+Check `lsusb -t`: the ZED must be at 5000M. Flip the USB-C plug and reseat both ends.
+</Accordion>
+</Accordions>
+```
+
+### Cards
+
+Links to the pages in a section, such as on the bringup index.
+
+```mdx
+<Cards>
+  <Card title="Drive" href="/bringup/drive">ros2_control on mainpi, teleop on telempi</Card>
+  <Card title="Cameras" href="/bringup/cameras">ZED 2i and arm camera on the Jetson</Card>
+</Cards>
+```
+
+## Preview
+
+From `docs/`:
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Then open http://localhost:3000. CI builds the site on every PR that touches `docs/`, so a broken `::embed` fails the PR.
+
+## READMEs next to code
+
+A README in a code folder holds only a one-line description, the commands you run there, and links to the docs site (`https://docs.legacyuci.com/...`). Everything else goes in a page here.

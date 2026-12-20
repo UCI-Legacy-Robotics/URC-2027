@@ -14,4 +14,4 @@ scripts/gen_mavlink.sh           # after changing mavlink/rover.xml
 
 Settings are `BASE_*` environment variables or `.env` here, e.g. `BASE_ROVER_HOST=192.168.1.67`.
 
-Docs: [setup, endpoints and base station video](../../docs/content/setup/gui.md#backend) · [architecture](../../docs/content/gui/architecture.md) · [base log](../../docs/content/gui/base-log.md) · [video](../../docs/content/system/video.md) · [MAVLink dialect](../../docs/content/system/mavlink.md)
+Docs: [setup, endpoints and base station video](https://docs.legacyuci.com/setup/gui#backend) · [architecture](https://docs.legacyuci.com/gui/architecture) · [base log](https://docs.legacyuci.com/gui/base-log) · [video](https://docs.legacyuci.com/system/video) · [MAVLink dialect](https://docs.legacyuci.com/system/mavlink)

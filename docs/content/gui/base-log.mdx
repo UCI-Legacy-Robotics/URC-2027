@@ -1,4 +1,6 @@
-# Base log
+---
+title: Base log
+---
 
 The backend records the 900 MHz and 5 GHz radio stats to a SQLite database on the base laptop, `gui/backend/logs/base.sqlite3`, whenever it runs. Every backend run adds to the same database, so a day of starting and stopping the backend ends up in one file you can read by date and time. Nothing is ever deleted: it grows by roughly 3 MB per hour the backend runs. To start fresh, move or delete the file while the backend is stopped.
 
@@ -6,8 +8,8 @@ The backend records the 900 MHz and 5 GHz radio stats to a SQLite database on th
 
 | Type | What | When |
 | ---- | ---- | ---- |
-| `telemetryLink` | The 900 MHz telemetry link's health and the RFD900x's `RADIO_STATUS`: the `link` event in [Run the backend](../setup/gui.md#run-the-backend) | Every second, and as soon as the link's state changes |
-| `videoRadio` | The 5 GHz radio's stats from airOS: the `videoRadio` event in [5 GHz radio](../setup/gui.md#5-ghz-radio) | After every poll of the radio: every 2 s, or every 30 s after a rejected login. Failed polls are recorded too, so a dropped link shows as `unreachable` or `no-link` |
+| `telemetryLink` | The 900 MHz telemetry link's health and the RFD900x's `RADIO_STATUS`: the `link` event in [Run the backend](../setup/gui.mdx#run-the-backend) | Every second, and as soon as the link's state changes |
+| `videoRadio` | The 5 GHz radio's stats from airOS: the `videoRadio` event in [5 GHz radio](../setup/gui.mdx#5-ghz-radio) | After every poll of the radio: every 2 s, or every 30 s after a rejected login. Failed polls are recorded too, so a dropped link shows as `unreachable` or `no-link` |
 
 Each record holds exactly the `data` the telemetry WebSocket sends, so the field names and units are the ones documented there. A record's time is the base laptop's clock when the backend recorded it, in UTC nanoseconds. Logs from the rover only line up with it if the rover computers' clocks are synced to the base laptop.
 

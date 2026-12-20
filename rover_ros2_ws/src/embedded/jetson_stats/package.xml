@@ -10,7 +10,7 @@
   <exec_depend>rclpy</exec_depend>
   <exec_depend>rover_interfaces</exec_depend>
   <!-- jtop (pip package jetson-stats) isn't listed: it has no rosdep key and
-       is installed by hand on the Jetson only. See docs/content/rover/jetson-stats.md. -->
+       is installed by hand on the Jetson only. See docs/content/rover/jetson-stats.mdx. -->
 
   <export>
     <build_type>ament_python</build_type>

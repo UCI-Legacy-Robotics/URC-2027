@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { cn } from 'cn'
 import { formatAge } from '@renderer/lib/format'
 
-/** Semantic color of a pill. See docs/content/gui/design.md for what each means. */
+/** Semantic color of a pill. See docs/content/gui/design.mdx for what each means. */
 export type StatusTone = 'ok' | 'primary' | 'caution' | 'fault' | 'neutral'
 
 const toneClass: Record<StatusTone, string> = {

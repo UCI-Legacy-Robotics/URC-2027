@@ -1,6 +1,6 @@
 # docs
 
-The docs site at https://docs.legacyuci.com: [Fumadocs](https://fumadocs.dev) on Next.js, built from the Markdown in [`content/`](content/README.md), where the docs themselves are. Deployed by Vercel.
+The docs site at https://docs.legacyuci.com: [Fumadocs](https://fumadocs.dev) on Next.js, built from the MDX pages in `content/`. Deployed by Vercel.
 
 ```bash
 pnpm install
@@ -9,4 +9,4 @@ pnpm build        # what Vercel and CI run; fails on a broken ::embed
 pnpm types:check && pnpm lint
 ```
 
-Docs: [writing docs](content/README.md#writing-docs)
+Docs: [writing docs](https://docs.legacyuci.com/writing-docs)

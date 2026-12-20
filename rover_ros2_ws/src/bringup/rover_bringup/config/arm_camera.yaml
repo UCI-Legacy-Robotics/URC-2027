@@ -1,6 +1,6 @@
 # Arm OV9281: mjpeg_camera and its video_stream_manager, both in
 # /arm_camera/camera_container (arm_camera.launch.py, which also sets the device).
-# See docs/content/rover/video-stream-manager.md.
+# See docs/content/rover/video-stream-manager.mdx.
 /arm_camera/camera:
   ros__parameters:
     # The OV9281 only offers MJPEG at 60 or 120 fps; publish 30.

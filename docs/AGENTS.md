@@ -1,12 +1,28 @@
 # Docs site
 
-This folder is the docs site app; the pages are the Markdown in `content/`, rendered as they are. Keep pages in `content/` and site code out of it. Read `content/README.md#writing-docs` before changing how pages are written.
+This folder is the docs site app; the pages are the MDX in `content/`. Keep pages in `content/` and site code out of it. Read `content/writing-docs.mdx` before adding or changing a page: it has the sections, page types and their outlines, and the writing rules.
 
 Run from `docs/`: `pnpm dev`, `pnpm build`, `pnpm types:check`, `pnpm lint`. CI runs all three on PRs that touch `docs/`. Load nvm in the same shell call (`. ~/.nvm/nvm.sh`).
 
-- **Pages stay plain Markdown that reads on GitHub:** no frontmatter, no MDX. `lib/source.ts` takes each title from the first `# heading`; `source.config.ts` drops that heading from the body, turns links to other docs into site URLs and links to code into GitHub URLs, and renders `mermaid` blocks.
-- **`::embed[path#heading-id]`** (`lib/remark-embed.ts`) puts a section of another doc into a page, without its heading. Fumadocs' own `::include` keeps the heading and doesn't rebase links, so don't use it.
-- **Every route is static.** Titles are read from `content/` at build time, which isn't deployed with server code, so don't add routes that load pages at request time (search is a static index for this reason).
+## What you may change without asking
+
+- Update facts in an existing section in the same change as the code they describe, and add rows to existing tables.
+- Add a reference page for a new package or widget, following the reference outline in `writing-docs.mdx`, and list it in `meta.json` and the home page.
+
+Ask the user first before anything else: a new page of another type, a new section, moving or renaming a page, rewriting a page, deleting content, or using a component not listed in `writing-docs.mdx`. List every docs change in the PR description.
+
+## Rules that are easy to break
+
+- Each page has frontmatter `title` and `description` and no `# heading`.
+- Write each fact once, on the page that owns it (table in `writing-docs.mdx#one-fact-one-place`), and link to it. Only bringup and setup pages use `::embed`.
+- Planned work goes only in an architecture page's Future work table. Never add status or "what works today" tables.
+- No history, dates, people's names or task IDs in pages.
+- Machines are the Jetson, telempi, mainpi and the base station.
+
+## Site code
+
+- **`::embed[path#heading-id]`** (`lib/remark-embed.ts`) puts a section of another page in place of the line, without its heading, and rebases its links. Fumadocs' own `<include>` keeps the heading and doesn't rebase links, so don't use it.
+- **Every route is static.** Don't add routes that load pages at request time (search is a static index for this reason).
 - Fumadocs' APIs may differ from your training data: check https://fumadocs.dev/llms.txt for the page you need.
 
 <!-- BEGIN:nextjs-agent-rules -->

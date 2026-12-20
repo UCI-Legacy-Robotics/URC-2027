@@ -1,13 +1,15 @@
-# rover_telemetry
+---
+title: rover_telemetry
+---
 
-`rover_telemetry` (`rover_ros2_ws/src/rover_telemetry`) is the rover's only ROS ↔ MAVLink bridge. Each stats message it receives goes out as one MAVLink message (see [MAVLink dialect](../system/mavlink.md)), and it sends a `HEARTBEAT` (`MAV_TYPE_GROUND_ROVER`) once a second. Over UDP the base can only answer once it has heard from the rover, so the heartbeat is what lets the base's messages through when no stats node is running.
+`rover_telemetry` (`rover_ros2_ws/src/rover_telemetry`) is the rover's only ROS ↔ MAVLink bridge. Each stats message it receives goes out as one MAVLink message (see [MAVLink dialect](../system/mavlink.mdx)), and it sends a `HEARTBEAT` (`MAV_TYPE_GROUND_ROVER`) once a second. Over UDP the base can only answer once it has heard from the rover, so the heartbeat is what lets the base's messages through when no stats node is running.
 
-It runs on telempi, which has the rover's RFD900x on USB, not on the Jetson, so the 900 MHz link stays up when the Jetson throttles or crashes (see [System overview](../system/overview.md)). It reaches topics on the other computers over the rover's Ethernet switch.
+It runs on telempi, which has the rover's RFD900x on USB, not on the Jetson, so the 900 MHz link stays up when the Jetson throttles or crashes (see [System overview](../system/overview.mdx)). It reaches topics on the other computers over the rover's Ethernet switch.
 
 | Topic | Message | Sent as |
 | ----- | ------- | ------- |
-| `/jetson/stats` | `JetsonStats` (see [Jetson stats](jetson-stats.md)) | `JETSON_STATS` |
-| `/telem_pi/stats` | `PiStats` (see [Pi stats](pi-stats.md)) | `PI_STATS`, `pi_id` = `ROVER_PI_TELEM` |
+| `/jetson/stats` | `JetsonStats` (see [Jetson stats](jetson-stats.mdx)) | `JETSON_STATS` |
+| `/telem_pi/stats` | `PiStats` (see [Pi stats](pi-stats.mdx)) | `PI_STATS`, `pi_id` = `ROVER_PI_TELEM` |
 | `/can_pi/stats` | `PiStats` | `PI_STATS`, `pi_id` = `ROVER_PI_CAN` |
 | `/drive/<joint>/status` for the six wheel joints | `RoboclawMotorStatus` | one `WHEEL_STATUS` for all six, 5 Hz (see [below](#wheel_status)) |
 
@@ -25,7 +27,7 @@ The `Joy` is laid out exactly like the `joy` package's `game_controller_node`, s
 - `buttons`: 21 entries in SDL's order: A, B, X, Y, View, Xbox, Menu, left stick click, right stick click, LB, RB, D-pad up, down, left, right, then 6 that are always 0.
 - `header.frame_id` is `joy`; `header.stamp` is when this node received it.
 
-`MANUAL_CONTROL` uses the controller's own signs (see [MAVLink dialect](../system/mavlink.md#manual_control)), so `y`, `r` and the triggers change sign here. The base applies the stick deadzone before sending. Nothing is published while no `MANUAL_CONTROL` arrives.
+`MANUAL_CONTROL` uses the controller's own signs (see [MAVLink dialect](../system/mavlink.mdx#manual_control)), so `y`, `r` and the triggers change sign here. The base applies the stick deadzone before sending. Nothing is published while no `MANUAL_CONTROL` arrives.
 
 ### WHEEL_STATUS
 
@@ -81,18 +83,18 @@ colcon test --packages-select rover_telemetry && colcon test-result --verbose
 
 CMake runs pymavlink's `mavgen` on [`mavlink/rover.xml`](../../../mavlink/rover.xml) during `colcon build` and installs the result as `rover_telemetry.rover_dialect`. pymavlink's `mavutil` only knows the dialects it ships with, so the node replaces the connection's encoder with `rover_dialect`.
 
-pymavlink (rosdep key `python3-pymavlink-pip`) is needed to build and to run. Install it with rosdep as in [Rover setup](../setup/rover.md#build).
+pymavlink (rosdep key `python3-pymavlink-pip`) is needed to build and to run. Install it with rosdep as in [Rover setup](../setup/rover.mdx#build).
 
 ## Run over the radio
 
-On telempi, with `jetson_stats` running on the Jetson and `pi_stats` on both Pis. The `pi` user must be in the `dialout` group to open the radio (see [Set up a Pi](../setup/rover.md#set-up-a-pi)).
+On telempi, with `jetson_stats` running on the Jetson and `pi_stats` on both Pis. The `pi` user must be in the `dialout` group to open the radio (see [Set up a Pi](../setup/rover.mdx#set-up-a-pi)).
 
 ```bash
 ls /dev/serial/by-id/
 ros2 run rover_telemetry rover_telemetry --ros-args -p connection:=/dev/serial/by-id/<radio>,57600
 ```
 
-Use the `/dev/serial/by-id/` path rather than `/dev/ttyUSB0`, which can change when other USB devices are plugged in. On the base, point the backend at its own RFD900x (see [GUI setup](../setup/gui.md#telemetry-link)).
+Use the `/dev/serial/by-id/` path rather than `/dev/ttyUSB0`, which can change when other USB devices are plugged in. On the base, point the backend at its own RFD900x (see [GUI setup](../setup/gui.mdx#telemetry-link)).
 
 ## Test without the radio
 
@@ -110,4 +112,4 @@ On the laptop, check that packets arrive (a 68-byte `JETSON_STATS` and a 48-byte
 sudo tcpdump -ni any udp port 14550
 ```
 
-Or run the backend, which listens on UDP 14550 by default, and watch the 900 MHz badge in the GUI's top bar (see [GUI setup](../setup/gui.md#telemetry-link)).
+Or run the backend, which listens on UDP 14550 by default, and watch the 900 MHz badge in the GUI's top bar (see [GUI setup](../setup/gui.mdx#telemetry-link)).

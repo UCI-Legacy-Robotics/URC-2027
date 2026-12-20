@@ -1,6 +1,8 @@
-# Jetson stats
+---
+title: Jetson stats
+---
 
-`jetson_stats` (`rover_ros2_ws/src/embedded/jetson_stats`) publishes the Jetson's CPU and GPU load, memory, temperatures, power and fan as [`rover_interfaces/JetsonStats`](../../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/JetsonStats.msg). It reads them from [jtop](https://github.com/rbonghi/jetson_stats) and has no MAVLink code: [`rover_telemetry`](rover-telemetry.md) carries them to the base station, where the GUI's `jetson-stats` widget shows them.
+`jetson_stats` (`rover_ros2_ws/src/embedded/jetson_stats`) publishes the Jetson's CPU and GPU load, memory, temperatures, power and fan as [`rover_interfaces/JetsonStats`](../../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/JetsonStats.msg). It reads them from [jtop](https://github.com/rbonghi/jetson_stats) and has no MAVLink code: [`rover_telemetry`](rover-telemetry.mdx) carries them to the base station, where the GUI's `jetson-stats` widget shows them.
 
 | | |
 | - | - |
@@ -40,7 +42,7 @@ source install/setup.bash
 ros2 run jetson_stats jetson_stats
 ```
 
-In another shell on the Jetson (`ROS_DOMAIN_ID=42`, see [Rover setup](../setup/rover.md#ros-domain)):
+In another shell on the Jetson (`ROS_DOMAIN_ID=42`, see [Rover setup](../setup/rover.mdx#ros-domain)):
 
 ```bash
 ros2 topic echo /jetson/stats

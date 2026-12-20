@@ -40,7 +40,7 @@ function rebaseLinks(nodes: RootContent[], from: string, fromDir: string, toDir:
 }
 
 /**
- * `::embed[../rover/rover-telemetry.md#run-over-the-radio]` puts the content of that section, without its
+ * `::embed[../rover/rover-telemetry.mdx#run-over-the-radio]` puts the content of that section, without its
  * heading, in place of the line. A how-to page uses it to read top to bottom while each fact stays written
  * once in the doc that owns it. Fumadocs' own `::include` keeps the heading and the links as written.
  */
