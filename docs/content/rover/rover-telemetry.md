@@ -25,6 +25,8 @@ The `Joy` is laid out exactly like the `joy` package's `game_controller_node`, s
 - `buttons`: 21 entries in SDL's order: A, B, X, Y, View, Xbox, Menu, left stick click, right stick click, LB, RB, D-pad up, down, left, right, then 6 that are always 0.
 - `header.frame_id` is `joy`; `header.stamp` is when this node received it.
 
+`ros2 launch rover_bringup arcade.launch.py` starts drive's `arcade` node, which turns `/joy` into `/drive/diff_cont/cmd_vel`. With `local_gamepad:=true` it also starts `game_controller_node` for a controller plugged into the rover, for bench testing without the base station. Don't use that while `rover_telemetry` runs, or `/joy` has two publishers.
+
 `MANUAL_CONTROL` uses the controller's own signs (see [MAVLink dialect](../system/mavlink.md#manual_control)), so `y`, `r` and the triggers change sign here. The base applies the stick deadzone before sending. Nothing is published while no `MANUAL_CONTROL` arrives.
 
 ### WHEEL_STATUS

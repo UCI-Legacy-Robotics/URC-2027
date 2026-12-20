@@ -1,7 +1,17 @@
-"""Read an Xbox gamepad and publish stamped rover velocity commands."""
+"""Drive teleop: teleop's arcade node turns /joy into stamped drive velocity commands.
+
+On the rover, rover_telemetry publishes /joy from the base station's Xbox
+controller (see docs/content/rover/rover-telemetry.md). local_gamepad:=true
+also starts joy's game_controller_node for a controller plugged into the rover;
+don't use it while rover_telemetry is running, or /joy has two publishers.
+
+    ros2 launch rover_bringup arcade.launch.py
+    ros2 launch rover_bringup arcade.launch.py local_gamepad:=true   # bench, no base station
+"""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -13,10 +23,14 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument(
-            'device_id', default_value='0',
-            description='SDL device ID from ros2 run joy joy_enumerate_devices.'),
+            'local_gamepad', default_value='false', choices=['true', 'false'],
+            description='Also read a controller plugged into this computer and publish it on /joy.'),
         DeclareLaunchArgument(
-            'use_sim_time', default_value='false',
+            'device_id', default_value='0',
+            description='SDL device ID of the local controller, from '
+                        'ros2 run joy joy_enumerate_devices. Only with local_gamepad:=true.'),
+        DeclareLaunchArgument(
+            'use_sim_time', default_value='false', choices=['true', 'false'],
             description='Use the simulator clock for both nodes.'),
         Node(
             package='joy',
@@ -31,6 +45,7 @@ def generate_launch_description():
             }],
             remappings=[('joy', '/joy')],
             output='screen',
+            condition=IfCondition(LaunchConfiguration('local_gamepad')),
         ),
         Node(
             package='teleop',

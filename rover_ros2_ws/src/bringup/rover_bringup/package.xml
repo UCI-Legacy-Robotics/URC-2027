@@ -19,6 +19,9 @@
   <exec_depend>drive_hardware</exec_depend>
   <exec_depend>video_stream_manager</exec_depend>
   <exec_depend>mjpeg_camera</exec_depend>
+  <exec_depend>teleop</exec_depend>
+  <!-- arcade.launch.py local_gamepad:=true only -->
+  <exec_depend>joy</exec_depend>
   <!-- test_source:=true only -->
   <exec_depend>image_tools</exec_depend>
   <!-- video.launch.py also needs zed_wrapper. It isn't listed here because it
