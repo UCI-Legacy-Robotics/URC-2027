@@ -81,7 +81,7 @@ Work from the rover outward: the computers see each other, then the ROS topic cr
 | Symptom | Likely cause and fix |
 | ------- | -------------------- |
 | `Package 'rover_telemetry' not found` | Run `source install/setup.bash` in `rover_ros2_ws/` in this shell |
-| telempi doesn't see `/jetson/stats` | `ROS_DOMAIN_ID` or `ROS_STATIC_PEERS` differ between the computers, or the shell was opened before `~/.bashrc` changed. Open a new shell and run `ros2 daemon stop` |
+| telempi doesn't see `/jetson/stats` | See [CycloneDDS troubleshooting](rover.md#cyclonedds-troubleshooting) |
 | `Permission denied` opening `/dev/serial/...` | The user isn't in `dialout`. Add it, then log out and back in |
 | `rover_telemetry` runs but the 900 MHz badge stays red | Wrong device or baud on either side, radios with different net ID or air speed, or `BASE_TELEMETRY_CONNECTION` unset so the base listens for UDP |
 | Link is up but no radio signal stats | MAVLink framing is off on the radios (`ATS6=1`) |

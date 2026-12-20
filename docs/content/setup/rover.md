@@ -86,7 +86,7 @@ Both Pis run Ubuntu Server 24.04, not Raspberry Pi OS: ROS 2 Jazzy only has bina
          dhcp4: true
          addresses: [192.168.1.31/24]
    ```
-3. Install ROS 2 Jazzy as in [Install](#install), but `ros-jazzy-ros-base` instead of `ros-jazzy-desktop`, then add the [ROS settings](#ros-domain) to `~/.bashrc`.
+3. Install ROS 2 Jazzy as in [Install](#install), but `ros-jazzy-ros-base` instead of `ros-jazzy-desktop`, then set up the [ROS settings](#ros-domain).
 4. Build only the packages that Pi runs. The full workspace has Jetson-only packages that won't build on a Pi. For telempi:
    ```bash
    cd rover_ros2_ws
@@ -101,16 +101,69 @@ The rover runs with `ROS_DOMAIN_ID=42`, set in `~/.bashrc` on all three rover co
 
 For local tests on a laptop that's on the rover's network, use another domain, e.g. `export ROS_DOMAIN_ID=77`. To talk to the rover's ROS graph on purpose, use `42`.
 
-The base station shares the rover's subnet through the 5 GHz radio, so ROS discovery would cross the video link too. To keep it on the switch, each rover computer finds the other two by address instead of by multicast. All three need the same settings and the same RMW (leave the Jazzy default):
+The rover uses CycloneDDS (`rmw_cyclonedds_cpp`) instead of Jazzy's default, Fast DDS. Multicast is off, so a computer only finds the ones listed as peers in `/etc/cyclonedds.xml`. Every rover computer needs the same four steps:
 
-```bash
-source /opt/ros/jazzy/setup.bash
-export ROS_DOMAIN_ID=42
-export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-export ROS_STATIC_PEERS="192.168.1.30;192.168.1.31;192.168.1.67"
-```
+1. Install it. This is the only step that needs internet; the schema URL in the config below is never fetched.
+   ```bash
+   sudo apt install ros-jazzy-rmw-cyclonedds-cpp
+   ```
+2. Write `/etc/cyclonedds.xml`. `eth0` must be the computer's wired interface on `192.168.1.x` (check with `ip -br addr`): if it doesn't exist or has no address, no ROS node starts.
+   ```xml
+   <?xml version="1.0" encoding="UTF-8" ?>
+   <CycloneDDS xmlns="https://cdds.io/config" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://cdds.io/config https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/etc/cyclonedds.xsd">
+     <Domain id="any">
+       <General>
+         <Interfaces>
+           <NetworkInterface name="eth0" priority="default" multicast="default"/>
+         </Interfaces>
+         <AllowMulticast>false</AllowMulticast>
+         <MaxMessageSize>65500B</MaxMessageSize>
+       </General>
+       <Discovery>
+         <ParticipantIndex>auto</ParticipantIndex>
+         <MaxAutoParticipantIndex>100</MaxAutoParticipantIndex>
+         <Peers>
+           <Peer address="127.0.0.1"/>
+           <Peer address="192.168.1.30"/> <!-- mainpi -->
+           <Peer address="192.168.1.31"/> <!-- telempi -->
+           <Peer address="192.168.1.67"/> <!-- Jetson -->
+           <Peer address="192.168.1.50"/> <!-- base station -->
+         </Peers>
+       </Discovery>
+       <Internal>
+         <SocketReceiveBufferSize min="10MB"/>
+       </Internal>
+     </Domain>
+   </CycloneDDS>
+   ```
+3. Raise the kernel's socket buffer and IP fragment limits in `/etc/sysctl.d/10-cyclone-max.conf`, then run `sudo sysctl --system`. Cyclone refuses to start if it can't get the 10 MB receive buffer, and large messages such as camera images cross the network as many IP fragments.
+   ```
+   net.core.rmem_max=2147483647
+   net.core.rmem_default=8388608
+   net.ipv4.ipfrag_time=3
+   net.ipv4.ipfrag_high_thresh=134217728
+   ```
+4. Add these lines to `~/.bashrc`, under `source /opt/ros/jazzy/setup.bash`, then reload and restart the ROS daemon so it picks them up:
+   ```bash
+   export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+   export CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+   export ROS_DOMAIN_ID=42
+   ```
+   ```bash
+   source ~/.bashrc && ros2 daemon stop && ros2 daemon start
+   ```
 
-These discovery settings aren't tested on the rover yet. Check that `ros2 topic hz /jetson/stats` on telempi still sees the Jetson's topic, and that a laptop on the switch with `ROS_DOMAIN_ID=42` and default settings doesn't list the rover's nodes. After changing them, open a new shell and run `ros2 daemon stop`.
+To check, `ros2 doctor --report | grep middleware` shows `rmw_cyclonedds_cpp`, and `ros2 topic hz /jetson/stats` on telempi sees the Jetson's topic. A laptop on the switch only sees the rover's nodes if it has the same setup and its address is a peer on every rover computer; the bench laptop's `192.168.1.69` isn't.
+
+### CycloneDDS troubleshooting
+
+| Symptom | Likely cause and fix |
+| ------- | -------------------- |
+| Every `ros2` command fails with an error loading `rmw_cyclonedds_cpp` | The package isn't installed: step 1 |
+| Every ROS node fails to start, naming the network interface | The interface in `/etc/cyclonedds.xml` doesn't exist or has no address, e.g. the cable is out or the interface has another name. Check `ip -br addr` |
+| Every ROS node fails to start, naming the socket receive buffer | The sysctl settings aren't loaded. Run `sudo sysctl --system` and check `sysctl net.core.rmem_max` |
+| A computer doesn't see another's nodes or topics | Its address isn't in `Peers`, or `RMW_IMPLEMENTATION`, `CYCLONEDDS_URI` or `ROS_DOMAIN_ID` differ between them. Fix it, open a new shell and restart the daemon |
+| `ros2 node list` is empty or stale while topics still arrive | The daemon was started with the old settings: `ros2 daemon stop && ros2 daemon start` |
 
 ## Workspace layout
 
