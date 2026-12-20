@@ -1,4 +1,4 @@
 {
   "title": "Setup",
-  "pages": ["dev-machine", "rover-computers", "cyclonedds", "can", "comms", "gui"]
+  "pages": ["dev-machine", "rover-computers", "cyclonedds", "can", "gui"]
 }
