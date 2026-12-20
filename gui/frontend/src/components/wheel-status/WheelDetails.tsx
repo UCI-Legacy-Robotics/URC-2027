@@ -1,14 +1,16 @@
-import { cn } from 'cn'
 import { DataField } from '@renderer/components/ui/DataField'
 import { ArcGauge } from '@renderer/components/ui/ArcGauge'
+import { DetailHeader } from '@renderer/components/ui/DetailHeader'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { EventLog, type EventLogEntry } from '@renderer/components/ui/EventLog'
 import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
-import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
+import { DialogContent } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
 import type { Wheel, WheelName, WheelSample } from '@renderer/data/telemetryTypes'
 import type { WheelLogEntry } from '@renderer/data/wheelLog'
-import { formatAge } from '@renderer/lib/format'
+import type { Freshness } from '@renderer/lib/freshness'
 import {
   canStateLabels,
   canStateTones,
@@ -105,14 +107,14 @@ function gaugeTone(tone: StatusTone | undefined): StatusTone {
 export function WheelDetails({
   name,
   wheel,
-  stale,
+  freshness,
   ageMs,
   history,
   log
 }: {
   name: WheelName
   wheel: Wheel | undefined
-  stale: boolean
+  freshness: Freshness
   ageMs: number | undefined
   history: WheelSample[]
   log: WheelLogEntry[]
@@ -121,28 +123,29 @@ export function WheelDetails({
   const reporting = wheel?.reporting === true
   return (
     <DialogContent className="max-w-4xl">
-      <div className="flex h-8 items-center gap-4 border-b border-border pr-12 pl-3">
-        <DialogTitle>{wheelLabels[name].long} wheel</DialogTitle>
-        <DialogDescription className="sr-only">
-          Motor controller status of the {wheelLabels[name].long.toLowerCase()} wheel
-        </DialogDescription>
-        <div className="ml-auto flex items-center gap-1.5">
-          {stale && ageMs !== undefined ? (
-            <StatusPill tone="caution">Stale {formatAge(ageMs)}</StatusPill>
-          ) : (
+      <DetailHeader
+        title={`${wheelLabels[name].long} wheel`}
+        actions={
+          freshness === 'live' ? (
             <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
-          )}
-        </div>
-      </div>
+          ) : (
+            <FreshnessPill freshness={freshness} ageMs={ageMs} />
+          )
+        }
+      >
+        {wheel && (
+          <span className="sr-only">
+            Motor controller status of the {wheelLabels[name].long.toLowerCase()} wheel
+          </span>
+        )}
+      </DetailHeader>
 
       <div className="flex min-h-0 gap-3 overflow-y-auto p-3">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <div className={cn('flex flex-col gap-4', stale && 'opacity-50')}>
-            {!reporting && (
+          <StaleDim stale={freshness === 'stale'} className="flex flex-col gap-4">
+            {wheel && !reporting && (
               <p className="text-xs text-fg-muted">
-                {wheel
-                  ? 'The rover has had no status from this controller for 0.5 s.'
-                  : 'No status from the rover yet.'}
+                The rover has had no status from this controller for 0.5 s.
               </p>
             )}
             <div className="flex items-start gap-6">
@@ -210,7 +213,7 @@ export function WheelDetails({
                 />
               </div>
             </div>
-          </div>
+          </StaleDim>
 
           <div className="grid grid-cols-2 gap-2">
             {wheelCharts[name].map((spec) => (

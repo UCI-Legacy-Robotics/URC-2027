@@ -68,7 +68,7 @@ const noController: GamepadData = {
 const backendDown: GamepadData = { backend: 'down' }
 
 /** The WebSocket hasn't opened yet. */
-const missingData: GamepadData = { backend: 'unknown' }
+const noData: GamepadData = { backend: 'unknown' }
 
 /** The main screen's right panel. */
 const rightPanel: Decorator = (Story) => (
@@ -90,7 +90,7 @@ export const DriveEnabled: Story = { args: { data: driveEnabled } }
 export const HoldLt: Story = { args: { data: holdLt } }
 export const NoController: Story = { args: { data: noController } }
 export const BackendDown: Story = { args: { data: backendDown } }
-export const MissingData: Story = { args: { data: missingData } }
+export const NoData: Story = { args: { data: noData } }
 
 /** The DETAILS modal, open. */
 function OpenDetails({ data }: { data: GamepadData }): React.JSX.Element {

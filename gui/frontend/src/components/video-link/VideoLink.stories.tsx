@@ -94,7 +94,7 @@ const loginFailed: VideoLinkData = {
 }
 
 /** No backend connection yet. */
-const missingData: VideoLinkData = { history: [] }
+const noData: VideoLinkData = { history: [] }
 
 /** The main screen's left panel. */
 const leftPanel: Decorator = (Story) => (
@@ -116,4 +116,4 @@ export const Normal: Story = { args: { data: normal } }
 export const Warning: Story = { args: { data: warning } }
 export const LinkLost: Story = { args: { data: linkLost } }
 export const LoginFailed: Story = { args: { data: loginFailed } }
-export const MissingData: Story = { args: { data: missingData } }
+export const NoData: Story = { args: { data: noData } }

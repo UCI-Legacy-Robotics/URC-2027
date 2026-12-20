@@ -29,7 +29,7 @@ const longLost: LinkStatusData = {
 const backendDown: LinkStatusData = { backend: 'down' }
 
 /** Nothing heard yet: right after startup, before the radios connect. */
-const missingData: LinkStatusData = {}
+const noData: LinkStatusData = {}
 
 /** The top bar. */
 const topBar: Decorator = (Story) => (
@@ -50,6 +50,6 @@ type Story = StoryObj<typeof meta>
 export const Normal: Story = { args: { data: normal } }
 export const Warning: Story = { args: { data: warning } }
 export const LinkLost: Story = { args: { data: linkLost } }
-export const MissingData: Story = { args: { data: missingData } }
+export const NoData: Story = { args: { data: noData } }
 export const LongLost: Story = { args: { data: longLost } }
 export const BackendDown: Story = { args: { data: backendDown } }

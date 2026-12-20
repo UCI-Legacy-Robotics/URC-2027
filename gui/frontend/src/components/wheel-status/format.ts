@@ -8,6 +8,17 @@ import type {
   Wheel,
   WheelName
 } from '@renderer/data/telemetryTypes'
+import { roverFreshness, type Freshness } from '@renderer/lib/freshness'
+import type { WheelStatusData } from './WheelStatus'
+
+/** `WHEEL_STATUS` arrives at 5 Hz while drive is running, ms. */
+const periodMs = 200
+
+/** Whether there's wheel status yet and whether it's still arriving. */
+export function statusFreshness(data: WheelStatusData | undefined): Freshness {
+  if (!data?.wheels) return 'none'
+  return roverFreshness(data.ageMs ?? 0, data.link, periodMs)
+}
 
 /** Where each gauge in the details modal is full. */
 export const fullScale = {

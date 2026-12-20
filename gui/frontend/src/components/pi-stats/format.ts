@@ -1,14 +1,17 @@
 import type { StatusTone } from '@renderer/components/ui/StatusPill'
 import type { PiName, PiStats, PiThrottleFlags } from '@renderer/data/telemetryTypes'
-import { isStale as isStaleStats } from '@renderer/lib/stale'
+import { roverFreshness, type Freshness } from '@renderer/lib/freshness'
 import type { PiData } from './PiStats'
 
 export const piTitles: Record<PiName, string> = { telem: 'Telem Pi', can: 'CAN Pi' }
 
-/** Whether the stats shown are out of date: the link isn't ok or they stopped arriving. */
-export function isStale(data: PiData | undefined): boolean {
-  if (!data?.stats) return false
-  return isStaleStats(data.ageMs ?? 0, data.link)
+/** Each Pi sends `PI_STATS` about once a second, ms. */
+const periodMs = 1000
+
+/** Whether there are stats from the Pi yet and whether they're still arriving. */
+export function statsFreshness(data: PiData | undefined): Freshness {
+  if (!data?.stats) return 'none'
+  return roverFreshness(data.ageMs ?? 0, data.link, periodMs)
 }
 
 /** SoC temperature: the Pi 4 firmware starts throttling at 80 °C. */

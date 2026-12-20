@@ -1,11 +1,14 @@
 import type { StatusTone } from '@renderer/components/ui/StatusPill'
-import { isStale as isStaleStats } from '@renderer/lib/stale'
+import { roverFreshness, type Freshness } from '@renderer/lib/freshness'
 import type { JetsonStatsData } from './JetsonStats'
 
-/** Whether the stats shown are out of date: the link isn't ok or they stopped arriving. */
-export function isStale(data: JetsonStatsData | undefined): boolean {
-  if (!data?.stats) return false
-  return isStaleStats(data.ageMs ?? 0, data.link)
+/** `JETSON_STATS` arrives about once a second, ms. */
+const periodMs = 1000
+
+/** Whether there are stats yet and whether they're still arriving. */
+export function statsFreshness(data: JetsonStatsData | undefined): Freshness {
+  if (!data?.stats) return 'none'
+  return roverFreshness(data.ageMs ?? 0, data.link, periodMs)
 }
 
 /** Junction temperature, by its own limits rather than `levelTone`: the Orin throttles near 99 °C. */

@@ -1,14 +1,14 @@
 import { cn } from 'cn'
 import { DataField } from '@renderer/components/ui/DataField'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
 import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
 import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
 import { useTelemetry } from '@renderer/data/telemetry'
 import type { WheelLogEntry } from '@renderer/data/wheelLog'
 import type { LinkState, Wheel, WheelName, WheelSample } from '@renderer/data/telemetryTypes'
-import { formatAge } from '@renderer/lib/format'
-import { isStale } from '@renderer/lib/stale'
-import { currentTone, tempTone, wheelLabels, wheelPill } from './format'
+import { ageSince, type Freshness } from '@renderer/lib/freshness'
+import { currentTone, statusFreshness, tempTone, wheelLabels, wheelPill } from './format'
 import { WheelDetails } from './WheelDetails'
 
 /** The six drive wheels. */
@@ -43,19 +43,20 @@ const borderTone: Record<StatusTone, string> = {
 function WheelTile({
   name,
   wheel,
-  stale,
+  freshness,
   ageMs,
   history,
   log
 }: {
   name: WheelName
   wheel: Wheel | undefined
-  stale: boolean
+  freshness: Freshness
   ageMs: number | undefined
   history: WheelSample[]
   log: WheelLogEntry[]
 }): React.JSX.Element {
   const pill = wheelPill(wheel)
+  const stale = freshness === 'stale'
   return (
     <Dialog>
       <DialogTrigger
@@ -91,7 +92,7 @@ function WheelTile({
       <WheelDetails
         name={name}
         wheel={wheel}
-        stale={stale}
+        freshness={freshness}
         ageMs={ageMs}
         history={history}
         log={log}
@@ -110,20 +111,13 @@ export function WheelStatusPanel({
 }: {
   data: WheelStatusData | undefined
 }): React.JSX.Element {
-  const stale = isStale(data?.ageMs, data?.link)
+  const freshness = statusFreshness(data)
   const byName = new Map(data?.wheels?.map((wheel) => [wheel.wheel, wheel]))
   return (
     <section>
       <SectionHeader
         title="Wheels"
-        actions={
-          <>
-            {!data?.wheels && <StatusPill>No data</StatusPill>}
-            {stale && data?.ageMs !== undefined && (
-              <StatusPill tone="caution">Stale {formatAge(data.ageMs)}</StatusPill>
-            )}
-          </>
-        }
+        actions={<FreshnessPill freshness={freshness} ageMs={data?.ageMs} />}
       />
       <div className="grid grid-cols-[1fr_auto_1fr] gap-2 p-2">
         {rows.map(([left, right], i) => (
@@ -131,7 +125,7 @@ export function WheelStatusPanel({
             <WheelTile
               name={left}
               wheel={byName.get(left)}
-              stale={stale}
+              freshness={freshness}
               ageMs={data?.ageMs}
               history={data?.history ?? []}
               log={data?.log ?? []}
@@ -145,7 +139,7 @@ export function WheelStatusPanel({
             <WheelTile
               name={right}
               wheel={byName.get(right)}
-              stale={stale}
+              freshness={freshness}
               ageMs={data?.ageMs}
               history={data?.history ?? []}
               log={data?.log ?? []}
@@ -161,7 +155,7 @@ function useWheelStatusData(): WheelStatusData {
   const { wheelStatus, wheelHistory, wheelLog, link, updatedAt } = useTelemetry()
   return {
     wheels: wheelStatus?.data.wheels,
-    ageMs: wheelStatus ? Math.max(0, updatedAt - wheelStatus.receivedAt) : undefined,
+    ageMs: ageSince(wheelStatus?.receivedAt, updatedAt),
     link: link?.state,
     history: wheelHistory,
     log: wheelLog

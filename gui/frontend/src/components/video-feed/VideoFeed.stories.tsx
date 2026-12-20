@@ -94,7 +94,7 @@ const serverUnreachable: VideoFeedData = {
 }
 
 /** First attempt, nothing received yet. */
-const missingData: VideoFeedData = {
+const noData: VideoFeedData = {
   state: 'connecting',
   whepUrl
 }
@@ -233,7 +233,7 @@ export const BackendDown: Story = {
   render: (args) => <Retrying data={args.data!} inMs={2000} />
 }
 
-export const MissingData: Story = { args: { data: missingData } }
+export const NoData: Story = { args: { data: noData } }
 
 /**
  * Connects for real, to the source set with the SOURCE button (default

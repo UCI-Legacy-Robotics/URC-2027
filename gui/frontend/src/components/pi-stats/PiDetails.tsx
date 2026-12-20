@@ -1,18 +1,19 @@
 import { cn } from 'cn'
 import { DataField } from '@renderer/components/ui/DataField'
+import { DetailHeader } from '@renderer/components/ui/DetailHeader'
 import { DetailSection, HeaderField } from '@renderer/components/ui/DetailSection'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { ProgressBar } from '@renderer/components/ui/ProgressBar'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
-import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
 import { Uptime } from '@renderer/components/ui/Uptime'
 import { UsageBar } from '@renderer/components/ui/UsageBar'
-import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
+import { DialogContent } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
 import type { PiName, PiSample, PiStats, PiThrottleFlags } from '@renderer/data/telemetryTypes'
-import { formatAge } from '@renderer/lib/format'
 import type { PiData } from './PiStats'
-import { clockTone, isStale, piTitles, tempTone } from './format'
+import { clockTone, piTitles, statsFreshness, tempTone } from './format'
 
 const charts: ChartSpec<PiSample>[] = [
   {
@@ -102,36 +103,27 @@ export function PiDetails({
   data: PiData | undefined
 }): React.JSX.Element {
   const stats = data?.stats
-  const stale = isStale(data)
+  const freshness = statsFreshness(data)
   return (
     <DialogContent className="max-w-4xl">
-      <div className="flex h-8 items-center gap-4 border-b border-border pr-12 pl-3">
-        <DialogTitle>{piTitles[pi]}</DialogTitle>
-        <DialogDescription asChild>
-          <div className="flex min-w-0 items-baseline gap-4">
-            {stats ? (
-              <HeaderField label="Uptime">
-                {stats.uptimeS === null ? (
-                  '—'
-                ) : (
-                  <Uptime key={stats.uptimeS} seconds={stats.uptimeS} running={!stale} />
-                )}
-              </HeaderField>
+      <DetailHeader
+        title={piTitles[pi]}
+        actions={<FreshnessPill freshness={freshness} ageMs={data?.ageMs} />}
+      >
+        {stats && (
+          <HeaderField label="Uptime">
+            {stats.uptimeS === null ? (
+              '—'
             ) : (
-              'No data from this Pi yet'
+              <Uptime key={stats.uptimeS} seconds={stats.uptimeS} running={freshness === 'live'} />
             )}
-          </div>
-        </DialogDescription>
-        {stale && data?.ageMs !== undefined && (
-          <StatusPill tone="caution" className="ml-auto">
-            Stale {formatAge(data.ageMs)}
-          </StatusPill>
+          </HeaderField>
         )}
-      </div>
+      </DetailHeader>
 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
         {stats && (
-          <div className={cn('grid grid-cols-2 gap-x-6 gap-y-4', stale && 'opacity-50')}>
+          <StaleDim stale={freshness === 'stale'} className="grid grid-cols-2 gap-x-6 gap-y-4">
             <DetailSection title="Load">
               <div className="flex items-start gap-4">
                 <RingGauge label="CPU" percent={stats.cpuPercent} />
@@ -176,7 +168,7 @@ export function PiDetails({
               <UsageBar label="Swap" usedMiB={stats.swapUsedMiB} totalMiB={stats.swapTotalMiB} />
               <UsageBar label="Disk" usedMiB={stats.diskUsedMiB} totalMiB={stats.diskTotalMiB} />
             </DetailSection>
-          </div>
+          </StaleDim>
         )}
 
         <DetailSection title="Last minute">

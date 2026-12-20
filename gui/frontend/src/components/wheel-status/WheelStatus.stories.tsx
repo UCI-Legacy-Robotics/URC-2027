@@ -163,7 +163,7 @@ const oneSilent = live(
 const linkLost: WheelStatusData = { ...live(allDriving), ageMs: 9_000, link: 'lost' }
 
 /** Drive isn't running: no WHEEL_STATUS has arrived. */
-const missing: WheelStatusData = { link: 'ok', history: [], log: [] }
+const noData: WheelStatusData = { link: 'ok', history: [], log: [] }
 
 /** The main screen's right panel. */
 const rightPanel: Decorator = (Story) => (
@@ -189,4 +189,4 @@ export const Fault: Story = { args: { data: fault } }
 export const Estop: Story = { args: { data: estop } }
 export const WheelSilent: Story = { args: { data: oneSilent } }
 export const LinkLost: Story = { args: { data: linkLost } }
-export const Missing: Story = { args: { data: missing } }
+export const NoData: Story = { args: { data: noData } }

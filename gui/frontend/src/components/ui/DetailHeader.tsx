@@ -16,11 +16,12 @@ export function DetailHeader({
   children?: ReactNode
   actions?: ReactNode
 }): React.JSX.Element {
+  const empty = children === undefined || children === null || children === false
   return (
     <div className="flex h-8 shrink-0 items-center gap-4 border-b border-border pr-12 pl-3">
       <DialogTitle>{title}</DialogTitle>
       <DialogDescription asChild>
-        <div className="flex min-w-0 items-baseline gap-4">{children ?? 'No data yet'}</div>
+        <div className="flex min-w-0 items-baseline gap-4">{empty ? 'No data yet' : children}</div>
       </DialogDescription>
       {actions && <div className="ml-auto flex items-center gap-1.5">{actions}</div>}
     </div>

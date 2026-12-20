@@ -29,18 +29,22 @@ Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`D
 ```tsx
 export interface BatteryData {
   /** Pack voltage, volts. ~1 Hz. */
-  voltage: number
+  voltage: number;
   /** State of charge, 0–100 %. ~1 Hz. */
-  percent?: number
+  percent?: number;
 }
 
-export function BatteryPanel({ data }: { data: BatteryData | undefined }): React.JSX.Element {
+export function BatteryPanel({
+  data,
+}: {
+  data: BatteryData | undefined;
+}): React.JSX.Element {
   // …
 }
 
 export function Battery(): React.JSX.Element {
-  const { battery } = useTelemetry()
-  return <BatteryPanel data={battery} />
+  const { battery } = useTelemetry();
+  return <BatteryPanel data={battery} />;
 }
 ```
 
@@ -56,12 +60,13 @@ Import the live widget into its screen in `src/shell/`: `MainScreen.tsx` (left a
 
 `<WidgetName>.stories.tsx` holds the fake data at the top, not exported (Storybook treats every named export as a story), and one story per state. At minimum:
 
-| State | What it covers |
-| ----- | -------------- |
-| normal | Typical values while everything works |
-| warning | Values that should draw attention (low battery, high current) |
-| link lost | Stale data after the radio link drops |
-| missing data | Fields that haven't arrived yet |
+| Story         | What it covers                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `Normal`      | Typical values while everything works                                                             |
+| `Warning`     | Values that should draw attention (low battery, high current)                                     |
+| `LinkLost`    | Stale data after the radio link drops                                                             |
+| `NoData`      | Nothing has arrived yet                                                                           |
+| `PartialData` | If the data type has optional fields: data is arriving but some aren't reported, so they show `—` |
 
 Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). A modal or other view the widget opens doesn't get stories of its own: open it from the panel story with the same data. Give a state a story when its modal is the only place it shows. Use the Storybook toolbar toggle to check each story in both control and viewer mode.
 
@@ -79,7 +84,7 @@ Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop
 Before opening a PR for a widget:
 
 - [ ] Data type fields are commented with units (and rates where known)
-- [ ] Stories for normal, warning, link lost and missing data
+- [ ] Stories for normal, warning, link lost and no data, and partial data if any field is optional
 - [ ] Each story looks right in both control and viewer mode
 - [ ] Controls are disabled in viewer mode
 - [ ] No hard-coded colors or sizes
