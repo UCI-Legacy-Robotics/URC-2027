@@ -82,7 +82,7 @@ source install/setup.bash
 ros2 run pi_stats pi_stats --ros-args -r __ns:=/telem_pi -p host:=telem_pi
 ```
 
-On the CAN Pi use `__ns:=/can_pi` and `host:=can_pi`. From any rover computer (`ROS_DOMAIN_ID=42`, see [Rover setup](../setup/rover.mdx#ros-domain)):
+On the CAN Pi use `__ns:=/can_pi` and `host:=can_pi`. From any rover computer (`ROS_DOMAIN_ID=42`, see [Rover setup](../setup/cyclonedds.mdx#set-up)):
 
 ```bash
 ros2 topic echo /can_pi/stats

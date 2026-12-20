@@ -67,7 +67,7 @@ The rover's MediaMTX must be running first. It isn't part of the ROS launch: it 
 | `front_camera.launch.py` | ZED wrapper + stream manager in `/zed/camera_container` | `camera_model` (`zed2i`), `test_source`, `intra_process`, `log_level` |
 | `arm_camera.launch.py` | `mjpeg_camera` + stream manager in `/arm_camera/camera_container` | `device`, `intra_process`, `log_level` |
 
-**On the Jetson** (after [importing the ZED wrapper](../setup/rover.mdx#third-party-packages-jetson-only)):
+**On the Jetson** (after [importing the ZED wrapper](../setup/rover-computers.mdx#clone-and-build-the-workspace)):
 
 ```bash
 ros2 launch rover_bringup video.launch.py arm_camera:=true   # both cameras
@@ -123,13 +123,7 @@ The arm camera is an OV9281 USB module. Things about it that are easy to get wro
 
 ## MediaMTX service
 
-The config, systemd unit and installer are in `rover_ros2_ws/src/bringup/rover_bringup/mediamtx/`. The config has one path per camera (`rover/front`, `rover/arm`). On the Jetson:
-
-```bash
-sudo rover_ros2_ws/src/bringup/rover_bringup/mediamtx/install.sh
-```
-
-It downloads the pinned MediaMTX release (checking its SHA-256) to `/usr/local/bin/mediamtx`, copies `mediamtx.yml` to `/etc/mediamtx/`, and enables and starts the `mediamtx` service. Rerun it after editing `mediamtx.yml`. `--uninstall` removes everything it installed.
+The config, systemd unit and installer are in `rover_ros2_ws/src/bringup/rover_bringup/mediamtx/`. The config has one path per camera (`rover/front`, `rover/arm`). Install it as in [Set up a rover computer](../setup/rover-computers.mdx#jetson-only-install-the-mediamtx-service).
 
 ```bash
 systemctl status mediamtx        # running?
@@ -140,4 +134,4 @@ sudo systemctl disable mediamtx  # don't start at boot
 
 With no stream published, MediaMTX sits idle, so it can stay on while you test other subsystems.
 
-To test on a laptop without installing the service, run a MediaMTX binary with this config directly, e.g. the base station's (see [GUI setup](../setup/gui.mdx#base-station-video)): `gui/backend/bin/mediamtx rover_ros2_ws/src/bringup/rover_bringup/mediamtx/mediamtx.yml`. Use a `ROS_DOMAIN_ID` other than the rover's (see [Rover setup](../setup/rover.mdx#ros-domain)).
+To test on a laptop without installing the service, run a MediaMTX binary with this config directly, e.g. the base station's (see [GUI setup](../setup/gui.mdx#base-station-video)): `gui/backend/bin/mediamtx rover_ros2_ws/src/bringup/rover_bringup/mediamtx/mediamtx.yml`. Use a `ROS_DOMAIN_ID` other than the rover's (see [Rover setup](../setup/cyclonedds.mdx#set-up)).

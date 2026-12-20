@@ -1,0 +1,90 @@
+---
+title: Dev machine
+description: Install Ubuntu 24.04 and ROS 2 Jazzy on your computer, then build and test the rover workspace.
+---
+
+ROS 2 Jazzy needs Ubuntu 24.04; on Windows, run it in WSL. Working only on the GUI doesn't need any of this: see [Base station setup](base-station.mdx).
+
+## Install
+
+<Steps>
+<Step>
+### Windows only: install Ubuntu 24.04 in WSL
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+Do the rest inside Ubuntu.
+</Step>
+<Step>
+### Install ROS 2 Jazzy
+
+Follow the [official guide](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html), installing `ros-jazzy-desktop` and `ros-dev-tools`.
+</Step>
+<Step>
+### Set up rosdep and your shell
+
+```bash
+sudo rosdep init   # first time only
+rosdep update
+echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
+```
+</Step>
+</Steps>
+
+## Build
+
+```bash
+git clone https://github.com/UCI-Legacy-Robotics/URC-2027.git
+cd URC-2027/rover_ros2_ws
+PIP_BREAK_SYSTEM_PACKAGES=1 rosdep install --from-paths src --ignore-src -y
+colcon build --symlink-install
+source install/setup.bash
+```
+
+`PIP_BREAK_SYSTEM_PACKAGES=1` lets rosdep install dependencies that only come from pip, such as pymavlink. Ubuntu 24.04 refuses system-wide pip installs without it.
+
+The ZED wrapper only builds on the Jetson (see [Clone and build the workspace](rover-computers.mdx#clone-and-build-the-workspace)). Everywhere else the workspace builds without it.
+
+## Test
+
+Before marking a PR ready, from `rover_ros2_ws/`:
+
+```bash
+colcon build --symlink-install --packages-up-to <your_package>
+colcon test --packages-select <your_package>
+colcon test-result --verbose
+```
+
+Then run it in sim or on hardware. If it builds for you but not for others, a dependency is missing from its `package.xml`.
+
+<Callout type="warn" title="On the rover's network">
+Use a ROS domain other than the rover's, e.g. `export ROS_DOMAIN_ID=77`, or your tests join the rover's ROS graph. See [Laptops on the rover's network](cyclonedds.mdx#laptops-on-the-rovers-network).
+</Callout>
+
+## Workspace layout
+
+```
+rover_ros2_ws/src/
+├── interfaces/       # shared custom msgs, srvs, actions
+├── description/      # URDF/xacro, meshes, ros2_control tags
+├── bringup/          # top-level launch + per-scenario configs
+├── embedded/         # hardware drivers: motors, cameras, sensors, science payload
+├── drive/            # teleop, ros2_control configs, Nav2
+├── arm/              # teleop, ros2_control configs, MoveIt, autonomous pickup
+├── science/          # science sequences, panorama
+├── cv/               # gesture, keyboard, object detection, ArUco
+├── rover_telemetry/  # package: data to base station, controls from base station
+└── external/         # git-ignored: third-party packages from rover.repos
+```
+
+Each folder groups related packages. Put a package directly inside its folder, e.g. `src/drive/drive_teleop/package.xml`; colcon finds it. Shared messages, services and actions go in `src/interfaces/`.
+
+## Check
+
+```bash
+ros2 interface show rover_interfaces/msg/JetsonStats
+```
+
+prints the message's fields once the workspace is built and sourced.

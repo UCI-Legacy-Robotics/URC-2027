@@ -1,0 +1,240 @@
+---
+title: Rover computers
+description: The rover's addresses, and setting up telempi, mainpi and the Jetson.
+---
+
+## Addresses
+
+The rover's computers and its 5 GHz radio share one Ethernet switch on `192.168.1.0/24`. The base station's 5 GHz radio links to the rover's, so the base station reaches each rover computer directly. What runs on each is in [System overview](../system/overview.mdx).
+
+| Machine | Address | Login |
+| ------- | ------- | ----- |
+| mainpi (Pi 4, CAN hat) | `192.168.1.30` | `pi` |
+| telempi (Pi 5) | `192.168.1.31` | `pi` |
+| Jetson Orin Nano | `192.168.1.67` | `jetson` |
+| Rover 5 GHz radio (Ubiquiti Rocket) | `192.168.1.21` | |
+| Base 5 GHz radio (Ubiquiti NanoBeam) | `192.168.1.20` | |
+| Base station | `192.168.1.50` | |
+
+```bash
+ssh pi@192.168.1.31
+```
+
+## Set up a rover computer
+
+telempi, mainpi and the Jetson are set up with the same steps. Where a step differs, pick the machine in its tabs; the other steps switch with it.
+
+<Callout type="warn" title="To confirm">
+On the Jetson: how its address is set, and the name of its wired interface (for CycloneDDS). On mainpi: which packages to build.
+</Callout>
+
+<Steps>
+<Step>
+### Install the OS
+
+The Pis run Ubuntu Server 24.04, not Raspberry Pi OS: ROS 2 Jazzy only has binary packages for Ubuntu.
+
+<Tabs groupId="rover-computer" persist items={['telempi', 'mainpi', 'Jetson']}>
+<Tab value="telempi">
+1. On your computer, install Raspberry Pi Imager and open it:
+
+   ```bash
+   sudo apt install rpi-imager
+   rpi-imager
+   ```
+
+2. For the device, choose **Raspberry Pi 5**.
+3. For the OS, choose **Other general-purpose OS → Ubuntu → Ubuntu Server 24.04 LTS (64-bit)**.
+4. For storage, choose the SD card.
+5. In **Edit settings → General**, set the hostname `telempi` and the user `pi` with a password.
+6. In **Edit settings → Services**, turn on SSH.
+7. Write the card, put it in the Pi, connect the Pi to the switch and power it on.
+8. From a computer on the switch, log in:
+
+   ```bash
+   ssh pi@192.168.1.31
+   ```
+</Tab>
+<Tab value="mainpi">
+1. On your computer, install Raspberry Pi Imager and open it:
+
+   ```bash
+   sudo apt install rpi-imager
+   rpi-imager
+   ```
+
+2. For the device, choose **Raspberry Pi 4**.
+3. For the OS, choose **Other general-purpose OS → Ubuntu → Ubuntu Server 24.04 LTS (64-bit)**.
+4. For storage, choose the SD card.
+5. In **Edit settings → General**, set the hostname `mainpi` and the user `pi` with a password.
+6. In **Edit settings → Services**, turn on SSH.
+7. Write the card, put it in the Pi, connect the Pi to the switch and power it on.
+8. From a computer on the switch, log in:
+
+   ```bash
+   ssh pi@192.168.1.30
+   ```
+</Tab>
+<Tab value="Jetson">
+The Jetson runs NVIDIA's JetPack 7, which is Ubuntu 24.04 with CUDA.
+
+1. Install JetPack 7.
+2. Install the ZED SDK 5.6 for JetPack 7 from Stereolabs.
+3. From a computer on the switch, log in:
+
+   ```bash
+   ssh jetson@192.168.1.67
+   ```
+</Tab>
+</Tabs>
+</Step>
+<Step>
+### Give eth0 its address
+
+`dhcp4: true` keeps internet working on the bench behind a laptop that shares its connection. The rover's switch has no DHCP server, so only the static address is used there.
+
+<Tabs groupId="rover-computer" persist items={['telempi', 'mainpi', 'Jetson']}>
+<Tab value="telempi">
+```bash
+sudo tee /etc/netplan/60-rover.yaml > /dev/null <<'EOF'
+network:
+  version: 2
+  ethernets:
+    eth0:
+      dhcp4: true
+      addresses: [192.168.1.31/24]
+EOF
+sudo chmod 600 /etc/netplan/60-rover.yaml
+sudo netplan apply
+ip -br addr show eth0
+```
+
+The last command should list `192.168.1.31/24`.
+</Tab>
+<Tab value="mainpi">
+```bash
+sudo tee /etc/netplan/60-rover.yaml > /dev/null <<'EOF'
+network:
+  version: 2
+  ethernets:
+    eth0:
+      dhcp4: true
+      addresses: [192.168.1.30/24]
+EOF
+sudo chmod 600 /etc/netplan/60-rover.yaml
+sudo netplan apply
+ip -br addr show eth0
+```
+
+The last command should list `192.168.1.30/24`.
+</Tab>
+<Tab value="Jetson">
+To confirm: how the Jetson's static address `192.168.1.67` is set.
+</Tab>
+</Tabs>
+</Step>
+<Step>
+### Install ROS 2 Jazzy
+
+Follow the [official guide](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) for Ubuntu, installing `ros-jazzy-ros-base` instead of `ros-jazzy-desktop`: the rover computers have no screen for RViz. Then:
+
+```bash
+sudo apt install ros-jazzy-ros-base ros-dev-tools
+sudo rosdep init
+rosdep update
+echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
+source ~/.bashrc
+```
+</Step>
+<Step>
+### Set up CycloneDDS
+
+Do every step in [CycloneDDS](cyclonedds.mdx#set-up), then come back here.
+</Step>
+<Step>
+### Clone and build the workspace
+
+```bash
+git clone https://github.com/UCI-Legacy-Robotics/URC-2027.git ~/URC-2027
+cd ~/URC-2027/rover_ros2_ws
+```
+
+Each computer builds only the packages it runs: the full workspace has Jetson-only packages that won't build on a Pi.
+
+<Tabs groupId="rover-computer" persist items={['telempi', 'mainpi', 'Jetson']}>
+<Tab value="telempi">
+```bash
+PIP_BREAK_SYSTEM_PACKAGES=1 rosdep install --from-paths src/interfaces src/rover_telemetry --ignore-src -y
+colcon build --symlink-install --packages-up-to rover_telemetry
+echo "source ~/URC-2027/rover_ros2_ws/install/setup.bash" >> ~/.bashrc
+```
+</Tab>
+<Tab value="mainpi">
+To confirm: the packages mainpi builds for drive.
+</Tab>
+<Tab value="Jetson">
+The Jetson also builds the [ZED ROS 2 wrapper](https://github.com/stereolabs/zed-ros2-wrapper). It isn't committed to this repo: [`rover.repos`](../../../rover_ros2_ws/rover.repos) pins its version, and `vcs` (from `ros-dev-tools`) fetches it into `src/external/`, which is git-ignored.
+
+```bash
+vcs import src < rover.repos
+PIP_BREAK_SYSTEM_PACKAGES=1 rosdep install --from-paths src --ignore-src -y
+MAKEFLAGS=-j4 colcon build --symlink-install --parallel-workers 2 --cmake-args -DCMAKE_BUILD_TYPE=Release
+echo "source ~/URC-2027/rover_ros2_ws/install/setup.bash" >> ~/.bashrc
+```
+
+The limits on parallel jobs stop the build running out of memory on the 8 GB Orin Nano. The wrapper's version must match the installed ZED SDK (`v5.6.0` for SDK 5.6). After an SDK upgrade, update the version in `rover.repos` and run `vcs import src < rover.repos` again.
+</Tab>
+</Tabs>
+</Step>
+<Step>
+### mainpi only: set up CAN
+
+Enable the CAN hat and bring `can0` up at boot: see [CAN](can.mdx#set-up).
+</Step>
+<Step>
+### telempi only: let pi open the radio
+
+```bash
+sudo usermod -aG dialout pi
+exit
+```
+
+Log back in with `ssh pi@192.168.1.31`. `groups` should now list `dialout`.
+</Step>
+<Step>
+### Jetson only: install jtop
+
+[`jetson_stats`](../rover/jetson-stats.mdx) reads the Jetson's stats from [jtop](https://github.com/rbonghi/jetson_stats), which runs as a root service. Install it system-wide so ROS's `python3` can import it, and let `jetson` talk to the service:
+
+```bash
+sudo apt install python3-pip
+sudo pip3 install -U jetson-stats --break-system-packages
+sudo systemctl restart jtop.service
+sudo usermod -aG jtop jetson
+exit
+```
+
+Log back in with `ssh jetson@192.168.1.67`, then check:
+
+```bash
+python3 -c "import jtop; print(jtop.__version__)"
+systemctl is-active jtop.service
+```
+
+The first prints jtop's version; the second prints `active`. jtop has no rosdep key, so `rosdep install` doesn't install it.
+</Step>
+<Step>
+### Jetson only: install the MediaMTX service
+
+MediaMTX serves the camera streams to the base station. It runs as a systemd service that starts at boot, separate from the ROS launch. The installer needs internet: it downloads the pinned MediaMTX release and checks its SHA-256.
+
+```bash
+cd ~/URC-2027
+sudo rover_ros2_ws/src/bringup/rover_bringup/mediamtx/install.sh
+```
+
+It installs `/usr/local/bin/mediamtx`, copies [`mediamtx.yml`](../../../rover_ros2_ws/src/bringup/rover_bringup/mediamtx/mediamtx.yml) to `/etc/mediamtx/`, and enables and starts the `mediamtx` service. It ends with `MediaMTX is running and starts at boot`.
+
+Rerun it after changing `mediamtx.yml` or the version pinned in `install.sh`. `sudo .../install.sh --uninstall` removes everything it installed.
+</Step>
+</Steps>

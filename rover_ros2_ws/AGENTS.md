@@ -1,6 +1,6 @@
 # Rover ROS 2 workspace
 
-ROS 2 Jazzy on Ubuntu 24.04 (WSL on Windows). Setup and layout are in `docs/content/setup/rover.mdx`; the system is in `docs/content/system/overview.mdx`.
+ROS 2 Jazzy on Ubuntu 24.04 (WSL on Windows). Setup and layout are in `docs/content/setup/dev-machine.mdx` and `docs/content/setup/rover-computers.mdx`; the system is in `docs/content/system/overview.mdx`.
 
 Run colcon from `rover_ros2_ws/`, never the repo root, so `build/`, `install/` and `log/` land here where they're ignored. Source `/opt/ros/jazzy/setup.bash` (and `install/setup.bash` after a build) in the same shell call.
 

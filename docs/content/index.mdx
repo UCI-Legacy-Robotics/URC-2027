@@ -1,54 +1,59 @@
 ---
-title: Overview
+title: Home
+description: Start, set up and work on the URC 2027 rover and base station.
 ---
 
-All project docs live in this folder (`docs/content/`). READMEs next to the code only hold a one-line description, the commands you run there, and links back here.
+<Cards>
+  <Card title="Start the rover or base station" href="/bringup">Which machine, which command, and how to check it works</Card>
+  <Card title="Set up your computer" href="/setup/dev-machine">Ubuntu or WSL, ROS 2 Jazzy, and building the workspace</Card>
+  <Card title="How it fits together" href="/system/overview">The rover computers, the two radio links and the base station</Card>
+  <Card title="Build a GUI widget" href="/base-station/writing-a-widget">In Storybook, against fake data</Card>
+</Cards>
 
-Read them on the docs site at **https://docs.legacyuci.com**, with search and one-page guides, or here on GitHub.
+## Bringup
 
-## Start here
+- [Bringup](bringup/index.mdx): every part of the rover and base station, the machine it runs on, and how to check it
+- [Telemetry](bringup/telemetry.mdx): rover stats to the base GUI over the 900 MHz radio
+- [Drive](bringup/drive.mdx): `ros2_control` on mainpi and teleop on telempi
+- [Cameras](bringup/cameras.mdx): the ZED 2i and arm camera streams from the Jetson
+- [Base station](bringup/base-station.mdx): the backend and the GUI app on the base laptop
+- Everything on one machine: [Jetson](bringup/machines/jetson.mdx), [telempi](bringup/machines/telempi.mdx), [mainpi](bringup/machines/mainpi.mdx), [base station](bringup/machines/base-station.mdx)
 
-| I want to… | Read |
-| ---------- | ---- |
-| Set up and run the telemetry link (comms) | [Comms setup](setup/comms.mdx) |
-| Set up and build the rover workspace | [Rover setup](setup/rover.mdx) |
-| Set up and run the GUI | [GUI setup](setup/gui.mdx) |
-| Understand how the system fits together | [System overview](system/overview.mdx) |
-| Build a GUI widget | [Writing a widget](gui/widgets.mdx) |
-| Open a PR | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| Write or change docs | [Writing docs](writing-docs.mdx) |
+## Setup
 
-## Contents
+- [Dev machine](setup/dev-machine.mdx): Ubuntu or WSL, ROS 2 Jazzy, building and testing the workspace
+- [Rover computers](setup/rover-computers.mdx): addresses, and setting up telempi, mainpi and the Jetson
+- [CycloneDDS](setup/cyclonedds.mdx): the ROS settings every rover computer needs, and joining the rover's ROS graph from a laptop
+- [CAN](setup/can.mdx): mainpi's CAN hat, `can0`, and reading and writing the bus
+- [Base station](setup/base-station.mdx): Node, pnpm and uv, MediaMTX, and the radio and controller settings
 
-**Setup**
+## System
 
-- [Comms](setup/comms.mdx): the rover computers, telempi and the radio link to the base station, top to bottom on one page
-- [Rover](setup/rover.mdx): the rover's computers and network, Ubuntu/WSL, ROS 2 Jazzy, setting up a Pi, building and testing the workspace
-- [GUI](setup/gui.mdx): Node, pnpm, uv, running and checking the frontend and backend
-
-**System**
-
-- [Overview](system/overview.mdx): rover computers, radio links and base station
+- [Overview](system/overview.mdx): what runs on which computer and what crosses each radio link
 - [Video](system/video.mdx): camera streams over 5 GHz
 - [Science](system/science.mdx): science sequences and panoramas
-- [MAVLink dialect](system/mavlink.mdx): message IDs, adding messages, regenerating code
 
-**Rover**
+## Rover
 
-- [Drive description](rover/drive-description.mdx): URDF frames, joints and known gaps
-- [Jetson stats](rover/jetson-stats.mdx): `jetson_stats` node, jtop install, `JetsonStats` message
-- [Pi stats](rover/pi-stats.mdx): `pi_stats` node on both Pis, vcgencmd install, throttle flags, `PiStats` message
-- [rover_telemetry](rover/rover-telemetry.mdx): the ROS ↔ MAVLink bridge on telempi, its parameters, running over the radio and testing without it
-- [Video stream manager](rover/video-stream-manager.mdx): camera topic to H.264 to MediaMTX, camera launch files, the arm OV9281 and `mjpeg_camera`
+- [ROS topics](rover/topics.mdx): every topic, linking to the package that publishes it
+- [`rover_telemetry`](rover/rover-telemetry.mdx): the ROS ↔ MAVLink bridge on telempi
+- [`jetson_stats`](rover/jetson-stats.mdx): the Jetson's load, temperatures and power
+- [`pi_stats`](rover/pi-stats.mdx): each Pi's load, temperature and throttle flags
+- [`video_stream_manager`](rover/video-stream-manager.mdx): camera images to H.264 and MediaMTX
+- [`mjpeg_camera`](rover/mjpeg-camera.mdx): the arm OV9281 camera's driver
+- [`drive_description`](rover/drive-description.mdx): the URDF's frames, joints and known gaps
 
-**GUI**
+## Base station
 
-- [Architecture](gui/architecture.mdx): control model, failsafes, shell, tech stack
-- [Writing a widget](gui/widgets.mdx)
-- [Design direction](gui/design.mdx)
-- [Video feed widget](gui/video-feed.mdx): reading the video tile and its stats graphs
-- [Base log](gui/base-log.mdx): the 900 MHz and 5 GHz stats the backend records, `base-log` to list runs and export time ranges
+- [MAVLink dialect](base-station/mavlink.mdx): every message on the 900 MHz link, and adding one
+- [Backend](base-station/backend.mdx): endpoints, WebSocket events, settings, the Xbox controller and 5 GHz radio
+- [Base log](base-station/base-log.mdx): the recorded radio stats, and exporting them
+- [GUI architecture](base-station/architecture.mdx): control and viewer mode, failsafes, screens, tech stack
+- [GUI design](base-station/design.mdx): the look, colors, data states and base components
+- [Writing a widget](base-station/writing-a-widget.mdx): folder, component, stories and checklist
+- [Widgets](base-station/widgets/index.mdx): every widget in the GUI, each with its own page
 
 ## Writing docs
 
-See [Writing docs](writing-docs.mdx) for where a page goes, its outline and the rules every page follows.
+- [Writing docs](writing-docs.mdx): where a page goes, its outline, and the rules every page follows
+- [Contributing](../../CONTRIBUTING.md): branches, commits and pull requests

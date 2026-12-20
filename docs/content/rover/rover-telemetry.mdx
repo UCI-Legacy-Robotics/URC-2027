@@ -83,11 +83,11 @@ colcon test --packages-select rover_telemetry && colcon test-result --verbose
 
 CMake runs pymavlink's `mavgen` on [`mavlink/rover.xml`](../../../mavlink/rover.xml) during `colcon build` and installs the result as `rover_telemetry.rover_dialect`. pymavlink's `mavutil` only knows the dialects it ships with, so the node replaces the connection's encoder with `rover_dialect`.
 
-pymavlink (rosdep key `python3-pymavlink-pip`) is needed to build and to run. Install it with rosdep as in [Rover setup](../setup/rover.mdx#build).
+pymavlink (rosdep key `python3-pymavlink-pip`) is needed to build and to run. Install it with rosdep as in [Rover setup](../setup/dev-machine.mdx#build).
 
 ## Run over the radio
 
-On telempi, with `jetson_stats` running on the Jetson and `pi_stats` on both Pis. The `pi` user must be in the `dialout` group to open the radio (see [Set up a Pi](../setup/rover.mdx#set-up-a-pi)).
+On telempi, with `jetson_stats` running on the Jetson and `pi_stats` on both Pis. The `pi` user must be in the `dialout` group to open the radio (see [Set up a Pi](../setup/rover-computers.mdx#set-up-a-rover-computer)).
 
 ```bash
 ls /dev/serial/by-id/

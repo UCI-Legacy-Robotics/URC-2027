@@ -21,17 +21,7 @@ Units are the ROS ones (bytes, °C, W, %). Any float jtop doesn't report is NaN.
 
 ## Install jtop (Jetson only)
 
-jtop runs as a root service (`jtop.service`) that reads sysfs; the node talks to it over `/run/jtop.sock`. Install it system-wide so ROS's `python3` can import it, then restart the service:
-
-```bash
-sudo pip3 install -U jetson-stats --break-system-packages
-sudo systemctl restart jtop.service
-python3 -c "import jtop; print(jtop.__version__)"
-```
-
-If the node logs a permission error on the socket, add the user to the `jtop` group and log in again: `sudo usermod -aG jtop $USER`.
-
-jtop has no rosdep key, so `package.xml` doesn't list it and `rosdep install` won't install it.
+jtop runs as a root service (`jtop.service`) that reads sysfs; the node talks to it over `/run/jtop.sock`. Install it as in [Set up a rover computer](../setup/rover-computers.mdx#jetson-only-install-jtop).
 
 ## Run and check
 
@@ -42,7 +32,7 @@ source install/setup.bash
 ros2 run jetson_stats jetson_stats
 ```
 
-In another shell on the Jetson (`ROS_DOMAIN_ID=42`, see [Rover setup](../setup/rover.mdx#ros-domain)):
+In another shell on the Jetson (`ROS_DOMAIN_ID=42`, see [Rover setup](../setup/cyclonedds.mdx#set-up)):
 
 ```bash
 ros2 topic echo /jetson/stats

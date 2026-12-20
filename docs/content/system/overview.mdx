@@ -4,7 +4,7 @@ title: System overview
 
 How the rover and the base station fit together.
 
-- **The rover runs ROS 2** (Jazzy) on three computers on one Ethernet switch: the Jetson, telempi and mainpi. ROS topics cross between them over the switch. See [Rover computers](../setup/rover.mdx#rover-computers) for addresses and setup.
+- **The rover runs ROS 2** (Jazzy) on three computers on one Ethernet switch: the Jetson, telempi and mainpi. ROS topics cross between them over the switch. See [Rover computers](../setup/rover-computers.mdx#addresses) for addresses and setup.
 - **telempi owns the 900 MHz link** and the drive commands, so the rover can still be driven and still reports to the base station when the Jetson throttles or crashes. Teleop goes base → 900 MHz → telempi → mainpi → CAN, never through the Jetson.
 - **`rover_telemetry` bridges ROS and MAVLink**, on telempi.
 - **The base station doesn't run ROS.** `gui/backend` decodes MAVLink from the radio and streams it to the GUI, which runs as an Electron app (the only control client) on the base laptop and as a read-only viewer in browsers on the base Wi-Fi. See [GUI architecture](../gui/architecture.mdx).
@@ -15,7 +15,7 @@ How the rover and the base station fit together.
 | Computer | Runs |
 | -------- | ---- |
 | Jetson Orin Nano | ZED 2i and arm cameras, CV, Nav2, panoramas, its own MediaMTX and media file server |
-| telempi (Pi 4) | `rover_telemetry` and the RFD900x, joystick to drive command, the drive command mux and link-loss failsafe, the science camera with its own MediaMTX and media file server |
+| telempi (Pi 5) | `rover_telemetry` and the RFD900x, joystick to drive command, the drive command mux and link-loss failsafe, the science camera with its own MediaMTX and media file server |
 | mainpi (Pi 4, CAN hat) | `ros2_control` and CAN: the only interface to the motor drivers and encoders |
 
 Which computer runs the science sequencer and the science payload nodes isn't decided yet.
