@@ -74,6 +74,7 @@ Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop
 
 - **Widgets don't import each other.** Shared types go in `data/`, shared helpers in `lib/`, shared pieces of UI in `components/ui/`.
 - **No commands in viewer mode.** Disable controls based on the mode flag. The backend blocks commands from viewers anyway, but the UI must not suggest viewers can control the rover.
+- **Same data states everywhere.** Show no data, stale data and a lost link with `FreshnessPill` and `StaleDim`, and work out staleness with `lib/freshness.ts`, as described in [Data states](design.md#data-states). Explain errors and warnings with `StatusNote`.
 - **Theme tokens only.** All colors, spacing and font sizes come from the Tailwind theme. Don't hard-code hex values or arbitrary pixel values.
 - **No runtime internet.** No CDNs, web fonts or online map tiles. Bundle everything.
 - **No new libraries** outside the [tech stack](architecture.md#tech-stack) without checking with Ethan.
