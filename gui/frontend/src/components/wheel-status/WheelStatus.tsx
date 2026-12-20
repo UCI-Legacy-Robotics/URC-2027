@@ -2,6 +2,7 @@ import { cn } from 'cn'
 import { DataField } from '@renderer/components/ui/DataField'
 import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
 import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
 import { useTelemetry } from '@renderer/data/telemetry'
@@ -71,7 +72,7 @@ function WheelTile({
             {pill.label}
           </StatusPill>
         </div>
-        <div className={cn('flex flex-col gap-1.5', stale && 'opacity-50')}>
+        <StaleDim stale={stale} className="flex flex-col gap-1.5">
           <DataField label="Speed" value={wheel?.speedMS?.toFixed(2)} unit="m/s" />
           <div className="grid grid-cols-2 gap-1.5">
             <DataField
@@ -87,7 +88,7 @@ function WheelTile({
               tone={wheel ? tempTone(wheel) : 'neutral'}
             />
           </div>
-        </div>
+        </StaleDim>
       </DialogTrigger>
       <WheelDetails
         name={name}
