@@ -103,11 +103,12 @@ export function VideoLinkDetails({ data }: { data: VideoLinkData | undefined }):
       <DetailHeader
         title="5 GHz link"
         actions={
-          freshness === 'live' && status ? (
-            <StatusPill tone={stateTone[status.state]}>{stateLabel[status.state]}</StatusPill>
-          ) : (
+          <>
             <FreshnessPill freshness={freshness} ageMs={ageMs} />
-          )
+            {freshness === 'live' && status && status.state !== 'ok' && (
+              <StatusPill tone={stateTone[status.state]}>{stateLabel[status.state]}</StatusPill>
+            )}
+          </>
         }
       >
         {link ? (

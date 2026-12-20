@@ -7,6 +7,7 @@ import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { StatusNote } from '@renderer/components/ui/StatusNote'
+import { StatusPill } from '@renderer/components/ui/StatusPill'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
 import { DialogContent } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
@@ -79,15 +80,16 @@ export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): 
   const status = data?.status
   const radio = freshRadio(status)
   const radioNote = radioStatusNote(status)
+  const freshness = linkFreshness(status)
   return (
     <DialogContent className="max-w-4xl">
       <DetailHeader
         title="900 MHz link"
         actions={
-          <FreshnessPill
-            freshness={linkFreshness(status)}
-            ageMs={status?.lastSeenMs ?? undefined}
-          />
+          <>
+            <FreshnessPill freshness={freshness} ageMs={status?.lastSeenMs ?? undefined} />
+            {freshness === 'live' && radioNote && <StatusPill tone="caution">No status</StatusPill>}
+          </>
         }
       >
         {status && (
@@ -106,10 +108,7 @@ export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): 
       </DetailHeader>
 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
-        <StaleDim
-          stale={linkFreshness(status) === 'lost'}
-          className="grid grid-cols-2 gap-x-6 gap-y-4"
-        >
+        <StaleDim stale={freshness === 'lost'} className="grid grid-cols-2 gap-x-6 gap-y-4">
           <DetailSection title="Base radio hears">
             <End end={radio?.local} />
           </DetailSection>

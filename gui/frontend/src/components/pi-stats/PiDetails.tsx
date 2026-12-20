@@ -7,6 +7,7 @@ import { ProgressBar } from '@renderer/components/ui/ProgressBar'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { StatusNote } from '@renderer/components/ui/StatusNote'
+import { StatusPill } from '@renderer/components/ui/StatusPill'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
 import { Uptime } from '@renderer/components/ui/Uptime'
 import { UsageBar } from '@renderer/components/ui/UsageBar'
@@ -14,7 +15,7 @@ import { DialogContent } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
 import type { PiName, PiSample, PiStats, PiThrottleFlags } from '@renderer/data/telemetryTypes'
 import type { PiData } from './PiStats'
-import { clockTone, piTitles, statsFreshness, tempTone } from './format'
+import { clockTone, piTitles, statsFreshness, tempTone, throttlePill } from './format'
 
 const charts: ChartSpec<PiSample>[] = [
   {
@@ -109,11 +110,17 @@ export function PiDetails({
 }): React.JSX.Element {
   const stats = data?.stats
   const freshness = statsFreshness(data)
+  const pill = stats && freshness === 'live' && throttlePill(stats)
   return (
     <DialogContent className="max-w-4xl">
       <DetailHeader
         title={piTitles[pi]}
-        actions={<FreshnessPill freshness={freshness} ageMs={data?.ageMs} />}
+        actions={
+          <>
+            <FreshnessPill freshness={freshness} ageMs={data?.ageMs} />
+            {pill && <StatusPill tone={pill.tone}>{pill.label}</StatusPill>}
+          </>
+        }
       >
         {stats && (
           <HeaderField label="Uptime">

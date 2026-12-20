@@ -38,7 +38,7 @@ Every widget shows the state of its data the same way, so an operator can tell a
 | Degraded, lost | A radio link isn't OK (the 900 MHz and 5 GHz panels) | Amber `DEGRADED 2.1s` or red `LOST 14s` with the time since the link was last good; values dimmed while lost |
 
 - **When data is stale** is decided in one place, `lib/freshness.ts`: after 3 missed updates, and never sooner than 3 s. A widget gives its source's update period (1 s for `JETSON_STATS`, 200 ms for `WHEEL_STATUS`, 2 s for the 5 GHz radio poll). Data that comes over the 900 MHz link is also stale whenever that link isn't OK (`roverFreshness`), since nothing newer can arrive.
-- **One pill next to the title.** The data state comes first; the widget's own pill shows only while its data is live, because a stale warning is old too.
+- **One pill next to the title.** The data state comes first; the widget's own pill shows only while its data is live, because a stale warning is old too. A detail modal's header shows the same pill as its panel.
 - **Backend down** shows only in the top bar, as a red `BACKEND DOWN` pill. The store drops all telemetry when the connection closes, so the widgets show `NO DATA` rather than old values that look live.
 - **Ages** read the same everywhere (`formatAge` in `lib/format.ts`): `4.2s` under 10 s, `42s` under a minute, `3m` under an hour (rounded down), then `1h 05m`.
 - **Errors and warnings in words**, such as why a value is missing or what a controller's state means, are a line of small text in the problem's color: red for an error, amber for a warning, gray for a hint (`StatusNote`).
