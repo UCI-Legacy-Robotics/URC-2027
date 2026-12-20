@@ -37,7 +37,6 @@ const connected = (
 
 /** Driving forward and turning right with the deadman held. */
 const driveEnabled: GamepadData = {
-  backend: 'up',
   status: connected(
     true,
     { leftX: 0, leftY: 0.62, rightX: 0.35, rightY: 0, leftTrigger: 0.84, rightTrigger: 0 },
@@ -47,7 +46,6 @@ const driveEnabled: GamepadData = {
 
 /** Sticks moved but the deadman released: the rover gets zeros. */
 const holdLt: GamepadData = {
-  backend: 'up',
   status: connected(false, {
     leftX: -0.2,
     leftY: 0.8,
@@ -60,15 +58,11 @@ const holdLt: GamepadData = {
 
 /** The backend is up but no controller is plugged into the base laptop. */
 const noController: GamepadData = {
-  backend: 'up',
   status: { connected: false, name: null, deadman: false, axes: null, buttons: null }
 }
 
-/** The backend isn't answering. */
-const backendDown: GamepadData = { backend: 'down' }
-
-/** The WebSocket hasn't opened yet. */
-const noData: GamepadData = { backend: 'unknown' }
+/** Nothing from the backend yet, or it's down (the top bar says which). */
+const noData: GamepadData = {}
 
 /** The main screen's right panel. */
 const rightPanel: Decorator = (Story) => (
@@ -89,7 +83,6 @@ type Story = StoryObj<typeof meta>
 export const DriveEnabled: Story = { args: { data: driveEnabled } }
 export const HoldLt: Story = { args: { data: holdLt } }
 export const NoController: Story = { args: { data: noController } }
-export const BackendDown: Story = { args: { data: backendDown } }
 export const NoData: Story = { args: { data: noData } }
 
 /** The DETAILS modal, open. */

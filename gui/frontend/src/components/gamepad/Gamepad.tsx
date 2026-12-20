@@ -1,6 +1,8 @@
+import { DetailsTrigger } from '@renderer/components/ui/DetailsTrigger'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
-import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
+import { Dialog } from '@renderer/components/ui/dialog'
 import { useGamepad } from '@renderer/data/gamepad'
 import type { GamepadStatus } from '@renderer/data/telemetryTypes'
 import { gamepadState } from './format'
@@ -8,9 +10,7 @@ import { GamepadDetails } from './GamepadDetails'
 import { AxisBar, Stick } from './Inputs'
 
 export interface GamepadData {
-  /** `down` while the backend's WebSocket is closed. */
-  backend: 'unknown' | 'up' | 'down'
-  /** The controller at 20 Hz. Missing until the first arrives. */
+  /** The controller at 20 Hz. Missing until the first arrives and while the backend is down. */
   status?: GamepadStatus
 }
 
@@ -33,10 +33,12 @@ export function GamepadPanel({ data }: { data: GamepadData | undefined }): React
           title="Gamepad"
           actions={
             <>
-              {state && <StatusPill tone={state.tone}>{state.label}</StatusPill>}
-              <DialogTrigger className="px-1 text-xs tracking-wider text-fg-muted uppercase hover:text-fg-strong focus-visible:text-primary focus-visible:outline-none">
-                Details
-              </DialogTrigger>
+              {state ? (
+                <StatusPill tone={state.tone}>{state.label}</StatusPill>
+              ) : (
+                <FreshnessPill freshness="none" />
+              )}
+              <DetailsTrigger />
             </>
           }
         />
@@ -59,6 +61,6 @@ export function GamepadPanel({ data }: { data: GamepadData | undefined }): React
 
 /** `GamepadPanel` fed from the backend's `/ws/gamepad`. */
 export function Gamepad(): React.JSX.Element {
-  const { backend, status } = useGamepad()
-  return <GamepadPanel data={{ backend, status }} />
+  const { status } = useGamepad()
+  return <GamepadPanel data={{ status }} />
 }

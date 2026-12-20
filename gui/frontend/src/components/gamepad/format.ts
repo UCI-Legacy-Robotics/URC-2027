@@ -6,7 +6,6 @@ import type { GamepadData } from './Gamepad'
 export function gamepadState(
   data: GamepadData | undefined
 ): { label: string; tone: StatusTone } | undefined {
-  if (data?.backend === 'down') return { label: 'Backend down', tone: 'fault' }
   const status = data?.status
   if (!status) return undefined
   if (!status.connected) return { label: 'No controller', tone: 'fault' }
