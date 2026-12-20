@@ -6,6 +6,7 @@ import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { ProgressBar } from '@renderer/components/ui/ProgressBar'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { StaleDim } from '@renderer/components/ui/StaleDim'
+import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
 import { Uptime } from '@renderer/components/ui/Uptime'
 import { UsageBar } from '@renderer/components/ui/UsageBar'
@@ -58,7 +59,11 @@ const flagRows: { flag: keyof PiThrottleFlags; label: string; tone: 'fault' | 'c
 function ThrottleTable({ stats }: { stats: PiStats }): React.JSX.Element {
   const throttle = stats.throttle
   if (!throttle) {
-    return <p className="font-mono text-xs text-fg-muted">unknown: vcgencmd not read</p>
+    return (
+      <StatusNote tone="caution" className="font-mono">
+        unknown: vcgencmd not read
+      </StatusNote>
+    )
   }
   return (
     <div className="grid grid-cols-[1fr_auto_auto] gap-x-6 gap-y-1 text-xs">

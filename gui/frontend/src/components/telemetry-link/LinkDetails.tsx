@@ -3,6 +3,7 @@ import { formatAge } from '@renderer/lib/format'
 import { marginTone } from '@renderer/lib/level'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
 import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
@@ -164,11 +165,11 @@ export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): 
           </Section>
         </div>
         {!radio && status && (
-          <p className="text-xs text-fg-muted">
+          <StatusNote tone="caution">
             {status.radio
               ? 'The radio stopped sending its status.'
               : 'No status from the radio: the RFD900x only sends one with MAVLink framing on (S6:MAVLINK=1), and never over UDP.'}
-          </p>
+          </StatusNote>
         )}
 
         <Section title="Last minute">

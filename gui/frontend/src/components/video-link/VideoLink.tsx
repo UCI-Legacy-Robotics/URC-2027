@@ -3,6 +3,7 @@ import { marginTone } from '@renderer/lib/level'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
 import { useTelemetry } from '@renderer/data/telemetry'
 import type { VideoRadioSample, VideoRadioStatus } from '@renderer/data/telemetryTypes'
@@ -57,7 +58,11 @@ export function VideoLinkPanel({ data }: { data: VideoLinkData | undefined }): R
           <DataField label="Capacity" value={video?.capacityMbps?.toFixed(0)} unit="Mb/s" />
           <DataField label="Rate" value={formatRate(video)} />
         </div>
-        {status?.detail && <p className="truncate text-xs text-fg-muted">{status.detail}</p>}
+        {status?.detail && (
+          <StatusNote tone={stateTone[status.state]} className="truncate">
+            {status.detail}
+          </StatusNote>
+        )}
       </div>
     </section>
   )

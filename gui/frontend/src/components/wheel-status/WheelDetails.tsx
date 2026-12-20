@@ -3,6 +3,7 @@ import { ArcGauge } from '@renderer/components/ui/ArcGauge'
 import { DetailHeader } from '@renderer/components/ui/DetailHeader'
 import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { StaleDim } from '@renderer/components/ui/StaleDim'
+import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { EventLog, type EventLogEntry } from '@renderer/components/ui/EventLog'
 import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
@@ -145,9 +146,9 @@ export function WheelDetails({
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <StaleDim stale={freshness === 'stale'} className="flex flex-col gap-4">
             {wheel && !reporting && (
-              <p className="text-xs text-fg-muted">
+              <StatusNote tone="caution">
                 The rover has had no status from this controller for 0.5 s.
-              </p>
+              </StatusNote>
             )}
             <div className="flex items-start gap-6">
               <div className="grid flex-1 grid-cols-4 gap-2">
@@ -215,10 +216,10 @@ export function WheelDetails({
               </div>
             </div>
             {wheel?.canState && canStateMeanings[wheel.canState] && (
-              <p className="text-xs text-fg-muted">
+              <StatusNote tone={canStateTones[wheel.canState]}>
                 CAN {canStateLabels[wheel.canState].toLowerCase()}:{' '}
                 {canStateMeanings[wheel.canState]}
-              </p>
+              </StatusNote>
             )}
           </StaleDim>
 

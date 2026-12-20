@@ -3,6 +3,7 @@ import { formatUptime } from '@renderer/lib/format'
 import { marginTone } from '@renderer/lib/level'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
 import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
@@ -137,8 +138,12 @@ export function VideoLinkDetails({ data }: { data: VideoLinkData | undefined }):
                   {link.linkUptimeS === null ? '—' : formatUptime(link.linkUptimeS)}
                 </HeaderField>
               </>
+            ) : status?.detail ? (
+              <StatusNote tone={stateTone[status.state]} className="truncate">
+                {status.detail}
+              </StatusNote>
             ) : (
-              (status?.detail ?? 'No data from the base radio')
+              'No data from the base radio'
             )}
           </div>
         </DialogDescription>

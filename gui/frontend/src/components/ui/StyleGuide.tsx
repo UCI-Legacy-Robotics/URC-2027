@@ -11,6 +11,7 @@ import { Dialog, DialogContent } from './dialog'
 import { FreshnessPill } from './FreshnessPill'
 import { SectionHeader } from './SectionHeader'
 import { StaleDim } from './StaleDim'
+import { StatusNote } from './StatusNote'
 import { RingGauge } from './RingGauge'
 import { StatusPill, type StatusTone } from './StatusPill'
 
@@ -248,6 +249,22 @@ export function StyleGuide(): React.JSX.Element {
             </Banner>
           ))}
         </div>
+      </Section>
+
+      <Section title="Status notes">
+        <div className="flex max-w-2xl flex-col gap-1">
+          <StatusNote tone="fault">
+            An error: what&apos;s wrong, e.g. a controller not answering
+          </StatusNote>
+          <StatusNote tone="caution">
+            A warning: what needs attention, e.g. a missing radio status
+          </StatusNote>
+          <StatusNote>A hint: why a value is missing or how something works</StatusNote>
+        </div>
+        <p className="text-xs text-fg-muted">
+          <code className="font-mono">StatusNote</code>: a line explaining an error (red), warning
+          (amber) or hint (gray) in a panel or detail modal.
+        </p>
       </Section>
 
       <Section title="Event log">
