@@ -13,6 +13,7 @@ import type { WheelLogEntry } from '@renderer/data/wheelLog'
 import type { Freshness } from '@renderer/lib/freshness'
 import {
   canStateLabels,
+  canStateMeanings,
   canStateTones,
   controlModeLabels,
   fullScale,
@@ -213,6 +214,12 @@ export function WheelDetails({
                 />
               </div>
             </div>
+            {wheel?.canState && canStateMeanings[wheel.canState] && (
+              <p className="text-xs text-fg-muted">
+                CAN {canStateLabels[wheel.canState].toLowerCase()}:{' '}
+                {canStateMeanings[wheel.canState]}
+              </p>
+            )}
           </StaleDim>
 
           <div className="grid grid-cols-2 gap-2">

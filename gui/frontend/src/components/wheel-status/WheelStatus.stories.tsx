@@ -128,7 +128,10 @@ const warning = live(
   )
 )
 
-/** The right back controller faulted on a motor error and its CAN is slow on the left middle. */
+/**
+ * The right back controller faulted on a motor error, the right front one stopped answering on
+ * CAN (hard block), and no drive command reached the left middle one in time (soft block).
+ */
 const fault = live(
   allDriving.map((wheel) => {
     if (wheel.wheel === 'rightBack') {
@@ -138,6 +141,9 @@ const fault = live(
         motorState: 'fault' as const,
         errors: ['motor' as const, 'motorCurrent' as const]
       }
+    }
+    if (wheel.wheel === 'rightFront') {
+      return { ...turning(wheel, 0), currentA: 0, canState: 'hardBlock' as const }
     }
     if (wheel.wheel === 'leftMiddle') return { ...wheel, canState: 'softBlock' as const }
     return wheel
