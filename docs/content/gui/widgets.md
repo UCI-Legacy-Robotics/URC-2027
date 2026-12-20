@@ -143,6 +143,7 @@ None of these send commands.
 - **Data:** `/ws/gamepad` at 20 Hz, read through `data/gamepad.ts`. See [Xbox controller](../setup/gui.md#xbox-controller) for how the backend reads the controller and what the deadman switch does.
 - **Header pill:** green `DRIVE ENABLED` while the left trigger (the deadman switch) is held, so stick input reaches the rover; amber `HOLD LT` while it's released and the rover gets zeros; red `NO CONTROLLER` when none is plugged into the base laptop; gray `NO DATA` until the backend sends the first status, and while it's down (the top bar shows `BACKEND DOWN`).
 - **Colors:** the stick dots and trigger bars are green while the deadman is held and gray while the rover gets zeros. Pressed buttons in the modal are amber.
+- **Stale:** when no status arrived for 3 s while the backend is still connected, the values dim, the dots and bars turn gray and a `STALE` pill shows their age in place of the header pill.
 
 ### Wheel status
 

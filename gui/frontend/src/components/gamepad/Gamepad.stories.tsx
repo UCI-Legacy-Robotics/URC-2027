@@ -61,6 +61,9 @@ const noController: GamepadData = {
   status: { connected: false, name: null, deadman: false, axes: null, buttons: null }
 }
 
+/** The backend is up but its gamepad stream stopped 4.2 s ago. */
+const stale: GamepadData = { ...driveEnabled, ageMs: 4200 }
+
 /** Nothing from the backend yet, or it's down (the top bar says which). */
 const noData: GamepadData = {}
 
@@ -83,6 +86,7 @@ type Story = StoryObj<typeof meta>
 export const DriveEnabled: Story = { args: { data: driveEnabled } }
 export const HoldLt: Story = { args: { data: holdLt } }
 export const NoController: Story = { args: { data: noController } }
+export const Stale: Story = { args: { data: stale } }
 export const NoData: Story = { args: { data: noData } }
 
 /** The DETAILS modal, open. */

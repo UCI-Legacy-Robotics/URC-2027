@@ -1,28 +1,30 @@
 import { DetailHeader } from '@renderer/components/ui/DetailHeader'
 import { DetailSection, HeaderField } from '@renderer/components/ui/DetailSection'
 import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
 import { DialogContent } from '@renderer/components/ui/dialog'
 import type { GamepadData } from './Gamepad'
-import { buttonGroups, gamepadState } from './format'
+import { buttonGroups, gamepadFreshness, gamepadState } from './format'
 import { AxisBar, Stick } from './Inputs'
 
 /** The gamepad detail modal: both sticks, a bar for every axis, and every button by group. */
 export function GamepadDetails({ data }: { data: GamepadData | undefined }): React.JSX.Element {
   const state = gamepadState(data)
+  const freshness = gamepadFreshness(data)
   const status = data?.status?.connected ? data.status : undefined
-  const live = status?.deadman ?? false
+  const live = freshness === 'live' && (status?.deadman ?? false)
   const axes = status?.axes
   return (
     <DialogContent className="max-w-3xl">
       <DetailHeader
         title="Gamepad"
         actions={
-          state ? (
+          freshness === 'live' && state ? (
             <StatusPill tone={state.tone}>{state.label}</StatusPill>
           ) : (
-            <FreshnessPill freshness="none" />
+            <FreshnessPill freshness={freshness} ageMs={data?.ageMs} />
           )
         }
       >
@@ -33,7 +35,10 @@ export function GamepadDetails({ data }: { data: GamepadData | undefined }): Rea
         )}
       </DetailHeader>
 
-      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
+      <StaleDim
+        stale={freshness === 'stale'}
+        className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3"
+      >
         <div className="grid grid-cols-3 gap-6">
           <DetailSection title="Left stick">
             <Stick x={axes?.leftX} y={axes?.leftY} live={live} />
@@ -73,7 +78,7 @@ export function GamepadDetails({ data }: { data: GamepadData | undefined }): Rea
             ))}
           </div>
         </DetailSection>
-      </div>
+      </StaleDim>
     </DialogContent>
   )
 }

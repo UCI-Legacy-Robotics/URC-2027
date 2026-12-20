@@ -1,6 +1,16 @@
 import type { StatusTone } from '@renderer/components/ui/StatusPill'
 import type { GamepadButtons } from '@renderer/data/telemetryTypes'
+import { freshness, type Freshness } from '@renderer/lib/freshness'
 import type { GamepadData } from './Gamepad'
+
+/** The backend sends the controller at 20 Hz, ms. */
+const periodMs = 50
+
+/** Whether there's a controller status yet and whether it's still arriving. */
+export function gamepadFreshness(data: GamepadData | undefined): Freshness {
+  if (!data?.status) return 'none'
+  return freshness(data.ageMs ?? 0, periodMs)
+}
 
 /** The header pill: whether stick input reaches the rover, and if not, why. */
 export function gamepadState(
