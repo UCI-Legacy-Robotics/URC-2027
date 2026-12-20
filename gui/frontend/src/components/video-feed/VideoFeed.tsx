@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
+import { SectionHeader } from '@renderer/components/ui/SectionHeader'
 import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
 import { Button } from '@renderer/components/ui/button'
 import type { VideoConnectionState, VideoFaultCause, VideoFeedData, VideoStats } from './types'
@@ -220,34 +222,45 @@ export function VideoFeedTile({
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-panel">
-      <header className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-2">
-        <span className="truncate text-xs font-semibold tracking-wider text-fg-strong uppercase">
-          {path}
-        </span>
-        {data && <StatusPill tone={tone[data.state]}>{data.state}</StatusPill>}
-        <span className="min-w-0 flex-1 truncate text-right font-mono text-xs text-fg-muted">
-          {playing && data.stats ? formatStats(data.stats) : ''}
-        </span>
-        <Button variant="outline" size="xs" title="Reconnect to the stream now" onClick={reload}>
-          RELOAD
-        </Button>
-        <Button
-          variant={showStats ? 'secondary' : 'outline'}
-          size="xs"
-          aria-expanded={showStats}
-          onClick={() => setShowStats(!showStats)}
-        >
-          STATS
-        </Button>
-        <Button
-          variant={editing ? 'secondary' : 'outline'}
-          size="xs"
-          aria-expanded={editing}
-          onClick={() => setEditing(!editing)}
-        >
-          SOURCE
-        </Button>
-      </header>
+      <SectionHeader
+        title={path}
+        actions={
+          <>
+            {data ? (
+              <StatusPill tone={tone[data.state]}>{data.state}</StatusPill>
+            ) : (
+              <FreshnessPill freshness="none" />
+            )}
+            <span className="min-w-0 truncate font-mono text-xs text-fg-muted">
+              {playing && data.stats ? formatStats(data.stats) : ''}
+            </span>
+            <Button
+              variant="outline"
+              size="xs"
+              title="Reconnect to the stream now"
+              onClick={reload}
+            >
+              RELOAD
+            </Button>
+            <Button
+              variant={showStats ? 'secondary' : 'outline'}
+              size="xs"
+              aria-expanded={showStats}
+              onClick={() => setShowStats(!showStats)}
+            >
+              STATS
+            </Button>
+            <Button
+              variant={editing ? 'secondary' : 'outline'}
+              size="xs"
+              aria-expanded={editing}
+              onClick={() => setEditing(!editing)}
+            >
+              SOURCE
+            </Button>
+          </>
+        }
+      />
       {editing && <SourceForm tile={tile} onDone={() => setEditing(false)} />}
       <div
         ref={bodyRef}
