@@ -53,10 +53,10 @@ export function GamepadDetails({ data }: { data: GamepadData | undefined }): Rea
           <DetailSection title="Triggers">
             <AxisBar label="LT" value={axes?.leftTrigger} live={live} />
             <AxisBar label="RT" value={axes?.rightTrigger} live={live} />
-            <p className="text-xs text-fg-muted">
+            <StatusNote>
               LT is the deadman switch: while it&apos;s released, the rover gets every stick and
               trigger as 0.
-            </p>
+            </StatusNote>
           </DetailSection>
         </div>
 

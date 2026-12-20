@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
+import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
 import { Button } from '@renderer/components/ui/button'
 import type { VideoConnectionState, VideoFaultCause, VideoFeedData, VideoStats } from './types'
@@ -170,21 +171,17 @@ function StatusOverlay({ data, path }: { data: VideoFeedData; path: string }): R
       {cause && (
         <>
           <span className="text-sm text-fault">{cause[0]}</span>
-          <span className="mb-2 text-xs text-fg">{cause[1]}</span>
+          <StatusNote className="mb-2">{cause[1]}</StatusNote>
         </>
       )}
-      <span
-        className={
-          cause
-            ? 'text-xs text-fg-muted'
-            : data.state === 'failed'
-              ? 'text-sm text-fault'
-              : 'text-sm text-fg-strong'
-        }
-      >
-        {headline}
-      </span>
-      {detail && <span className="text-xs text-fg-muted">{detail}</span>}
+      {cause ? (
+        <StatusNote>{headline}</StatusNote>
+      ) : (
+        <span className={data.state === 'failed' ? 'text-sm text-fault' : 'text-sm text-fg-strong'}>
+          {headline}
+        </span>
+      )}
+      {detail && <StatusNote>{detail}</StatusNote>}
       <span className="font-mono text-xs text-fg-muted opacity-60">{data.whepUrl}</span>
     </div>
   )
