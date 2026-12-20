@@ -9,6 +9,7 @@ import {
 } from 'fumadocs-ui/layouts/docs/page';
 import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
+import { PageIndex } from '@/components/page-index';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { getPageImageUrl, gitConfig } from '@/lib/shared';
@@ -37,6 +38,8 @@ export default async function Page(props: PageProps<'/[[...slug]]'>) {
           components={getMDXComponents({
             // this allows you to link to other pages with relative file paths
             a: createRelativeLink(source, page),
+            // Passed here, not in components/mdx.tsx: it reads the page tree, and the compiled pages import that file.
+            PageIndex,
           })}
         />
       </DocsBody>

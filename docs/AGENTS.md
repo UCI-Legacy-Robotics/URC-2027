@@ -7,7 +7,7 @@ Run from `docs/`: `pnpm dev`, `pnpm build`, `pnpm types:check`, `pnpm lint`. CI 
 ## What you may change without asking
 
 - Update facts in an existing section in the same change as the code they describe, and add rows to existing tables.
-- Add a reference page for a new package or widget, following the reference outline in `writing-docs.mdx`, and list it in `meta.json` and the home page.
+- Add a reference page for a new package or widget, following the reference outline in `writing-docs.mdx`, and list it in `meta.json` (the home page lists it from there).
 
 Ask the user first before anything else: a new page of another type, a new section, moving or renaming a page, rewriting a page, deleting content, or using a component not listed in `writing-docs.mdx`. List every docs change in the PR description.
 
