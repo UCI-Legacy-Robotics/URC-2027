@@ -1,4 +1,4 @@
-import { StatusPill, type StatusTone } from '@renderer/components/ui/StatusPill'
+import { StatusPill } from '@renderer/components/ui/StatusPill'
 import { useTelemetry } from '@renderer/data/telemetry'
 import type {
   LinkState,
@@ -6,6 +6,9 @@ import type {
   VideoLinkStatus,
   VideoRadioStatus
 } from '@renderer/data/telemetryTypes'
+import { formatAge } from '@renderer/lib/format'
+import { freshness } from '@renderer/lib/freshness'
+import { linkStateTone } from '@renderer/lib/level'
 
 export interface RadioLink {
   state: LinkState
@@ -17,21 +20,12 @@ export interface RadioLink {
 
 /** Updated about once per second. */
 export interface LinkStatusData {
+  /** This window's WebSocket to the backend. Every other value is missing while it's `down`. */
+  backend?: 'unknown' | 'up' | 'down'
   /** 900 MHz RFD900x link: MAVLink telemetry and all commands. Missing until first heard. */
   telemetry?: RadioLink
   /** 5 GHz link: video and media files. Missing until first heard. */
   video?: RadioLink
-}
-
-const tone: Record<LinkState, StatusTone> = {
-  ok: 'ok',
-  degraded: 'caution',
-  lost: 'fault'
-}
-
-/** "0.4s", "12s": time since the last packet, shown once a link isn't healthy. */
-function formatAge(ms: number): string {
-  return ms < 10_000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms / 1000)}s`
 }
 
 function LinkPill({ label, link }: { label: string; link?: RadioLink }): React.JSX.Element {
@@ -39,7 +33,7 @@ function LinkPill({ label, link }: { label: string; link?: RadioLink }): React.J
     return <StatusPill tone="neutral">{label} —</StatusPill>
   }
   return (
-    <StatusPill tone={tone[link.state]}>
+    <StatusPill tone={linkStateTone[link.state]}>
       {label} {link.state}
       {link.state !== 'ok' && link.lastSeenMs !== undefined && (
         <span className="opacity-70">{formatAge(link.lastSeenMs)}</span>
@@ -51,10 +45,14 @@ function LinkPill({ label, link }: { label: string; link?: RadioLink }): React.J
   )
 }
 
-/** Health of the 900 MHz telemetry and 5 GHz video links. Read-only: sends no commands. */
+/**
+ * Health of the backend connection and the 900 MHz telemetry and 5 GHz video links. Read-only:
+ * sends no commands.
+ */
 export function LinkStatusPills({ data }: { data: LinkStatusData | undefined }): React.JSX.Element {
   return (
     <div className="flex items-center gap-2">
+      {data?.backend === 'down' && <StatusPill tone="fault">Backend down</StatusPill>}
       <LinkPill label="900 MHz" link={data?.telemetry} />
       <LinkPill label="5 GHz" link={data?.video} />
     </div>
@@ -76,8 +74,8 @@ function videoRadioLink(
 
 function telemetryRadioLink(link: TelemetryLinkStatus | undefined): RadioLink | undefined {
   if (!link || link.lastSeenMs === null) return undefined
-  // RADIO_STATUS older than a few seconds no longer describes the link.
-  const radio = link.radio && link.radio.ageMs <= 3000 ? link.radio : undefined
+  // RADIO_STATUS, about 1 Hz, no longer describes the link once it stops arriving.
+  const radio = link.radio && freshness(link.radio.ageMs, 1000) === 'live' ? link.radio : undefined
   return {
     state: link.state,
     lastSeenMs: link.lastSeenMs,
@@ -86,14 +84,18 @@ function telemetryRadioLink(link: TelemetryLinkStatus | undefined): RadioLink | 
 }
 
 /**
- * `LinkStatusPills` fed from the backend: 900 MHz from its MAVLink link health, 5 GHz from
+ * `LinkStatusPills` fed from the backend: its own connection from the telemetry WebSocket, 900 MHz from its MAVLink link health, 5 GHz from
  * its rover probe.
  */
 export function LinkStatus(): React.JSX.Element {
-  const { link, videoLink, videoRadio } = useTelemetry()
+  const { backend, link, videoLink, videoRadio } = useTelemetry()
   return (
     <LinkStatusPills
-      data={{ telemetry: telemetryRadioLink(link), video: videoRadioLink(videoLink, videoRadio) }}
+      data={{
+        backend,
+        telemetry: telemetryRadioLink(link),
+        video: videoRadioLink(videoLink, videoRadio)
+      }}
     />
   )
 }
