@@ -1,8 +1,13 @@
-/** "0.4s", "12s", "3m": how old a reading is. */
+/**
+ * "4.2s", "42s", "3m", "1h 05m": how old a reading is. Seconds under a minute, with a decimal
+ * under 10 s; whole minutes (rounded down) under an hour; then hours and minutes.
+ */
 export function formatAge(ms: number): string {
-  if (ms < 10_000) return `${(ms / 1000).toFixed(1)}s`
-  if (ms < 120_000) return `${Math.round(ms / 1000)}s`
-  return `${Math.round(ms / 60_000)}m`
+  if (ms < 10_000) return `${(Math.floor(ms / 100) / 10).toFixed(1)}s`
+  if (ms < 60_000) return `${Math.floor(ms / 1000)}s`
+  if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m`
+  const minutes = Math.floor(ms / 60_000) % 60
+  return `${Math.floor(ms / 3_600_000)}h ${String(minutes).padStart(2, '0')}m`
 }
 
 /** "42s", "11m 05s", "1h 00m 12s", "3d 4h 05m 12s". */

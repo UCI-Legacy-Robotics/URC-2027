@@ -3,6 +3,15 @@ import { ArcGauge } from './ArcGauge'
 import { Banner } from './Banner'
 import { EventLog } from './EventLog'
 import { Button } from './button'
+import { HeaderField } from './DetailSection'
+import { DetailHeader } from './DetailHeader'
+import { DetailsTrigger } from './DetailsTrigger'
+import { DataField } from './DataField'
+import { Dialog, DialogContent } from './dialog'
+import { FreshnessPill } from './FreshnessPill'
+import { SectionHeader } from './SectionHeader'
+import { StaleDim } from './StaleDim'
+import { StatusNote } from './StatusNote'
 import { RingGauge } from './RingGauge'
 import { StatusPill, type StatusTone } from './StatusPill'
 
@@ -171,6 +180,73 @@ export function StyleGuide(): React.JSX.Element {
         </div>
       </Section>
 
+      <Section title="Data freshness">
+        <div className="flex flex-wrap items-start gap-6">
+          {(
+            [
+              ['No data', 'none', undefined],
+              ['Live', 'live', 400],
+              ['Stale', 'stale', 14_000],
+              ['Degraded link', 'degraded', 2_100],
+              ['Lost link', 'lost', 14_000]
+            ] as const
+          ).map(([title, freshness, ageMs]) => (
+            <div key={title} className="w-56 border border-border bg-panel">
+              <SectionHeader
+                title={title}
+                actions={<FreshnessPill freshness={freshness} ageMs={ageMs} />}
+              />
+              <StaleDim
+                stale={freshness === 'stale' || freshness === 'lost'}
+                className="grid grid-cols-2 gap-2 p-2"
+              >
+                <DataField label="Temp" value={ageMs && '48.2'} unit="°C" />
+                <DataField label="Power" value={ageMs && '11.6'} unit="W" />
+              </StaleDim>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-fg-muted">
+          <code className="font-mono">FreshnessPill</code> in the header and{' '}
+          <code className="font-mono">StaleDim</code> around the values, from{' '}
+          <code className="font-mono">lib/freshness.ts</code>: no data until the first message,
+          stale after 3 missed updates (at least 3 s) or while the 900 MHz link isn&apos;t ok. Link
+          panels pass their link state instead: degraded, or lost (dimmed).
+        </p>
+      </Section>
+
+      <Section title="Detail modal">
+        <Dialog>
+          <div className="flex max-w-2xl flex-col gap-4">
+            <div className="w-56 border border-border bg-panel">
+              <SectionHeader title="Widget" actions={<DetailsTrigger />} />
+            </div>
+            <div className="border border-border bg-panel">
+              <DetailHeader
+                title="Widget"
+                actions={<FreshnessPill freshness="stale" ageMs={14_000} />}
+              >
+                <HeaderField label="Mode">MAXN_SUPER</HeaderField>
+                <HeaderField label="Uptime">1h 05m 39s</HeaderField>
+              </DetailHeader>
+            </div>
+            <div className="border border-border bg-panel">
+              <DetailHeader title="Widget" actions={<FreshnessPill freshness="none" />} />
+            </div>
+          </div>
+          <DialogContent>
+            <DetailHeader title="Widget">
+              <HeaderField label="Uptime">1h 05m 39s</HeaderField>
+            </DetailHeader>
+            <p className="p-3 text-xs">The widget&apos;s values and graphs.</p>
+          </DialogContent>
+        </Dialog>
+        <p className="text-xs text-fg-muted">
+          <code className="font-mono">DetailsTrigger</code> in a widget&apos;s header opens its
+          modal; <code className="font-mono">DetailHeader</code> is the modal&apos;s top row.
+        </p>
+      </Section>
+
       <Section title="Banners">
         <div className="flex max-w-2xl flex-col gap-2">
           {tones.map((tone) => (
@@ -179,6 +255,22 @@ export function StyleGuide(): React.JSX.Element {
             </Banner>
           ))}
         </div>
+      </Section>
+
+      <Section title="Status notes">
+        <div className="flex max-w-2xl flex-col gap-1">
+          <StatusNote tone="fault">
+            An error: what&apos;s wrong, e.g. a controller not answering
+          </StatusNote>
+          <StatusNote tone="caution">
+            A warning: what needs attention, e.g. a missing radio status
+          </StatusNote>
+          <StatusNote>A hint: why a value is missing or how something works</StatusNote>
+        </div>
+        <p className="text-xs text-fg-muted">
+          <code className="font-mono">StatusNote</code>: a line explaining an error (red), warning
+          (amber) or hint (gray) in a panel or detail modal.
+        </p>
       </Section>
 
       <Section title="Event log">

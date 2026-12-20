@@ -287,8 +287,12 @@ export type MotorState = 'disabled' | 'enabled' | 'estop' | 'fault'
 export type MotorControlMode = 'none' | 'dutyCycle' | 'current' | 'velocity' | 'position'
 
 /**
- * How the CAN Pi's CAN manager is treating a motor controller: `softBlock` and `hardBlock`
- * when it has stopped answering.
+ * How the CAN Pi's CAN manager is treating a motor controller (`ROVER_CAN_STATE`):
+ * - `normal`: it sends the controller drive's commands
+ * - `softBlock`: no new command from drive within the control timeout, so it sends 0 velocity
+ *   instead; the controller is still answering. Clears on the next command.
+ * - `hardBlock`: no CAN frames from the controller within the receive timeout, so it stops
+ *   sending to it. Clears after 3 frames from the controller.
  */
 export type MotorCanState = 'normal' | 'softBlock' | 'hardBlock'
 

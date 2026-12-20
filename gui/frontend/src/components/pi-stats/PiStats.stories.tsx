@@ -118,6 +118,9 @@ const linkLost: PiStatsData = {
   can: { ...live(canBusy), ageMs: 14_000, link: 'lost' }
 }
 
+/** Neither Pi has sent anything yet, e.g. right after startup. */
+const noData: PiStatsData = { telem: { history: [] }, can: { history: [] } }
+
 /** The CAN Pi isn't sending: off, or pi_stats not running there. */
 const canMissing: PiStatsData = { telem: live(telemIdle), can: { history: [] } }
 
@@ -148,5 +151,6 @@ export const UnderVoltage: Story = { args: { data: underVoltage } }
 export const Throttled: Story = { args: { data: throttled } }
 export const SinceBoot: Story = { args: { data: sinceBoot } }
 export const LinkLost: Story = { args: { data: linkLost } }
+export const NoData: Story = { args: { data: noData } }
 export const CanPiMissing: Story = { args: { data: canMissing } }
 export const NoVcgencmd: Story = { args: { data: noVcgencmd } }

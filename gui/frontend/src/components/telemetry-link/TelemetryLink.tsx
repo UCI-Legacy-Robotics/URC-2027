@@ -1,13 +1,17 @@
 import { DataField } from '@renderer/components/ui/DataField'
+import { DetailsTrigger } from '@renderer/components/ui/DetailsTrigger'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { formatAge } from '@renderer/lib/format'
-import { marginTone } from '@renderer/lib/level'
+import { marginTone, worstMargin } from '@renderer/lib/level'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
+import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
-import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
+import { Dialog } from '@renderer/components/ui/dialog'
 import { useTelemetry } from '@renderer/data/telemetry'
 import type { LinkSample, TelemetryLinkStatus } from '@renderer/data/telemetryTypes'
-import { formatRate, freshRadio, lossTone, stateTone } from './format'
+import { formatRate, freshRadio, linkFreshness, lossTone, radioStatusNote } from './format'
 import { LinkDetails } from './LinkDetails'
 
 export interface TelemetryLinkData {
@@ -29,10 +33,9 @@ export function TelemetryLinkPanel({
 }): React.JSX.Element {
   const status = data?.status
   const radio = freshRadio(status)
-  const margins = [radio?.local.marginDb, radio?.remote.marginDb].filter(
-    (db): db is number => db !== null && db !== undefined
-  )
-  const margin = margins.length ? Math.min(...margins) : null
+  const margin = worstMargin(radio?.local.marginDb, radio?.remote.marginDb)
+  const freshness = linkFreshness(status)
+  const radioNote = radioStatusNote(status)
 
   return (
     <section>
@@ -41,19 +44,18 @@ export function TelemetryLinkPanel({
           title="900 MHz link"
           actions={
             <>
-              {status && status.state !== 'ok' && (
-                <StatusPill tone={stateTone[status.state]}>{status.state}</StatusPill>
+              <FreshnessPill freshness={freshness} ageMs={status?.lastSeenMs ?? undefined} />
+              {freshness === 'live' && radioNote && (
+                <StatusPill tone="caution">No status</StatusPill>
               )}
-              <DialogTrigger className="px-1 text-xs tracking-wider text-fg-muted uppercase hover:text-fg-strong focus-visible:text-primary focus-visible:outline-none">
-                Details
-              </DialogTrigger>
+              <DetailsTrigger />
             </>
           }
         />
         <LinkDetails data={data} />
       </Dialog>
 
-      <div className="flex flex-col gap-3 p-2">
+      <StaleDim stale={freshness === 'lost'} className="flex flex-col gap-3 p-2">
         <div className="grid grid-cols-4 items-center gap-2">
           <RingGauge
             label="Loss"
@@ -87,7 +89,8 @@ export function TelemetryLinkPanel({
             }
           />
         </div>
-      </div>
+        {radioNote && <StatusNote tone="caution">{radioNote}</StatusNote>}
+      </StaleDim>
     </section>
   )
 }

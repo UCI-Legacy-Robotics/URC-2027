@@ -8,6 +8,17 @@ import type {
   Wheel,
   WheelName
 } from '@renderer/data/telemetryTypes'
+import { roverFreshness, type Freshness } from '@renderer/lib/freshness'
+import type { WheelStatusData } from './WheelStatus'
+
+/** `WHEEL_STATUS` arrives at 5 Hz while drive is running, ms. */
+const periodMs = 200
+
+/** Whether there's wheel status yet and whether it's still arriving. */
+export function statusFreshness(data: WheelStatusData | undefined): Freshness {
+  if (!data?.wheels) return 'none'
+  return roverFreshness(data.ageMs ?? 0, data.link, periodMs)
+}
 
 /** Where each gauge in the details modal is full. */
 export const fullScale = {
@@ -79,6 +90,13 @@ export const canStateLabels: Record<MotorCanState, string> = {
   hardBlock: 'Hard block'
 }
 
+/** What a CAN state means for the wheel; null when there's nothing to explain. */
+export const canStateMeanings: Record<MotorCanState, string | null> = {
+  normal: null,
+  softBlock: 'No drive command arrived in time, so the CAN Pi is sending 0 velocity.',
+  hardBlock: 'The controller stopped answering on CAN, so the CAN Pi stopped sending to it.'
+}
+
 export const canStateTones: Record<MotorCanState, StatusTone> = {
   normal: 'ok',
   softBlock: 'caution',
@@ -92,12 +110,12 @@ function attentionWarnings(wheel: Wheel): MotorWarning[] {
 
 /** The wheel's one pill, most urgent first. */
 export function wheelPill(wheel: Wheel | undefined): { label: string; tone: StatusTone } {
-  if (!wheel?.reporting) return { label: 'No status', tone: 'neutral' }
+  if (!wheel?.reporting) return { label: 'No status', tone: 'caution' }
   if (wheel.motorState === 'estop') return { label: 'E-stop', tone: 'fault' }
   if (wheel.motorState === 'fault') return { label: 'Fault', tone: 'fault' }
   if (wheel.errors?.length) return { label: 'Error', tone: 'fault' }
-  if (wheel.canState === 'hardBlock') return { label: 'CAN lost', tone: 'fault' }
-  if (wheel.canState === 'softBlock') return { label: 'CAN slow', tone: 'caution' }
+  if (wheel.canState === 'hardBlock') return { label: 'No reply', tone: 'fault' }
+  if (wheel.canState === 'softBlock') return { label: 'No cmd', tone: 'caution' }
   if (attentionWarnings(wheel).length) return { label: 'Warning', tone: 'caution' }
   if (wheel.motorState === 'disabled') return { label: 'Off', tone: 'neutral' }
   return { label: 'OK', tone: 'ok' }

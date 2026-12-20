@@ -1,17 +1,21 @@
+import { DetailsTrigger } from '@renderer/components/ui/DetailsTrigger'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
-import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
+import { Dialog } from '@renderer/components/ui/dialog'
 import { useGamepad } from '@renderer/data/gamepad'
 import type { GamepadStatus } from '@renderer/data/telemetryTypes'
-import { gamepadState } from './format'
+import { ageSince } from '@renderer/lib/freshness'
+import { gamepadFreshness, gamepadState } from './format'
 import { GamepadDetails } from './GamepadDetails'
 import { AxisBar, Stick } from './Inputs'
 
 export interface GamepadData {
-  /** `down` while the backend's WebSocket is closed. */
-  backend: 'unknown' | 'up' | 'down'
-  /** The controller at 20 Hz. Missing until the first arrives. */
+  /** The controller at 20 Hz. Missing until the first arrives and while the backend is down. */
   status?: GamepadStatus
+  /** Age of `status`, ms. */
+  ageMs?: number
 }
 
 /**
@@ -22,8 +26,9 @@ export interface GamepadData {
  */
 export function GamepadPanel({ data }: { data: GamepadData | undefined }): React.JSX.Element {
   const state = gamepadState(data)
+  const freshness = gamepadFreshness(data)
   const status = data?.status?.connected ? data.status : undefined
-  const live = status?.deadman ?? false
+  const live = freshness === 'live' && (status?.deadman ?? false)
   const axes = status?.axes
 
   return (
@@ -33,17 +38,18 @@ export function GamepadPanel({ data }: { data: GamepadData | undefined }): React
           title="Gamepad"
           actions={
             <>
-              {state && <StatusPill tone={state.tone}>{state.label}</StatusPill>}
-              <DialogTrigger className="px-1 text-xs tracking-wider text-fg-muted uppercase hover:text-fg-strong focus-visible:text-primary focus-visible:outline-none">
-                Details
-              </DialogTrigger>
+              <FreshnessPill freshness={freshness} ageMs={data?.ageMs} />
+              {freshness === 'live' && state && (
+                <StatusPill tone={state.tone}>{state.label}</StatusPill>
+              )}
+              <DetailsTrigger />
             </>
           }
         />
         <GamepadDetails data={data} />
       </Dialog>
 
-      <div className="flex flex-col gap-3 p-2">
+      <StaleDim stale={freshness === 'stale'} className="flex flex-col gap-3 p-2">
         <div className="grid grid-cols-2 gap-3">
           <Stick label="Left" x={axes?.leftX} y={axes?.leftY} live={live} />
           <Stick label="Right" x={axes?.rightX} y={axes?.rightY} live={live} />
@@ -52,13 +58,13 @@ export function GamepadPanel({ data }: { data: GamepadData | undefined }): React
           <AxisBar label="LT" value={axes?.leftTrigger} live={live} />
           <AxisBar label="RT" value={axes?.rightTrigger} live={live} />
         </div>
-      </div>
+      </StaleDim>
     </section>
   )
 }
 
 /** `GamepadPanel` fed from the backend's `/ws/gamepad`. */
 export function Gamepad(): React.JSX.Element {
-  const { backend, status } = useGamepad()
-  return <GamepadPanel data={{ backend, status }} />
+  const { status, receivedAt, updatedAt } = useGamepad()
+  return <GamepadPanel data={{ status, ageMs: ageSince(receivedAt, updatedAt) }} />
 }

@@ -75,10 +75,17 @@ const normal: VideoLinkData = { status: ok(bench), history: history(bench, bench
 /** Driving out of range: margin falling and video close to the link's capacity. */
 const warning: VideoLinkData = { status: ok(far), history: history(bench, far) }
 
-/** The base radio answers but has lost the rover radio. */
+/** The base radio answers but lost the rover radio 9.5 s ago: the last values, dimmed. */
 const linkLost: VideoLinkData = {
   status: { state: 'no-link', detail: null, host: '192.168.1.20', ageMs: 900, link: null },
-  history: history(bench, far).slice(0, -10)
+  history: history(bench, far).slice(0, -5),
+  lastLink: { link: far, ageMs: 9_500 }
+}
+
+/** The base radio's last answer was 9 s ago: its values dimmed and marked stale. */
+const stale: VideoLinkData = {
+  status: { ...ok(bench), ageMs: 9_000 },
+  history: history(bench, bench)
 }
 
 /** The base radio rejects the backend's login (wrong password in `.env`). */
@@ -94,7 +101,7 @@ const loginFailed: VideoLinkData = {
 }
 
 /** No backend connection yet. */
-const missingData: VideoLinkData = { history: [] }
+const noData: VideoLinkData = { history: [] }
 
 /** The main screen's left panel. */
 const leftPanel: Decorator = (Story) => (
@@ -115,5 +122,6 @@ type Story = StoryObj<typeof meta>
 export const Normal: Story = { args: { data: normal } }
 export const Warning: Story = { args: { data: warning } }
 export const LinkLost: Story = { args: { data: linkLost } }
+export const Stale: Story = { args: { data: stale } }
 export const LoginFailed: Story = { args: { data: loginFailed } }
-export const MissingData: Story = { args: { data: missingData } }
+export const NoData: Story = { args: { data: noData } }

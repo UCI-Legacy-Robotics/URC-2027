@@ -10,9 +10,16 @@ interface GamepadStore {
   backend: 'unknown' | 'up' | 'down'
   /** Missing until the first arrives, and while the backend is down. */
   status?: GamepadStatus
+  /** When `status` arrived, `Date.now()` ms. */
+  receivedAt?: number
+  /**
+   * `Date.now()` ms, updated with every status and at least once a second while connected, so
+   * a stalled stream still shows its age.
+   */
+  updatedAt: number
 }
 
-export const useGamepadStore = create<GamepadStore>()(() => ({ backend: 'unknown' }))
+export const useGamepadStore = create<GamepadStore>()(() => ({ backend: 'unknown', updatedAt: 0 }))
 
 const reconnectDelayMs = 1000
 let users = 0
@@ -22,13 +29,24 @@ let reconnectTimer: ReturnType<typeof setTimeout> | undefined
 function connect(): void {
   const ws = new WebSocket(`${backendUrl().replace(/^http/, 'ws')}/ws/gamepad`)
   socket = ws
-  ws.onopen = () => useGamepadStore.setState({ backend: 'up' })
-  ws.onmessage = (message) =>
-    useGamepadStore.setState({ status: JSON.parse(message.data as string) as GamepadStatus })
+  let tick: ReturnType<typeof setInterval> | undefined
+  ws.onopen = () => {
+    useGamepadStore.setState({ backend: 'up', updatedAt: Date.now() })
+    tick = setInterval(() => useGamepadStore.setState({ updatedAt: Date.now() }), 1000)
+  }
+  ws.onmessage = (message) => {
+    const now = Date.now()
+    useGamepadStore.setState({
+      status: JSON.parse(message.data as string) as GamepadStatus,
+      receivedAt: now,
+      updatedAt: now
+    })
+  }
   ws.onclose = () => {
+    clearInterval(tick)
     if (socket !== ws) return
     socket = undefined
-    useGamepadStore.setState({ backend: 'down', status: undefined })
+    useGamepadStore.setState({ backend: 'down', status: undefined, receivedAt: undefined })
     if (users > 0) reconnectTimer = setTimeout(connect, reconnectDelayMs)
   }
 }

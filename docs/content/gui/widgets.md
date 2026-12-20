@@ -29,18 +29,22 @@ Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`D
 ```tsx
 export interface BatteryData {
   /** Pack voltage, volts. ~1 Hz. */
-  voltage: number
+  voltage: number;
   /** State of charge, 0–100 %. ~1 Hz. */
-  percent?: number
+  percent?: number;
 }
 
-export function BatteryPanel({ data }: { data: BatteryData | undefined }): React.JSX.Element {
+export function BatteryPanel({
+  data,
+}: {
+  data: BatteryData | undefined;
+}): React.JSX.Element {
   // …
 }
 
 export function Battery(): React.JSX.Element {
-  const { battery } = useTelemetry()
-  return <BatteryPanel data={battery} />
+  const { battery } = useTelemetry();
+  return <BatteryPanel data={battery} />;
 }
 ```
 
@@ -56,12 +60,13 @@ Import the live widget into its screen in `src/shell/`: `MainScreen.tsx` (left a
 
 `<WidgetName>.stories.tsx` holds the fake data at the top, not exported (Storybook treats every named export as a story), and one story per state. At minimum:
 
-| State | What it covers |
-| ----- | -------------- |
-| normal | Typical values while everything works |
-| warning | Values that should draw attention (low battery, high current) |
-| link lost | Stale data after the radio link drops |
-| missing data | Fields that haven't arrived yet |
+| Story         | What it covers                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `Normal`      | Typical values while everything works                                                             |
+| `Warning`     | Values that should draw attention (low battery, high current)                                     |
+| `LinkLost`    | Stale data after the radio link drops                                                             |
+| `NoData`      | Nothing has arrived yet                                                                           |
+| `PartialData` | If the data type has optional fields: data is arriving but some aren't reported, so they show `—` |
 
 Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). A modal or other view the widget opens doesn't get stories of its own: open it from the panel story with the same data. Give a state a story when its modal is the only place it shows. Use the Storybook toolbar toggle to check each story in both control and viewer mode.
 
@@ -69,6 +74,7 @@ Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop
 
 - **Widgets don't import each other.** Shared types go in `data/`, shared helpers in `lib/`, shared pieces of UI in `components/ui/`.
 - **No commands in viewer mode.** Disable controls based on the mode flag. The backend blocks commands from viewers anyway, but the UI must not suggest viewers can control the rover.
+- **Same data states everywhere.** Show no data, stale data and a lost link with `FreshnessPill` and `StaleDim`, and work out staleness with `lib/freshness.ts`, as described in [Data states](design.md#data-states). Explain errors and warnings with `StatusNote`.
 - **Theme tokens only.** All colors, spacing and font sizes come from the Tailwind theme. Don't hard-code hex values or arbitrary pixel values.
 - **No runtime internet.** No CDNs, web fonts or online map tiles. Bundle everything.
 - **No new libraries** outside the [tech stack](architecture.md#tech-stack) without checking with Ethan.
@@ -79,7 +85,7 @@ Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop
 Before opening a PR for a widget:
 
 - [ ] Data type fields are commented with units (and rates where known)
-- [ ] Stories for normal, warning, link lost and missing data
+- [ ] Stories for normal, warning, link lost and no data, and partial data if any field is optional
 - [ ] Each story looks right in both control and viewer mode
 - [ ] Controls are disabled in viewer mode
 - [ ] No hard-coded colors or sizes
@@ -92,9 +98,9 @@ None of these send commands.
 
 ### Link status
 
-`components/link-status/`, in the top bar on every screen. Health of the two radio links as pills: **900 MHz** (MAVLink telemetry and commands) and **5 GHz** (video). Green when OK, amber when degraded, red when lost; once a link isn't OK, the pill also shows the time since the last packet.
+`components/link-status/`, in the top bar on every screen. Health of the two radio links as pills: **900 MHz** (MAVLink telemetry and commands) and **5 GHz** (video). Green when OK, amber when degraded, red when lost; once a link isn't OK, the pill also shows the time since the last packet (`4.2s`, `42s`, `3m`, `1h 05m`). A red `BACKEND DOWN` pill comes first while this window's telemetry WebSocket to the backend is closed; the other widgets then show `NO DATA`.
 
-- **5 GHz:** the backend probes the rover's MediaMTX every 2 s and pushes the result as the telemetry WebSocket's `videoLink` event, read through `data/telemetry.ts`. Lost when the rover doesn't answer; OK when it answers, even if it isn't streaming. While OK, it also shows the signal at the base radio, from the backend's poll of the base 5 GHz radio when that's configured.
+- **5 GHz:** the base radio, as the [5 GHz link](#5-ghz-link) panel reads it (the telemetry WebSocket's `videoRadio` event, every 2 s). OK with the signal at the base while the radio has the rover radio; red `LOST` with the time since it last had it; `—` while the radio can't be read, isn't configured or its last answer is over 6 s old. Whether the rover's cameras are streaming shows on the video screen.
 - **900 MHz:** the backend's health of the MAVLink telemetry link, pushed over the telemetry WebSocket (`/ws/telemetry`, read through `data/telemetry.ts`). Shows `—` until the rover has been heard from since the backend started. While OK, it also shows the signal strength the base radio measures (RSSI, from the radio's `RADIO_STATUS`) when the radio sends one.
 
 ### 900 MHz link
@@ -103,13 +109,15 @@ None of these send commands.
 
 - **Data:** the `link` event of the telemetry WebSocket about once a second, read through `data/telemetry.ts`, which keeps the last minute. Loss, rate and packet age are measured by the backend; signal, noise, buffer and error counts come from the RFD900x's own `RADIO_STATUS`, which it only sends with MAVLink framing on (`S6:MAVLINK=1`) and once the backend's heartbeat reaches it. Over UDP there is none, and those fields show `—`.
 - **Colors:** margin red below 10 dB, amber below 20 dB; loss amber above 2 %, red above 20 % (where the backend calls the link degraded); the buffer by level (green below 50 %, amber from 50 %, red from 80 %).
+- **Lost and missing:** `NO DATA` until the backend sends the first link status. While the link isn't OK, amber `DEGRADED` or red `LOST` shows the time since the last packet, and while it's lost the values dim. Without a fresh `RADIO_STATUS`, an amber `NO STATUS` pill shows while the link is OK, and an amber line in the panel and the modal says why.
 
 ### 5 GHz link
 
-`components/video-link/`, main screen, left panel, under the 900 MHz link. The video link at a glance, as the base NanoBeam reports it: how much of the link's capacity toward the base video is using (ring), signal at the base, fade margin (signal above the noise floor, the worse of the two ends), video throughput, capacity and the data rate in use. **DETAILS** opens a modal with what each radio hears (signal, noise, margin, airMAX CINR, transmit power), both directions (throughput, capacity, rate, airOS's link score), the rover Rocket's CPU, temperature and uptime, and graphs of the last minute of signal, margin and video throughput against capacity.
+`components/video-link/`, main screen, left panel, under the 900 MHz link. The video link at a glance, as the base NanoBeam reports it: how much of the link's capacity toward the base video is using (ring), signal at the base, fade margin (signal above the noise floor, the worse of the two ends), video throughput, capacity and the data rate in use. **DETAILS** opens a modal with what each radio hears (signal, noise, margin, airMAX CINR, transmit power), both directions (throughput, capacity, rate, airOS's link score), the rover Rocket's CPU, temperature and uptime (it and the link's uptime count up each second while the values are fresh), and graphs of the last minute of signal, margin and video throughput against capacity.
 
 - **Data:** the `videoRadio` event of the telemetry WebSocket. The backend reads the base radio's airOS `/status.cgi` every 2 s with a read-only login from `gui/backend/.env`; see [GUI setup](../setup/gui.md#5-ghz-radio). `data/telemetry.ts` keeps the last minute of readings.
 - **Colors:** margin red below 10 dB, amber below 20 dB; the in-use ring by level (green below 50 %, amber from 50 %, red from 80 %).
+- **Lost, stale and missing:** `NO DATA` until the backend sends the first radio status. When the base radio has lost the rover radio, red `LOST` shows the age of the last values it reported, and those stay on screen dimmed (dashes once they're over a minute old). While the radio is read but its last answer is over 6 s old (3 missed polls), the values dim and `STALE` shows their age. When it can't be read, a red `UNREACHABLE` or amber `LOGIN FAILED` pill shows, with the backend's reason under the values in the same color.
 
 ### Jetson stats
 
@@ -133,15 +141,16 @@ None of these send commands.
 `components/gamepad/`, main screen, top of the right panel. The base laptop's Xbox controller as the backend reads it and sends it to the rover: both sticks as a dot in a square with their values, both triggers as bars. **DETAILS** opens a modal with the controller's name, both sticks, a bar and value for every axis (stick axes fill out from the center), and every button grouped by where it sits on the controller (face, bumpers, D-pad, stick clicks, center), lit while pressed.
 
 - **Data:** `/ws/gamepad` at 20 Hz, read through `data/gamepad.ts`. See [Xbox controller](../setup/gui.md#xbox-controller) for how the backend reads the controller and what the deadman switch does.
-- **Header pill:** green `DRIVE ENABLED` while the left trigger (the deadman switch) is held, so stick input reaches the rover; amber `HOLD LT` while it's released and the rover gets zeros; red `NO CONTROLLER` when none is plugged into the base laptop; red `BACKEND DOWN` while the WebSocket is closed.
+- **Header pill:** green `DRIVE ENABLED` while the left trigger (the deadman switch) is held, so stick input reaches the rover; amber `HOLD LT` while it's released and the rover gets zeros; red `NO CONTROLLER` when none is plugged into the base laptop; gray `NO DATA` until the backend sends the first status, and while it's down (the top bar shows `BACKEND DOWN`).
 - **Colors:** the stick dots and trigger bars are green while the deadman is held and gray while the rover gets zeros. Pressed buttons in the modal are amber.
+- **Stale:** when no status arrived for 3 s while the backend is still connected, the values dim, the dots and bars turn gray and a `STALE` pill shows their age in place of the header pill.
 
 ### Wheel status
 
-`components/wheel-status/`, main screen, right panel, under the gamepad. The six drive wheels laid out as on the rover, front at the top: each wheel's state pill, ground speed (m/s), motor current and controller temperature. Clicking a wheel opens a modal with every value its controller reports and graphs of the last minute of the four motion values. Ground speed (m/s), wheel speed (rev/s), current and temperature are 270° dials with the label in the open bottom: speed and wheel have zero at the top and fill clockwise driving forward and counter-clockwise in reverse, full at the ±10 rad/s command limit (1.15 m/s, 1.59 rev/s); current is full at 20 A and temperature at 100 °C, placeholders in `format.ts` until the motor and Roboclaw limits are known. State, control mode and CAN state are pills: state green when enabled, gray when disabled, red at e-stop or fault; CAN green when normal, amber at a soft block, red at a hard block. A scrolling log down the right side lists every error (red) and warning (amber, idle included) the wheel has set since the GUI connected, newest first: one line per time a flag turned on, with a tone bar while it's still set, dimmed with the time it cleared once it's off. The store builds it from each `wheelStatus` (`updateWheelLog` in `data/wheelLog.ts`), ignores a wheel while it isn't reporting, keeps the last 1000 entries and clears it when the connection drops.
+`components/wheel-status/`, main screen, right panel, under the gamepad. The six drive wheels laid out as on the rover, front at the top: each wheel's state pill, ground speed (m/s), motor current and controller temperature. Clicking a wheel opens a modal with every value its controller reports and graphs of the last minute of the four motion values. Ground speed (m/s), wheel speed (rev/s), current and temperature are 270° dials with the label in the open bottom: speed and wheel have zero at the top and fill clockwise driving forward and counter-clockwise in reverse, full at the ±10 rad/s command limit (1.15 m/s, 1.59 rev/s); current is full at 20 A and temperature at 100 °C, placeholders in `format.ts` until the motor and Roboclaw limits are known. State, control mode and CAN state are pills: state green when enabled, gray when disabled, red at e-stop or fault; CAN shows the CAN manager's state as the rover reports it: green `NORMAL`, amber `SOFT BLOCK` (no new command from drive within the control timeout, so the CAN Pi sends that controller 0 velocity; the controller is still answering), red `HARD BLOCK` (no CAN frames from the controller within the receive timeout, so the CAN Pi stops sending to it until it hears 3 frames again), with that meaning in a line under it while blocked. The timeouts are parameters of the CAN component. A scrolling log down the right side lists every error (red) and warning (amber, idle included) the wheel has set since the GUI connected, newest first: one line per time a flag turned on, with a tone bar while it's still set, dimmed with the time it cleared once it's off. The store builds it from each `wheelStatus` (`updateWheelLog` in `data/wheelLog.ts`), ignores a wheel while it isn't reporting, keeps the last 1000 entries and clears it when the connection drops.
 
 - **Data:** `WHEEL_STATUS` at 5 Hz over the telemetry WebSocket, as the `wheelStatus` event, read through `data/telemetry.ts`, which keeps the last minute for the graphs. `rover_telemetry` builds it from each motor's `RoboclawMotorStatus` (see [rover_telemetry](../rover/rover-telemetry.md#wheel_status)) and sends nothing while drive isn't running. The backend converts it to display units in `gui/backend/app/messages.py`, ground speed included: the wheel's rev/s times its circumference, from `WHEEL_RADIUS_M`, which copies the provisional `wheel_radius` in `rover_controllers.yaml`.
-- **Pill,** one per wheel, most urgent first: red `E-STOP`, `FAULT`, `ERROR` (any error flag) or `CAN LOST` (the CAN manager hard-blocked the controller), amber `CAN SLOW` (soft block) or `WARNING` (any warning flag but idle, which is set whenever the motor isn't driven), gray `OFF` when the controller is disabled, green `OK`. Gray `NO STATUS` when the rover hasn't heard from that controller for 0.5 s. The tile's border takes the pill's color when it's red or amber.
+- **Pill,** one per wheel, most urgent first: red `E-STOP`, `FAULT`, `ERROR` (any error flag) or `NO REPLY` (hard block: the controller stopped answering on CAN), amber `NO CMD` (soft block: no drive command reached the CAN Pi in time, so it's sending 0 velocity) or `WARNING` (any warning flag but idle, which is set whenever the motor isn't driven), gray `OFF` when the controller is disabled, green `OK`. Amber `NO STATUS` when the rover hasn't heard from that controller for 0.5 s. The tile's border takes the pill's color when it's red or amber.
 - **Colors:** current and temperature turn amber or red only when the controller flags them (over-current warning or current error; temperature warning or over-temperature error). The GUI sets no thresholds of its own.
 - **Stale and missing:** when the 900 MHz link isn't OK, or nothing arrived for 3 s, the values dim, the pills turn gray and a `STALE` pill in the header shows their age. Until the first `WHEEL_STATUS` arrives, the header shows `NO DATA`.
 
