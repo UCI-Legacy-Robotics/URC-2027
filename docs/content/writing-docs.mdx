@@ -115,7 +115,7 @@ That puts the section's content, without its heading, in place of the line, with
 
 ## Components
 
-Pages can use five components: `Steps`, `Tabs`, `Callout`, `Accordion` and `Cards`.
+Pages can use six components: `Steps`, `Tabs`, `Callout`, `Accordion`, `Cards` and `Story`.
 
 ### Steps
 
@@ -187,6 +187,19 @@ Links to the pages in a section, such as on the bringup index.
   <Card title="Cameras" href="/bringup/cameras">ZED 2i and arm camera on the Jetson</Card>
 </Cards>
 ```
+
+### Story
+
+A widget's Storybook story, live, on its widget page. The id is the story's in Storybook: open the story there and copy it from the URL after `?path=/story/`. `mode` is `control` (the default) or `viewer`. The build fails on an id that doesn't exist.
+
+```mdx
+<Story id="widgets-jetson-stats--normal" />
+<Story id="widgets-jetson-stats--link-lost" mode="viewer" />
+```
+
+<Story id="widgets-jetson-stats--normal" />
+
+While you run `pnpm dev` here, stories load from the Storybook running in `gui/frontend` (`pnpm storybook`), so widget changes show up as you make them.
 
 ## Preview
 

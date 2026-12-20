@@ -3,7 +3,8 @@
   "version": "0.0.80",
   "private": true,
   "scripts": {
-    "build": "next build",
+    "build": "pnpm build:storybook && next build",
+    "build:storybook": "pnpm --dir ../gui/frontend install --frozen-lockfile --ignore-scripts && pnpm --dir ../gui/frontend exec storybook build --quiet -o ../../docs/public/storybook",
     "dev": "next dev",
     "start": "next start",
     "types:check": "next typegen && tsc --noEmit",

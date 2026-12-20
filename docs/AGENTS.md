@@ -22,6 +22,7 @@ Ask the user first before anything else: a new page of another type, a new secti
 ## Site code
 
 - **`::embed[path#heading-id]`** (`lib/remark-embed.ts`) puts a section of another page in place of the line, without its heading, and rebases its links. Fumadocs' own `<include>` keeps the heading and doesn't rebase links, so don't use it.
+- **`<Story id>`** (`components/story.tsx`) frames a story from the gui/frontend Storybook. `pnpm build` builds Storybook into `public/storybook/` first (gitignored) and `lib/remark-story.ts` fails the build on an unknown id; `pnpm dev` loads stories from a Storybook running on port 6006 instead.
 - **Every route is static.** Don't add routes that load pages at request time (search is a static index for this reason).
 - Fumadocs' APIs may differ from your training data: check https://fumadocs.dev/llms.txt for the page you need.
 

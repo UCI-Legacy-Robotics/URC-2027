@@ -4,8 +4,8 @@ The docs site at https://docs.legacyuci.com: [Fumadocs](https://fumadocs.dev) on
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:3000, reloads as you edit content/
-pnpm build        # what Vercel and CI run; fails on a broken ::embed
+pnpm dev          # http://localhost:3000, reloads as you edit content/; stories need `pnpm storybook` in gui/frontend
+pnpm build        # what Vercel and CI run: builds gui/frontend's Storybook, then the site; fails on a broken ::embed or <Story> id
 pnpm types:check && pnpm lint
 ```
 

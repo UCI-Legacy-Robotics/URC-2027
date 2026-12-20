@@ -6,6 +6,7 @@ import type { Link, Root } from 'mdast';
 import { visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { remarkEmbed } from './lib/remark-embed';
+import { remarkStory } from './lib/remark-story';
 import { gitConfig } from './lib/shared';
 
 const repoRoot = resolve(import.meta.dirname, '..');
@@ -42,6 +43,7 @@ export default defineConfig({
       remarkDirective,
       remarkEmbed,
       remarkRepoLinks,
+      remarkStory,
       ...plugins,
       remarkMdxMermaid,
     ],

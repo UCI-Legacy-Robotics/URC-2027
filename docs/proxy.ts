@@ -20,6 +20,6 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // /llms.txt and /llms-full.txt have their own routes
-  matcher: ['/((?!api|og|llms|_next).*)'],
+  // /llms.txt and /llms-full.txt have their own routes; /storybook is the static Storybook build
+  matcher: ['/((?!api|og|llms|_next|storybook).*)'],
 };
