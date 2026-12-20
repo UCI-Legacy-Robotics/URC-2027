@@ -173,6 +173,8 @@ uv run ruff check . && uv run ruff format --check .
 uv run pytest -q
 ```
 
+CI ([`.github/workflows/gui-backend.yml`](../../../.github/workflows/gui-backend.yml)) runs the same checks on every pull request that touches `gui/backend`.
+
 ### Regenerate MAVLink code
 
 After changing `mavlink/rover.xml`, see [MAVLink dialect](../system/mavlink.md#regenerating).

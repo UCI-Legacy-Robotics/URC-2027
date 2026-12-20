@@ -1,0 +1,32 @@
+# GUI backend checks on pull requests: lint, format check and tests.
+name: GUI backend
+
+on:
+  pull_request:
+    paths:
+      - 'gui/backend/**'
+      - '.github/workflows/gui-backend.yml'
+
+concurrency:
+  group: gui-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: gui/backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: gui/backend/uv.lock
+
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
