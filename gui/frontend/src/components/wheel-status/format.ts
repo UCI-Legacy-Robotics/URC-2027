@@ -110,7 +110,7 @@ function attentionWarnings(wheel: Wheel): MotorWarning[] {
 
 /** The wheel's one pill, most urgent first. */
 export function wheelPill(wheel: Wheel | undefined): { label: string; tone: StatusTone } {
-  if (!wheel?.reporting) return { label: 'No status', tone: 'neutral' }
+  if (!wheel?.reporting) return { label: 'No status', tone: 'caution' }
   if (wheel.motorState === 'estop') return { label: 'E-stop', tone: 'fault' }
   if (wheel.motorState === 'fault') return { label: 'Fault', tone: 'fault' }
   if (wheel.errors?.length) return { label: 'Error', tone: 'fault' }
