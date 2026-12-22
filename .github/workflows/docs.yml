@@ -1,6 +1,7 @@
 # Docs site checks on pull requests. The build fails on a broken ::embed, a <Story> id
 # that doesn't exist, or an unparsable page in docs/content/. It also builds the
-# gui/frontend Storybook that pages embed, so widget changes rebuild it too.
+# gui/frontend Storybook and screenshots each story the pages use, so widget changes
+# rebuild them too.
 name: Docs
 
 on:
@@ -39,6 +40,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm types:check
       - run: pnpm lint
+      # Chromium's system libraries, for the story screenshots.
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
         env:
           NEXT_TELEMETRY_DISABLED: '1'

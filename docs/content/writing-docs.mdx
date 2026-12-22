@@ -213,7 +213,7 @@ Links to the pages in a section, such as on the bringup index.
 
 ### Story
 
-A widget's Storybook story, live, on its widget page. The id is the story's in Storybook: open the story there and copy it from the URL after `?path=/story/`. `mode` is `control` (the default) or `viewer`. Text inside the tag is the caption under the frame, with links like any text. The build fails on an id that doesn't exist.
+A widget's Storybook story on its widget page. The id is the story's in Storybook: open the story there and copy it from the URL after `?path=/story/`. `mode` is `control` (the default) or `viewer`. Text inside the tag is the caption under the frame, with links like any text. The build fails on an id that doesn't exist.
 
 ```mdx
 <Story id="widgets-jetson-stats--normal" />
@@ -225,7 +225,7 @@ Idle and healthy. See [Jetson stats](/base-station/widgets/jetson-stats).
 
 <Story id="widgets-jetson-stats--normal" />
 
-Stories load from the Storybook built into `docs/public/storybook`: run `pnpm build:storybook` before `pnpm dev`, and again after changing a widget. To see widget changes as you make them, run `pnpm storybook` in `gui/frontend` and `pnpm dev:live` here instead; it's much heavier on the browser.
+The page shows a screenshot of the story, and clicking it opens the live story. Screenshots come from the built Storybook: run `pnpm build:storybook` and `pnpm build:screenshots` before `pnpm dev`, and again after changing a widget. To see widget changes as you make them, run `pnpm storybook` in `gui/frontend` and `pnpm dev:live` here instead, which shows live frames; it's much heavier on the browser.
 
 ## Preview
 
