@@ -74,7 +74,7 @@ The link is `degraded` after 2.5 s of silence or above 20% loss, and `lost` afte
 
 The backend starts without the radio plugged in: the link reports `lost`, and it tries to open the radio again every 2 s, so plugging it in brings the link up without a restart.
 
-The RFD900x sends its own `RADIO_STATUS` (RSSI, noise and fade margin at each end, buffer use, error counters) only with MAVLink framing on and RSSI in dBm (`ATS6=1`, `ATS27=1`), never over UDP, and only once it has heard MAVLink from the laptop. That's why the backend sends a ground-station `HEARTBEAT` once a second.
+The RFD900x sends its own `RADIO_STATUS` (RSSI, noise and fade margin at each end, buffer use, error counters) only with MAVLink framing on and RSSI in dBm (see [900 MHz radio](../setup/radio.mdx)), never over UDP, and only once it has heard MAVLink from the laptop. That's why the backend sends a ground-station `HEARTBEAT` once a second.
 
 ## Xbox controller
 

@@ -10,7 +10,7 @@ The rover reports to the base station over the 900 MHz RFD900x radio. `jetson_st
 - Every rover computer is set up as in [Rover computers](../setup/rover-computers.mdx#set-up-a-rover-computer), including [CycloneDDS](../setup/cyclonedds.mdx).
 - On both Pis, `vcgencmd` is installed for `pi_stats`: see [Pis only: install vcgencmd](../setup/rover-computers.mdx#pis-only-install-vcgencmd). On the Jetson, jtop is installed for `jetson_stats`: see [Jetson only: install jtop](../setup/rover-computers.mdx#jetson-only-install-jtop).
 - The base station backend is running with its radio: see [Base station](base-station.mdx).
-- Both RFD900x radios have the same net ID and air speed, MAVLink framing on (`ATS6=1`) and RSSI in dBm (`ATS27=1`).
+- Both RFD900x radios are set up as in [900 MHz radio](../setup/radio.mdx): the same net ID and air speed, MAVLink framing on and RSSI in dBm.
 
 Start each node in its own terminal, over SSH. The order doesn't matter: `rover_telemetry` sends whatever stats arrive.
 
@@ -87,6 +87,6 @@ Press `Ctrl+C` in each terminal.
 | telempi doesn't see `/jetson/stats` | See [CycloneDDS troubleshooting](../setup/cyclonedds.mdx#troubleshooting) |
 | `Permission denied` opening `/dev/serial/...` | `pi` isn't in `dialout`: see [Rover computers](../setup/rover-computers.mdx#telempi-only-let-pi-open-the-radio) |
 | `rover_telemetry` runs but the 900 MHz badge stays red | Wrong device or baud on either side, radios with a different net ID or air speed, or `BASE_TELEMETRY_CONNECTION` unset so the backend listens for UDP |
-| The link is up but there are no radio signal stats | MAVLink framing is off on the radios: `ATS6=1` |
-| The 900 MHz signal reads below the noise floor on a good link | RSSI isn't reported in dBm on the radios: `ATS27=1` |
+| The link is up but there are no radio signal stats | MAVLink framing is off on the radios: set `MAVLINK` to 1, see [900 MHz radio](../setup/radio.mdx) |
+| The 900 MHz signal reads below the noise floor on a good link | RSSI isn't reported in dBm on the radios: set `RSSI_IN_DBM` to 1, see [900 MHz radio](../setup/radio.mdx) |
 | `jetson_stats` logs a jtop error | The jtop service isn't running: `sudo systemctl restart jtop.service` on the Jetson |

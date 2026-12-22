@@ -1,0 +1,110 @@
+---
+title: 900 MHz radio
+description: Set the RFD900x radios' settings over USB with picocom, so the rover and base link up for telemetry.
+---
+
+The rover and the base each have an RFD900x on USB: on telempi and on the base laptop. You set each radio's settings with AT commands over its serial port, using the `picocom` terminal. Both radios must match, and the backend and `rover_telemetry` rely on MAVLink framing and RSSI in dBm.
+
+| Setting | Value | Why |
+| ------- | ----- | --- |
+| `SERIAL_SPEED` (`S1`) | `57` (57600 baud) | The baud in `BASE_TELEMETRY_CONNECTION` and `rover_telemetry`'s `connection` |
+| `AIR_SPEED` (`S2`) | To confirm | Must match on both radios |
+| `NETID` (`S3`) | To confirm | Must match on both radios |
+| `TXPOWER` (`S4`) | To confirm | |
+| `MAVLINK` (`S6`) | `1` | MAVLink framing, so the radio sends its own `RADIO_STATUS` |
+| `RSSI_IN_DBM` (`S27`) | `1` | The backend reads RSSI and noise as dBm |
+
+<Callout type="warn" title="To confirm">
+The team's air speed, net ID and TX power. Read them off a working radio with `ATI5`.
+</Callout>
+
+## Set up a radio
+
+Do this for each radio, on the computer it's plugged into. Stop the backend or `rover_telemetry` first: only one program can open the port.
+
+<Steps>
+<Step>
+### Install picocom
+
+```bash
+sudo apt install picocom
+```
+
+Your user must be in the `dialout` group to open the radio, as in [Set up the base laptop](dev-machine.mdx#let-the-backend-open-the-radio-and-controller) or [telempi only: let pi open the radio](rover-computers.mdx#telempi-only-let-pi-open-the-radio).
+</Step>
+<Step>
+### Open the radio
+
+Find the radio's device: run `ls /dev/serial/by-id/` with the radio unplugged, then again with it plugged in. The name that appears the second time is the radio. Then:
+
+```bash
+picocom -b 57600 /dev/serial/by-id/<radio>
+```
+
+If the other radio is on, MAVLink from it shows up as garbage. That's fine.
+</Step>
+<Step>
+### Enter command mode
+
+1. Wait one second without typing.
+2. Type `+++`, without pressing Enter.
+3. Wait one second. The radio prints `OK`.
+
+If you see nothing, try again: the radio only takes `+++` with a second of quiet before and after it. If what you type doesn't show up, quit and reopen with `picocom --echo -b 57600 /dev/serial/by-id/<radio>`.
+</Step>
+<Step>
+### Read the settings
+
+```
+ATI5
+```
+
+It lists each setting as `S<number>:<NAME>=<value>`. Check the numbers against the table above: they can differ between firmware versions, and the list is what this radio uses.
+</Step>
+<Step>
+### Change the settings
+
+Set each one with `ATS<number>=<value>`; the radio answers `OK`. For example:
+
+```
+ATS6=1
+ATS27=1
+```
+
+Then save them and restart the radio:
+
+```
+AT&W
+ATZ
+```
+
+`ATZ` leaves command mode. Run `ATI5` again in a new command mode to check the values stuck.
+</Step>
+<Step>
+### Quit picocom
+
+Press `Ctrl+A`, then `Ctrl+X`.
+</Step>
+</Steps>
+
+## Set the other radio over the air
+
+With both radios on and linked, commands starting `RT` instead of `AT` go to the other radio: `RTI5` reads its settings, `RTS3=<value>` changes one, and `RT&W` then `RTZ` save and restart it. Change the remote radio first, then the local one, or the link drops before the second change.
+
+## Check
+
+Start the backend and `rover_telemetry` as in [Telemetry](../bringup/telemetry.mdx). The **900 MHz** badge turns green, and the link widget shows RSSI and noise for both ends.
+
+## Command reference
+
+| Command | Does |
+| ------- | ---- |
+| `+++` | Enter command mode |
+| `ATI` | Print the firmware version |
+| `ATI5` | List every setting |
+| `ATS<n>?` | Print one setting |
+| `ATS<n>=<value>` | Change one setting |
+| `AT&W` | Save the settings |
+| `ATZ` | Restart the radio |
+| `ATO` | Leave command mode without restarting |
+| `RT...` | The same commands, sent to the other radio |
