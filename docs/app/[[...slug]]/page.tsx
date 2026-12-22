@@ -12,7 +12,7 @@ import { getMDXComponents } from '@/components/mdx';
 import { PageIndex } from '@/components/page-index';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { getPageImageUrl, gitConfig } from '@/lib/shared';
+import { appName, getPageImageUrl, gitConfig, siteDescription } from '@/lib/shared';
 
 export default async function Page(props: PageProps<'/[[...slug]]'>) {
   const params = await props.params;
@@ -56,10 +56,20 @@ export async function generateMetadata(props: PageProps<'/[[...slug]]'>): Promis
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
+  const isHome = page.slugs.length === 0;
+  const title = isHome ? appName : page.data.title;
+  const description = isHome ? siteDescription : (page.data.description ?? siteDescription);
+
   return {
-    title: page.data.title,
-    description: page.data.description,
+    title: isHome ? { absolute: appName } : page.data.title,
+    description,
+    alternates: { canonical: page.url },
     openGraph: {
+      siteName: appName,
+      type: isHome ? 'website' : 'article',
+      url: page.url,
+      title,
+      description,
       images: getPageImageUrl(page).url,
     },
   };

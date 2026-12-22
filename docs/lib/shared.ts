@@ -2,6 +2,7 @@ import { createGetUrl } from 'fumadocs-core/source';
 
 export const appName = 'Legacy Robotics';
 export const siteUrl = 'https://docs.legacyuci.com';
+export const siteDescription = 'Documentation for UCI Legacy Robotics';
 export const docsImageRoute = '/og';
 
 export const gitConfig = {
