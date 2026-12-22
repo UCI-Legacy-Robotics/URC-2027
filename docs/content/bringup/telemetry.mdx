@@ -31,15 +31,14 @@ ssh pi@192.168.1.31
 ros2 run pi_stats pi_stats --ros-args -r __ns:=/telem_pi -p host:=telem_pi
 ```
 
-`rover_telemetry`, in a second terminal. Find the radio's device, then start it with that path:
+`rover_telemetry`, in a second terminal:
 
 ```bash
 ssh pi@192.168.1.31
-ls /dev/serial/by-id/
 ros2 run rover_telemetry rover_telemetry --ros-args -p connection:=/dev/serial/by-id/<radio>,57600
 ```
 
-Use the `/dev/serial/by-id/` path, not `/dev/ttyUSB0`, which can change when other USB devices are plugged in.
+To find `<radio>`, run `ls /dev/serial/by-id/` with the radio unplugged, then again with it plugged in. The name that appears the second time is the radio. Use that `/dev/serial/by-id/` path, not `/dev/ttyUSB0`, which can change when other USB devices are plugged in.
 
 ### On mainpi
 

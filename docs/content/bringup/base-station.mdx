@@ -19,7 +19,7 @@ The base laptop runs no ROS. The [backend](../setup/gui.mdx#backend) owns the 90
   BASE_VIDEO_RADIO_PASSWORD=...
   ```
 
-  Find the radio's device with `ls /dev/serial/by-id/`. Leave out `BASE_TELEMETRY_CONNECTION` to listen for [UDP from the rover](telemetry.mdx#without-the-radio) instead.
+  To find `<radio>`, run `ls /dev/serial/by-id/` with the radio unplugged, then again with it plugged in. The name that appears the second time is the radio. Use that `/dev/serial/by-id/` path, not `/dev/ttyUSB0`, which can change when other USB devices are plugged in. Leave out `BASE_TELEMETRY_CONNECTION` to listen for [UDP from the rover](telemetry.mdx#without-the-radio) instead.
 
 ## Start
 
