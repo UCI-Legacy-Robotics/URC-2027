@@ -1,6 +1,6 @@
 # GUI frontend
 
-Read `docs/content/gui/architecture.mdx`, `docs/content/gui/widgets.mdx` and `docs/content/gui/design.mdx` before changing the shell or writing a widget.
+Read `docs/content/system/gui.mdx`, `docs/content/base-station/writing-a-widget.mdx` and `docs/content/base-station/design.mdx` before changing the shell or writing a widget.
 
 Run from `gui/frontend/`: `pnpm dev` (Electron, control mode), `pnpm dev:web` (browser, viewer mode, port 5174), `pnpm storybook` (port 6006), `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm format:check`, `pnpm build`. CI runs typecheck, lint, format check, `electron-vite build` and `build-storybook`; lefthook runs ESLint and Prettier on commit and typecheck and lint on push.
 
@@ -14,7 +14,7 @@ There's no test suite. UI changes are verified in Storybook or the running app, 
 
 ## Rules
 
-- **Widgets are folders** under `src/components/<kebab-name>/`: the component file exports its data type, a panel that takes `data`, and a live wrapper that reads the store; the stories file holds the fake data. The screens in `src/shell/` place the live wrappers. Widgets never import each other. Copy `components/jetson-stats/` and describe the widget in `docs/content/gui/widgets.mdx`.
+- **Widgets are folders** under `src/components/<kebab-name>/`: the component file exports its data type, a panel that takes `data`, and a live wrapper that reads the store; the stories file holds the fake data. The screens in `src/shell/` place the live wrappers. Widgets never import each other. Copy `components/jetson-stats/` and describe the widget in `docs/content/base-station/writing-a-widget.mdx`.
 - **Data types are the widget's request to the message schema.** Comment every field with units and update rate where known; make fields that may be missing optional. Types of what the backend sends go in `data/telemetryTypes.ts`.
 - **Viewer mode never controls the rover.** Read the mode with `useMode()` and disable controls in viewer mode.
 - **Theme tokens only.** Colors come from the `@theme` block in `src/styles/main.css`; Tailwind's default palette is removed. No hex values or arbitrary pixel values.

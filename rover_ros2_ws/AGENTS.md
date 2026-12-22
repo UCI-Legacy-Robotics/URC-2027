@@ -14,5 +14,5 @@ colcon test --packages-select <package> && colcon test-result --verbose
 - Shared msgs, srvs and actions go in `src/interfaces/`. Renaming a topic or a message field is a breaking change (`!` in the commit).
 - List every dependency in `package.xml`; a build that works only on your machine usually means a missing one.
 - The base station has no ROS. Anything that crosses the radio goes through `rover_telemetry` as MAVLink (`mavlink/rover.xml`), not ROS topics.
-- On base link loss the rover decides for itself: in teleop it stops drive and arm; in autonomy it keeps going and logs locally. See the failsafe table in `docs/content/gui/architecture.mdx`.
+- On base link loss the rover decides for itself: in teleop it stops drive and arm; in autonomy it keeps going and logs locally. See the failsafe table in `docs/content/system/gui.mdx`.
 - Say whether a change was run in sim, on hardware, or only built.

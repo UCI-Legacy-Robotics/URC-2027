@@ -1,4 +1,4 @@
 {
   "title": "System",
-  "pages": ["overview", "video", "science"]
+  "pages": ["overview", "video", "science", "gui"]
 }

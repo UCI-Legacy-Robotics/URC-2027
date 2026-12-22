@@ -1,8 +1,9 @@
 ---
-title: GUI design direction
+title: Design
+description: The base station GUI's look, colors, data states, layout and design tokens.
 ---
 
-The base station GUI is a dark, dense, map-centered operator console, inspired by the Anduril Lattice UI. It's our own design: we use our own colors, logo and names, and no Anduril branding or assets.
+The base station GUI is a dark, dense operator console.
 
 ## Look
 
@@ -47,8 +48,7 @@ Every widget shows the state of its data the same way, so an operator can tell a
 
 ## Layout
 
-- Map first: the map takes the center; everything else is a side panel or overlay.
-- Split across screens, one window each, so they can go on separate monitors: the main screen (top status bar, left panel, map, right panel) and a video screen. See [architecture.md](architecture.mdx#shell-and-screens).
+- Split across screens, one window each, so they can go on separate monitors: the main screen (top status bar, left panel, center area, right panel) and a video screen. See [Base station GUI](../system/gui.mdx).
 - Every screen shows link state and the current mode (Teleop / Autonomous / Idle) prominently.
 
 ## Design tokens
@@ -57,7 +57,7 @@ Design tokens are named values (colors, spacing, font sizes, borders) that every
 
 To see every token and base component rendered, open the **style guide** in Storybook (`pnpm storybook`, then _Design / Style guide_). It reads the live values, so it always matches the theme.
 
-The theme is the `@theme` block in `gui/frontend/src/styles/main.css`. Tailwind's default color palette is removed, so only these colors exist: `bg-panel` works, `bg-zinc-900` doesn't. The values are placeholders until task A2.
+The theme is the `@theme` block in `gui/frontend/src/styles/main.css`. Tailwind's default color palette is removed, so only these colors exist: `bg-panel` works, `bg-zinc-900` doesn't. The values are placeholders.
 
 | Token          | Tailwind classes             | Use                                  |
 | -------------- | ---------------------------- | ------------------------------------ |

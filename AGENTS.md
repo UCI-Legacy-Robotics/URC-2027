@@ -39,5 +39,5 @@ Setup, branch naming, commit format and the PR process for humans are in `CONTRI
 - **Look for what exists before building.** Search for an existing node, message, helper, component or widget before adding one. Extract shared code only when there's a second real caller.
 - **Names describe what a thing is now**, not its history.
 - **Comments are rare.** Write one only when it tells the reader something the code can't: a non-obvious invariant, a hardware or competition-rule constraint, units, or why the obvious approach is wrong. Don't narrate the code or record history; that belongs in the commit.
-- **Don't add dependencies** without checking with the user. The GUI stack is fixed in `docs/content/gui/architecture.mdx#tech-stack`.
+- **Don't add dependencies** without checking with the user. The GUI stack is fixed in `docs/content/setup/dev-machine.mdx#tech-stack`.
 - **Verify before claiming.** Confirm root causes and library behavior by reading the code or reproducing. Say what you ran, and say so when a change is untested on hardware or in the UI.

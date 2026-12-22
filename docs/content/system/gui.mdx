@@ -1,0 +1,69 @@
+---
+title: Base station GUI
+description: How the base station GUI is put together, what runs where, what stops the rover when links drop, and what's still to build.
+---
+
+The base station GUI shows the rover's telemetry and video to the team and sends the driver's controller to the rover. It runs on the base laptop, which runs no ROS: a Python [backend](../base-station/backend.mdx) talks to the rover and streams to the UI, and the same React UI runs as the Electron control app on the laptop and as a read-only viewer in browsers.
+
+- **One UI, two modes.** `gui/frontend` runs in the Electron app (control mode) and in any browser (viewer mode). The UI is in control mode only when Electron's preload script sets the flag; anything else is a viewer, and widgets disable their controls.
+- **The backend owns the links.** `gui/backend` owns the 900 MHz radio and the Xbox controller, runs the base MediaMTX for video, and streams everything to every client. See [Backend](../base-station/backend.mdx).
+- **Widgets, built against fake data.** Every feature is a widget, designed in Storybook with fake data, so GUI work doesn't wait for the rover. See [Writing a widget](../base-station/writing-a-widget.mdx).
+- **Screens, one per window.** The UI is split into full-window screens (`main`, `video`), each in its own window so it can go on its own monitor. The URL hash picks the screen and its tiles, e.g. `#/video/arm`.
+- **One network each side.** The laptop is the only machine on both the rover links and the viewer network. It doesn't route between them, and the rover-side interface has no default gateway.
+- **2.4 GHz for viewers.** The base Wi-Fi is a low-power 2.4 GHz access point with automatic channel selection, not 5 GHz, which would interfere with our own video link. URC 2027 puts no limits on 2.4 GHz (rule 2.c.vi), but the access point is communications equipment: list it in the comms documentation (rule 2.c.ii), and power it down with the radios when we're not competing (rule 2.c.i).
+- **No internet at the field.** The UI bundles everything: no CDNs, web fonts or online map tiles.
+- **Stops are layered.** Releasing the deadman sends zeros; a link loss stops the commands, and drive stops on its own; the red E-stop on the rover cuts power (rule 2.a.v). See [Failsafes](#failsafes).
+
+```mermaid
+flowchart LR
+  subgraph ROVER["Rover (ROS 2)"]
+    TELEM["rover_telemetry"]
+    RMTX["MediaMTX (rover)"]
+  end
+
+  subgraph LAPTOP["Base laptop (no ROS)"]
+    BACK["gui/backend<br/>radio, controller, WebSockets"]
+    BMTX["MediaMTX (base)"]
+    APP["Electron app<br/>(control)"]
+  end
+
+  AP(["2.4 GHz access point"])
+  VIEW["Browsers<br/>(viewers, read-only)"]
+
+  TELEM <-->|"900 MHz RFD900x, MAVLink"| BACK
+  RMTX -->|"5 GHz radio (video)"| BMTX
+  BACK <-->|"WebSockets"| APP
+  BMTX -->|"WebRTC"| APP
+  BACK -->|"WebSockets"| AP
+  BMTX -->|"WebRTC"| AP
+  AP --> VIEW
+```
+
+The [video](video.mdx) and [science](science.mdx) pages show the same split between the Electron app and viewers.
+
+## Failsafes
+
+| Situation | What stops the rover |
+| --------- | -------------------- |
+| Driver releases the left trigger (the deadman switch) | The backend sends every stick and trigger as 0. See [Xbox controller](../base-station/backend.mdx#xbox-controller) |
+| 900 MHz link lost, or the controller unplugged | `MANUAL_CONTROL` stops, so `rover_telemetry` stops publishing `/joy` and `arcade` stops sending velocity. `diff_cont` stops the wheels when its commands stop |
+| telempi crashes, or its cable is out | Same: commands stop reaching drive |
+| Drive stops sending a motor commands | That motor's CAN device goes to `SOFT_BLOCK` after 100 ms and commands zero velocity. See [embedded_can](../rover/embedded-can.mdx#device-states) |
+| Emergency | The red physical E-stop on the rover cuts power to everything (rule 2.a.v). There's no physical stop at the base |
+
+## Future work
+
+| What | Where | Notes |
+| ---- | ----- | ----- |
+| Commands from the GUI, on a control port only the Electron app reaches | `gui/backend`, `gui/frontend` | A localhost-only control entry point for drive, arm, mode changes and a software stop; the Wi-Fi side stays read-only. Optionally a startup token from Electron, so a browser tab on the laptop can't take control |
+| Electron heartbeat watchdog | `gui/backend` | If the app freezes during teleop, the backend sends a stop. During autonomy, nothing is sent |
+| Mode control and display | `gui/frontend`, rover | Teleop / Autonomous / Idle on every screen, changed only from the control app. The team tells the judge when entering or leaving autonomy |
+| Autonomy keeps going on link loss | Rover | Log locally and send state and missed logs when the link returns: some targets are out of line of sight (rule 1.e.xvi). Abort and return need the link, so every screen shows link state. Maybe onboard limits: a maximum time or a geofence |
+| Serve the built UI to viewers | `gui/backend` | Today viewers use `pnpm dev:web` |
+| Debug screen and debug/mission mode | `gui/frontend` | A `debug` screen only in debug mode. How the mode is switched, and what else it gates, is undecided |
+| Window positions | `gui/frontend` | Remember each window's monitor and position, and reopen windows there. Later, a docking or rearrangeable layout |
+| Mock and replay mode | `gui/backend` | Bench testing the GUI without the rover |
+| Offline map | `gui/frontend` | Map tiles for MDRS: source and zoom levels to choose |
+| Packaging | `gui/frontend` | The Electron app as an AppImage or .deb for the base laptop |
+| Backend lint hooks | `lefthook.yml` | Ruff on commit and mypy on push, like the frontend's |
+| Widgets | `gui/frontend` | Drive and arm teleop readouts, software stop and mode control, map with track and waypoints, autonomy mission and abort, science photo capture, telemetry plots (battery, IMU, motor currents), event log. To finalize against last year's GUI (URC-2026 repo, `base-station-gui-v2` branch) as a list only, not its code |

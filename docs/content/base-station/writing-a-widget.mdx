@@ -1,8 +1,9 @@
 ---
-title: Writing a GUI widget
+title: Writing a widget
+description: Build a base station GUI widget in Storybook against fake data, place it on a screen, and the rules every widget follows.
 ---
 
-Everything you see in the base station GUI, apart from the shell, is a widget: a feature component such as the Jetson panel or a video tile. This guide covers how to build one and describes the ones that exist. For how widgets fit into the system, see [architecture.md](architecture.mdx); for the look, see [design.md](design.mdx).
+Everything you see in the base station GUI, apart from the shell, is a widget: a feature component such as the Jetson panel or a video tile. This guide covers how to build one and describes the ones that exist. For how widgets fit into the system, see [Base station GUI](../system/gui.mdx); for the look, see [Design](design.mdx).
 
 You don't need the rover or the backend: widgets are built in Storybook against fake data.
 
@@ -19,6 +20,17 @@ components/
 ```
 
 Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`DriveTeleop.tsx`). [`components/jetson-stats/`](../../../gui/frontend/src/components/jetson-stats/) is a complete example to copy.
+
+## Data flow
+
+```mermaid
+flowchart LR
+  FIX["fake data<br/>(in the stories)"] -.->|"Storybook"| W["widget panel"]
+  WS["WebSocket client"] --> STORE["Zustand store"]
+  STORE -->|"live wrapper, in the app"| W
+```
+
+A widget's panel takes its data as a prop. In Storybook the stories pass fake data; in the app a WebSocket client fills a Zustand store, which also tracks link health, and the widget's live wrapper feeds the panel from it.
 
 ## The component
 
@@ -56,7 +68,7 @@ Read the mode with `useMode()` from `@renderer/core/mode`. Build from the base c
 
 ## Placing it
 
-Import the live widget into its screen in `src/shell/`: `MainScreen.tsx` (left and right panels, map in the center), `VideoScreen.tsx` (the tile grid) or `TopBar.tsx` (every screen). The order in the file is the order on screen.
+Import the live widget into its screen in `src/shell/` (see [Code layout](../setup/dev-machine.mdx#code-layout)): `MainScreen.tsx` (left panel, center area and right panel), `VideoScreen.tsx` (the tile grid) or `TopBar.tsx` (every screen). The order in the file is the order on screen.
 
 ## Stories
 
@@ -79,7 +91,7 @@ Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop
 - **Same data states everywhere.** Show no data, stale data and a lost link with `FreshnessPill` and `StaleDim`, and work out staleness with `lib/freshness.ts`, as described in [Data states](design.mdx#data-states). Explain errors and warnings with `StatusNote`.
 - **Theme tokens only.** All colors, spacing and font sizes come from the Tailwind theme. Don't hard-code hex values or arbitrary pixel values.
 - **No runtime internet.** No CDNs, web fonts or online map tiles. Bundle everything.
-- **No new libraries** outside the [tech stack](architecture.mdx#tech-stack) without checking with Ethan.
+- **No new libraries** outside the [tech stack](../setup/dev-machine.mdx#tech-stack).
 - **Describe it below** in the same PR: what it shows, where it sits, where its data comes from, what its colors mean and which commands it sends.
 
 ## Checklist

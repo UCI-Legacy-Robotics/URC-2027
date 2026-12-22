@@ -188,7 +188,7 @@ From `gui/frontend`:
 | `pnpm storybook` | Opens Storybook at http://localhost:6006, to build widgets against fake data |
 | `pnpm build` | Typechecks and builds into `out/`. `out/renderer/` is the UI as static files, with relative paths so it works from any URL |
 
-You don't need the rover or the backend to work on widgets: see [Writing a widget](../gui/widgets.mdx).
+You don't need the rover or the backend to work on widgets: see [Writing a widget](../base-station/writing-a-widget.mdx).
 
 The backend listens on `127.0.0.1` in the command above, so only the same computer reaches it. For browser viewers on other devices, start it with `--host 0.0.0.0`.
 
@@ -213,6 +213,54 @@ uv run ruff check . && uv run ruff format --check . && uv run pytest -q
 ```
 
 `pnpm format` applies Prettier's formatting.
+
+### Code layout
+
+```
+gui/
+├── backend/
+│   ├── app/                  # the Python package, imported as `app`
+│   │   └── generated/        # mavgen output: don't edit, run scripts/gen_mavlink.sh
+│   ├── mediamtx/             # the base MediaMTX config
+│   ├── scripts/              # gen_mavlink.sh, install_mediamtx.sh
+│   ├── tests/
+│   └── pyproject.toml
+└── frontend/
+    ├── .storybook/
+    ├── electron/             # Electron only: main.ts (windows), preload.ts (control-mode flag)
+    └── src/                  # the UI, in Electron and in the browser
+        ├── shell/            # screens, which place the widgets; top bar; window controls
+        ├── core/             # mode, screen list
+        ├── components/       # one folder per widget
+        │   └── ui/           # base components: StatusPill, DataField, RingGauge, Button, …
+        ├── lib/              # formatting, freshness and status-color helpers
+        ├── data/             # Zustand stores, backend clients, shared telemetry types
+        └── styles/           # main.css: the Tailwind theme tokens
+```
+
+A new widget is a folder in `src/components/` (see [Writing a widget](../base-station/writing-a-widget.mdx)). Backend code goes in `app/`, with its tests in `tests/`.
+
+### Tech stack
+
+What the GUI is built with.
+
+| Layer | Choice |
+| ----- | ------ |
+| Desktop shell | Electron with electron-vite (Vite bundles) |
+| UI | React and TypeScript, strict |
+| Package manager | pnpm, pinned by `packageManager` in `package.json` |
+| Styling | Tailwind CSS, with the design tokens in its theme |
+| Components | Radix UI primitives via shadcn, restyled to our look |
+| State | Zustand |
+| Map | MapLibre GL, with offline tiles |
+| Plots | uPlot |
+| Widget workbench | Storybook |
+| Frontend lint and format | ESLint and Prettier |
+| Backend | Python 3.12+ with FastAPI, managed with uv |
+| MAVLink | pymavlink, with code generated from [`mavlink/rover.xml`](../base-station/mavlink.mdx) |
+| Xbox controller | evdev, Linux only |
+| Backend lint, format and tests | Ruff and pytest |
+| Git hooks | Lefthook (`lefthook.yml`): frontend checks on commit and push |
 
 ## Set up the base laptop
 

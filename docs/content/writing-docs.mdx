@@ -11,9 +11,9 @@ Read this before you add or change a page. Every page follows these rules, so wh
 | ------- | ------ | ----- |
 | Bringup | `bringup/` | Starting each part of the rover and base station, and checking it works. One page per subsystem, one per machine |
 | Setup | `setup/` | One-time installs: a dev machine, the rover computers, the base laptop |
-| System | `system/` | How the parts fit together |
+| System | `system/` | How the parts fit together, including the base station GUI |
 | Rover | `rover/` | One reference page per ROS package, and the list of every ROS topic |
-| Base station | `base-station/` | The backend, the list of every MAVLink message, GUI architecture and design, writing a widget, and one page per widget |
+| Base station | `base-station/` | The backend, the list of every MAVLink message, the base log, GUI design, writing a widget, and one page per widget |
 
 To add a page, create `<folder>/<name>.mdx` and add it to the folder's `meta.json`, which orders the sidebar. The [home page](/) lists it from there, with its `description`.
 
