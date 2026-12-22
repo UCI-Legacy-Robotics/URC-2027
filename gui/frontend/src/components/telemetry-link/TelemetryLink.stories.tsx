@@ -1,6 +1,8 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import type { TelemetryLinkData } from './TelemetryLink'
 import { TelemetryLinkPanel } from './TelemetryLink'
+import { LinkDetails } from './LinkDetails'
+import { Dialog } from '@renderer/components/ui/dialog'
 import type { LinkSample, RadioStatus, TelemetryLinkStatus } from '@renderer/data/telemetryTypes'
 
 const goodRadio: RadioStatus = {
@@ -130,3 +132,21 @@ export const Warning: Story = { args: { data: warning } }
 export const LinkLost: Story = { args: { data: linkLost } }
 export const NoRadioStatus: Story = { args: { data: noRadioStatus } }
 export const NoData: Story = { args: { data: noData } }
+
+/** The DETAILS modal, open. */
+export const DetailsNormal: Story = {
+  args: { data: normal },
+  render: (args) => (
+    <Dialog open>
+      <LinkDetails data={args.data} />
+    </Dialog>
+  )
+}
+export const DetailsNoRadioStatus: Story = {
+  args: { data: noRadioStatus },
+  render: (args) => (
+    <Dialog open>
+      <LinkDetails data={args.data} />
+    </Dialog>
+  )
+}

@@ -1,0 +1,92 @@
+---
+title: Telemetry
+description: Start the stats nodes and rover_telemetry, and check the rover's stats reach the base GUI over the 900 MHz radio.
+---
+
+The rover reports to the base station over the 900 MHz RFD900x radio. `jetson_stats` on the Jetson and `pi_stats` on both Pis publish ROS topics, and [`rover_telemetry`](../rover/rover-telemetry.mdx) on telempi sends them to the base as MAVLink. The same link brings the base's Xbox controller back to the rover as `/joy`.
+
+## Before you start
+
+- Every rover computer is set up as in [Rover computers](../setup/rover-computers.mdx#set-up-a-rover-computer), including [CycloneDDS](../setup/cyclonedds.mdx).
+- On both Pis, `vcgencmd` is installed for `pi_stats`: see [Pis only: install vcgencmd](../setup/rover-computers.mdx#pis-only-install-vcgencmd). On the Jetson, jtop is installed for `jetson_stats`: see [Jetson only: install jtop](../setup/rover-computers.mdx#jetson-only-install-jtop).
+- The base station backend is running with its radio: see [Base station](base-station.mdx).
+- Both RFD900x radios are set up as in [900 MHz radio](../setup/radio.mdx): the same net ID and air speed, MAVLink framing on and RSSI in dBm.
+
+Start each node in its own terminal, over SSH. The order doesn't matter: `rover_telemetry` sends whatever stats arrive.
+
+## Start
+
+### On the Jetson
+
+```bash
+ssh jetson@192.168.1.67
+ros2 run jetson_stats jetson_stats
+```
+
+### On telempi
+
+The Pi's stats:
+
+```bash
+ssh pi@192.168.1.31
+ros2 run pi_stats pi_stats --ros-args -r __ns:=/telem_pi -p host:=telem_pi
+```
+
+`rover_telemetry`, in a second terminal:
+
+```bash
+ssh pi@192.168.1.31
+ros2 run rover_telemetry rover_telemetry --ros-args -p connection:=/dev/serial/by-id/<radio>,57600
+```
+
+To find `<radio>`, run `ls /dev/serial/by-id/` with the radio unplugged, then again with it plugged in. The name that appears the second time is the radio. Use that `/dev/serial/by-id/` path, not `/dev/ttyUSB0`, which can change when other USB devices are plugged in.
+
+### On mainpi
+
+```bash
+ssh pi@192.168.1.30
+ros2 run pi_stats pi_stats --ros-args -r __ns:=/can_pi -p host:=can_pi
+```
+
+### Without the radio
+
+On the bench, `rover_telemetry` can send UDP straight to a laptop instead. The base backend listens on UDP 14550 when `BASE_TELEMETRY_CONNECTION` isn't set:
+
+```bash
+ros2 run rover_telemetry rover_telemetry --ros-args -p connection:=udpout:<laptop-ip>:14550
+```
+
+telempi is also on the team tailnet, so the laptop's Tailscale address works away from the switch. The laptop must be in telempi's tailnet: a device only shared into it can't receive connections.
+
+## Check it's working
+
+1. On telempi, each stats topic arrives about once a second:
+
+   ```bash
+   ros2 topic hz /jetson/stats
+   ros2 topic hz /telem_pi/stats
+   ros2 topic hz /can_pi/stats
+   ```
+
+2. In the GUI, the **900 MHz** badge in the top bar turns green, and the Jetson and Pi panels fill in.
+3. Over UDP on the bench, packets reach the laptop: a 68-byte `JETSON_STATS` and a 48-byte `PI_STATS` per Pi, each once a second.
+
+   ```bash
+   sudo tcpdump -ni any udp port 14550
+   ```
+
+## Stop
+
+Press `Ctrl+C` in each terminal.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| ------- | ------------- |
+| `Package 'rover_telemetry' not found` | The workspace isn't sourced in this shell: `source ~/URC-2027/rover_ros2_ws/install/setup.bash` |
+| telempi doesn't see `/jetson/stats` | See [CycloneDDS troubleshooting](../setup/cyclonedds.mdx#troubleshooting) |
+| `Permission denied` opening `/dev/serial/...` | `pi` isn't in `dialout`: see [Rover computers](../setup/rover-computers.mdx#telempi-only-let-pi-open-the-radio) |
+| `rover_telemetry` runs but the 900 MHz badge stays red | Wrong device or baud on either side, radios with a different net ID or air speed, or `BASE_TELEMETRY_CONNECTION` unset so the backend listens for UDP |
+| The link is up but there are no radio signal stats | MAVLink framing is off on the radios: set `MAVLINK` to 1, see [900 MHz radio](../setup/radio.mdx) |
+| The 900 MHz signal reads below the noise floor on a good link | RSSI isn't reported in dBm on the radios: set `RSSI_IN_DBM` to 1, see [900 MHz radio](../setup/radio.mdx) |
+| `jetson_stats` logs a jtop error | The jtop service isn't running: `sudo systemctl restart jtop.service` on the Jetson |

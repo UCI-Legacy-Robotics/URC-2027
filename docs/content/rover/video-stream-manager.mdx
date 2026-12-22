@@ -1,0 +1,98 @@
+---
+title: Video stream manager
+description: Encodes each camera to H.264 on the Jetson and publishes it to the rover's MediaMTX.
+---
+
+`video_stream_manager` (in `rover_ros2_ws/src/embedded/`) encodes a camera image topic to H.264 and publishes it over RTSP to the rover's MediaMTX. From there, MediaMTX handles the 5 GHz link and the viewers (see [Video](../system/video.mdx)).
+
+It's a component (`video_stream_manager::StreamManager`), and each camera gets its own instance in the same process as its driver, so frames arrive without serialization and are handed to GStreamer without a copy:
+
+| Camera | Container | Driver | Stream manager input | MediaMTX path |
+| --- | --- | --- | --- | --- |
+| ZED 2i (front) | `/zed/camera_container` | zed-ros2-wrapper | `image`, `bgra8` | `rover/front` |
+| OV9281 (arm) | `/arm_camera/camera_container` | [`mjpeg_camera`](mjpeg-camera.mdx) | `image/compressed`, JPEG | `rover/arm` |
+
+Each camera has its own container, so one camera's process failing doesn't stop the other's stream.
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    RAW["image<br/>(sensor_msgs/Image, e.g. bgra8 from the ZED)"] --> APPSRC["appsrc<br/>keeps newest frame only"]
+    JPEG["image/compressed<br/>(JPEG, jpeg_input: true)"] --> APPSRC
+    APPSRC -->|"raw"| CONV["videoconvert<br/>to I420"]
+    APPSRC -->|"JPEG"| DEC["jpegdec"]
+    DEC --> CONV
+    CONV --> ENC["x264enc<br/>zerolatency, ultrafast"]
+    ENC --> PARSE["h264parse"]
+    PARSE --> QUEUE["queue<br/>sends on its own thread"]
+    QUEUE --> SINK["rtspclientsink"]
+    SINK -->|"RTSP (localhost)"| MTX["MediaMTX (rover)"]
+```
+
+- **No hardware encoder.** The Jetson Orin Nano has no NVENC, so x264 encodes on the CPU. With both cameras streaming at 1280x720, 30 fps and 2 Mbit/s, the two camera containers peaked at about 58% and 39% of one core (out of 600% on the Orin Nano's 6 cores). Those figures include the ZED SDK and the JPEG decoding.
+- **Latency over smoothness.** The appsrc holds one frame. If the encoder falls behind, the older frame is dropped instead of queued.
+- **WebRTC-compatible output.** No B-frames, constrained-baseline profile, and SPS/PPS before every keyframe so a viewer can join mid-stream. These settings come from the [video prototype](../../../prototypes/video/README.md) on the `ethnjs/comms/zed-jetson-prototype` branch.
+- **Recovers on its own.** If MediaMTX isn't running or restarts, the pipeline stops and is rebuilt on the next frame after `retry_period`. A change in image size or encoding also rebuilds it.
+- **JPEG input skips a round trip.** For an MJPEG camera the driver publishes the camera's JPEGs untouched and `jpegdec` decodes them straight to I420 for x264. Decoding in the driver to `mono8` or `rgb8` instead would copy a full raw frame through ROS and convert it back to I420. In a laptop test, the decode-in-driver path (decoding all 60 fps, then dropping to 30) used about 31% of a core; dropping to 30 fps first and decoding straight to I420 used about 10%.
+
+## Topics and parameters
+
+Subscribes (sensor-data QoS) to one of:
+
+- `image` (`sensor_msgs/Image`), by default. Remap it to the camera topic, e.g. `image:=/zed/zed_node/rgb/color/rect/image`. Supported encodings: `bgra8`, `rgba8`, `bgr8`, `rgb8`, `mono8`, `yuv422`, `yuv422_yuy2`.
+- `image/compressed` (`sensor_msgs/CompressedImage`) when `jpeg_input` is true. The format must contain `jpeg`.
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `rtsp_url` | `rtsp://127.0.0.1:8554/rover/front` | MediaMTX path to publish to |
+| `rtsp_protocols` | `tcp` | Transport to MediaMTX. It's localhost, so TCP costs nothing. |
+| `jpeg_input` | `false` | Subscribe to JPEG `image/compressed` instead of raw `image` |
+| `bitrate_kbps` | `2000` | x264 target bitrate |
+| `fps` | `30` | Expected input frame rate. Sets the default keyframe interval. |
+| `keyframe_interval` | `0` | Frames between keyframes. `0` means one per second. |
+| `x264_threads` | `0` | x264 threads. `0` lets x264 choose. |
+| `retry_period` | `2.0` | Seconds to wait before rebuilding a failed pipeline |
+
+Parameters are read at startup.
+
+## Run
+
+`video.launch.py` on the Jetson starts both cameras and their stream managers: see [Cameras](../bringup/cameras.mdx). The rover's MediaMTX must be running first; it's a systemd service, not part of the launch (see [MediaMTX service](#mediamtx-service)).
+
+| Launch file | Starts | Arguments |
+| --- | --- | --- |
+| `video.launch.py` | the front camera, and the arm camera with `arm_camera:=true` | all of the below; `arm_camera_device` is passed on as `device` |
+| `front_camera.launch.py` | ZED wrapper + stream manager in `/zed/camera_container` | `camera_model` (`zed2i`), `test_source`, `intra_process`, `log_level` |
+| `arm_camera.launch.py` | `mjpeg_camera` + stream manager in `/arm_camera/camera_container` | `device`, `intra_process`, `log_level` |
+
+Settings are in `rover_bringup/config/`: `zed_video.yaml` turns off depth, positional tracking and mapping; `video_stream_manager.yaml` sets the front stream's bitrate and MediaMTX URL; `arm_camera.yaml` sets the arm camera's capture mode and its stream. Add `log_level:=debug` for more output, or `intra_process:=false` to pass frames through DDS as if the nodes were separate processes (for debugging).
+
+**The node on its own**, for debugging:
+
+```bash
+ros2 run video_stream_manager stream_manager_node --ros-args -r image:=/zed/zed_node/rgb/color/rect/image
+```
+
+Then open `http://<rover IP>:8889/rover/front` (or `rover/arm`) in a browser.
+
+## MediaMTX service
+
+The config, systemd unit and installer are in `rover_ros2_ws/src/bringup/rover_bringup/mediamtx/`. The config has one path per camera (`rover/front`, `rover/arm`). Install it as in [Set up a rover computer](../setup/rover-computers.mdx#jetson-only-install-the-mediamtx-service).
+
+```bash
+systemctl status mediamtx        # running?
+journalctl -u mediamtx -f        # logs
+sudo systemctl stop mediamtx     # stop until next boot
+sudo systemctl disable mediamtx  # don't start at boot
+```
+
+With no stream published, MediaMTX sits idle, so it can stay on while you test other subsystems.
+
+To test on a laptop without installing the service, run a MediaMTX binary with this config directly, e.g. the base station's (see [Dev machine](../setup/dev-machine.mdx#download-mediamtx)): `gui/backend/bin/mediamtx rover_ros2_ws/src/bringup/rover_bringup/mediamtx/mediamtx.yml`. Use a `ROS_DOMAIN_ID` other than the rover's (see [Rover setup](../setup/cyclonedds.mdx#set-up)).
+
+## Tests
+
+```bash
+colcon test --packages-select video_stream_manager && colcon test-result --verbose
+```

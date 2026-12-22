@@ -1,0 +1,86 @@
+---
+title: Pi stats
+description: One card per rover Pi with its load, temperature, clock, core voltage and throttle flags, in the main screen's left panel.
+---
+
+One card for each rover Raspberry Pi, **Telem Pi** (telempi, the radio) then **CAN Pi** (mainpi, the motors): whether either is overloaded, hot, or browning out on a sagging battery.
+
+| | |
+| - | - |
+| Folder | `gui/frontend/src/components/pi-stats/` |
+| Where | Main screen, left panel, under the Jetson |
+| Data | `PI_STATS` at about 1 Hz from each Pi, as the telemetry WebSocket's `piStats` event with `pi` set to `telem` or `can` (see [Pi stats](../../rover/pi-stats.mdx) for the source) |
+| Commands | None |
+
+## Fields
+
+| Label | Meaning | Units | Colors |
+| ----- | ------- | ----- | ------ |
+| **CPU** | Mean load of the cores | % | Green below 50 %, amber from 50 %, red from 80 % |
+| **SoC** | SoC temperature | °C | Amber from 75 °C, red from 80 °C |
+| **Clock** | Current ARM clock. 600 MHz when idle is normal | MHz | Amber while it's being held down |
+| **Core** | SoC core voltage | V | |
+| **RAM** | RAM in use of the total | MiB | By level, like CPU |
+| Header pill | At most one, most urgent first: red `UNDER-VOLTAGE` while the supply is sagging now, amber `THROTTLED` while the clock is capped, throttled or at the soft temperature limit now, gray `UV SINCE BOOT` or `THR SINCE BOOT` for one that happened earlier and stopped. Since-boot flags clear only when the Pi reboots | | |
+
+## States
+
+### Normal
+
+<Story id="widgets-pi-stats--normal">
+Both Pis healthy: telempi idle, mainpi working.
+</Story>
+
+### Under-voltage
+
+<Story id="widgets-pi-stats--under-voltage">
+mainpi browning out under drive load: red pill, clock amber. Check the battery and the Pi's supply.
+</Story>
+
+### Throttled
+
+<Story id="widgets-pi-stats--throttled">
+mainpi hot and throttling: amber pill, temperature red, clock amber. Shade or cool it.
+</Story>
+
+### Since boot
+
+<Story id="widgets-pi-stats--since-boot">
+telempi had under-voltage earlier and is fine now: a gray pill until it reboots.
+</Story>
+
+### Link lost
+
+<Story id="widgets-pi-stats--link-lost">
+The telemetry link dropped 14 s ago: both Pis' last values, dimmed, with `STALE` and their age in place of the throttle pill. A Pi's values also go stale when it sends nothing for 3 s.
+</Story>
+
+### No data
+
+<Story id="widgets-pi-stats--no-data">
+Neither Pi has sent anything yet, e.g. right after startup.
+</Story>
+
+### CAN Pi missing
+
+<Story id="widgets-pi-stats--can-pi-missing">
+mainpi isn't sending: it's off, or `pi_stats` isn't running there (see [Telemetry](../../bringup/telemetry.mdx)).
+</Story>
+
+### No vcgencmd
+
+<Story id="widgets-pi-stats--no-vcgencmd">
+`vcgencmd` isn't installed on telempi: no core voltage or throttle flags (see [install vcgencmd](../../setup/rover-computers.mdx#pis-only-install-vcgencmd)).
+</Story>
+
+## Details
+
+**DETAILS** on each card adds every value: per-core load bars, swap, disk and uptime, a table of the four throttle conditions now and since boot, and graphs of the last minute of temperature, clock and load.
+
+### Details, normal
+
+<Story id="widgets-pi-stats--details-normal" />
+
+### Details, under-voltage
+
+<Story id="widgets-pi-stats--details-under-voltage" />

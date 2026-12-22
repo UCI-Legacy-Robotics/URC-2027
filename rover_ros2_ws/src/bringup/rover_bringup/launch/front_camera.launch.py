@@ -3,7 +3,7 @@
 Both run in one multi-threaded component container with intra-process
 communication, so ZED frames reach the stream manager without serialization.
 video.launch.py starts this with the arm camera; MediaMTX runs on its own
-(see docs/content/rover/video-stream-manager.md).
+(see docs/content/rover/video-stream-manager.mdx).
 
     ros2 launch rover_bringup front_camera.launch.py
     ros2 launch rover_bringup front_camera.launch.py test_source:=true   # no ZED needed

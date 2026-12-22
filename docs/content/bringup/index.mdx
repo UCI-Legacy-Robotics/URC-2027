@@ -1,0 +1,22 @@
+---
+title: Bringup
+description: Start each part of the rover and base station, and check it works.
+---
+
+Start the base station first, then the rover's parts in any order. Each part's page has the full steps, how to check it works, and what to do when it doesn't.
+
+| Part | Runs on | Start |
+| ---- | ------- | ----- |
+| [Base station](base-station.mdx) | Base laptop | The backend, then the GUI app |
+| [Telemetry](telemetry.mdx) | Jetson, telempi, mainpi | `jetson_stats`, `pi_stats` on both Pis, `rover_telemetry` on telempi |
+| [Drive](drive.mdx) | mainpi, telempi | `ros2 launch rover_bringup drive.launch.py` on mainpi, `ros2 run teleop arcade` on telempi |
+| [Cameras](cameras.mdx) | Jetson | `ros2 launch rover_bringup video.launch.py arm_camera:=true` |
+
+## Everything on one machine
+
+<Cards>
+  <Card title="Jetson" href="/bringup/machines/jetson">Telemetry and cameras</Card>
+  <Card title="telempi" href="/bringup/machines/telempi">Telemetry, the radio link and teleop</Card>
+  <Card title="mainpi" href="/bringup/machines/mainpi">Drive and telemetry</Card>
+  <Card title="Base station" href="/bringup/machines/base-station">The backend and the GUI app</Card>
+</Cards>

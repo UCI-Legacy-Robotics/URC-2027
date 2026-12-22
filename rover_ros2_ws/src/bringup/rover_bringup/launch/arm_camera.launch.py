@@ -5,7 +5,7 @@ decodes them (jpeg_input), both in one multi-threaded component container with
 intra-process communication. It's a separate process from the ZED's container,
 so a crash here can't stop the front stream. mjpeg_camera reopens the camera
 itself when it fails or is unplugged. video.launch.py starts this with the
-front camera; MediaMTX runs on its own (see docs/content/rover/video-stream-manager.md).
+front camera; MediaMTX runs on its own (see docs/content/rover/video-stream-manager.mdx).
 
     ros2 launch rover_bringup arm_camera.launch.py
     ros2 launch rover_bringup arm_camera.launch.py device:=/dev/video2

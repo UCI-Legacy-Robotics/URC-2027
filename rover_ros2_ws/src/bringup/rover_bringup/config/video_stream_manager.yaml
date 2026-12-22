@@ -1,4 +1,4 @@
-# See docs/content/rover/video-stream-manager.md for what each parameter does.
+# See docs/content/rover/video-stream-manager.mdx for what each parameter does.
 video_stream_manager:
   ros__parameters:
     rtsp_url: 'rtsp://127.0.0.1:8554/rover/front'

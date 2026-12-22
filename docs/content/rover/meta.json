@@ -1,4 +1,15 @@
 {
   "title": "Rover",
-  "pages": ["..."]
+  "pages": [
+    "topics",
+    "rover-telemetry",
+    "jetson-stats",
+    "pi-stats",
+    "embedded-can",
+    "roboclaw",
+    "drive-control",
+    "drive-description",
+    "video-stream-manager",
+    "mjpeg-camera"
+  ]
 }

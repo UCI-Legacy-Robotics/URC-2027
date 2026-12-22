@@ -1,0 +1,56 @@
+---
+title: Base station
+description: Start the backend and the GUI app on the base laptop, and check the radio, controller and video links.
+---
+
+The base laptop runs no ROS. The [backend](../base-station/backend.mdx) owns the 900 MHz radio and the Xbox controller, runs the base MediaMTX for video, and streams everything to the GUI app.
+
+## Before you start
+
+- The laptop is set up as in [Dev machine](../setup/dev-machine.mdx#gui), including [Set up the base laptop](../setup/dev-machine.mdx#set-up-the-base-laptop): its address, groups, `.env` and MediaMTX.
+- The 900 MHz radio and the Xbox controller (USB cable or Xbox Wireless Adapter) are plugged into the laptop, and the 5 GHz radio is on the base switch.
+- To listen for [UDP from the rover](telemetry.mdx#without-the-radio) instead of the radio, leave `BASE_TELEMETRY_CONNECTION` out of `.env`.
+
+## Start
+
+### The backend
+
+```bash
+cd URC-2027/gui/backend
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+### The GUI app
+
+In a second terminal:
+
+```bash
+cd URC-2027/gui/frontend
+pnpm dev
+```
+
+## Check it's working
+
+1. The backend is up and its MediaMTX is running: this prints `{"mediamtx":true}`.
+
+   ```bash
+   curl http://127.0.0.1:8000/api/health
+   ```
+
+2. The GUI's top bar shows no **Backend down** pill.
+3. The gamepad widget shows the controller. Without the GUI, open http://localhost:8000/debug/gamepad.
+4. Once the rover's parts are up, the **900 MHz** and **5 GHz** badges turn green.
+
+## Stop
+
+Press `Ctrl+C` in each terminal, or close the app window and then stop the backend.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| ------- | ------------- |
+| `{"mediamtx":false}` | MediaMTX isn't downloaded: `scripts/install_mediamtx.sh` in `gui/backend`, with internet |
+| `Permission denied` opening the radio | Your user isn't in `dialout`: `sudo usermod -aG dialout $USER`, then log in again |
+| The gamepad widget says disconnected | The controller is on Bluetooth, which isn't supported, or the backend runs as a user outside `input`: see [Xbox controller](../base-station/backend.mdx#xbox-controller) |
+| The 5 GHz badge is red | The radios aren't linked, or the rover's MediaMTX isn't reachable: see [Cameras](cameras.mdx#troubleshooting) |
+| The 5 GHz link widget says `login-failed` | Wrong read-only login in `.env`. The backend waits 30 s before trying again |

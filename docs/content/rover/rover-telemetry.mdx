@@ -1,0 +1,88 @@
+---
+title: rover_telemetry
+description: "The rover's only ROS to MAVLink bridge, on telempi: stats and wheel status out, the base's controller in."
+---
+
+`rover_telemetry` (`rover_ros2_ws/src/rover_telemetry`) is the rover's only bridge between ROS and the base station's MAVLink (see [MAVLink dialect](../base-station/mavlink.mdx)). It runs on telempi, which has the rover's RFD900x on USB, so the 900 MHz link stays up when the Jetson throttles or crashes. It's Python, using pymavlink.
+
+| Subscribes | Message | Sent as |
+| ---------- | ------- | ------- |
+| `/jetson/stats` | `JetsonStats` ([Jetson stats](jetson-stats.mdx)) | `JETSON_STATS`, as it arrives |
+| `/telem_pi/stats` | `PiStats` ([Pi stats](pi-stats.mdx)) | `PI_STATS`, `pi_id` = `ROVER_PI_TELEM`, as it arrives |
+| `/can_pi/stats` | `PiStats` | `PI_STATS`, `pi_id` = `ROVER_PI_CAN`, as it arrives |
+| `/drive/<joint>/status`, six wheels | `RoboclawMotorStatus` ([Roboclaw motors](roboclaw.mdx)) | One `WHEEL_STATUS` for all six, 5 Hz |
+| | | `HEARTBEAT` (`MAV_TYPE_GROUND_ROVER`), 1 Hz |
+
+| Receives | Publishes | Message |
+| -------- | --------- | ------- |
+| `MANUAL_CONTROL` from `base_system_id`, 20 Hz while the base's controller is connected | `/joy` | `sensor_msgs/Joy` |
+
+The heartbeat lets the base's messages through over UDP, where the base can only answer once it has heard from the rover. To read another Pi stats topic, remap it (`-r can_pi/stats:=<other>`): the `pi_id` for each topic is fixed.
+
+```mermaid
+flowchart LR
+    JS["jetson_stats<br/>(Jetson)"] -->|"/jetson/stats"| RT
+    PSC["pi_stats<br/>(mainpi)"] -->|"/can_pi/stats"| RT
+    PST["pi_stats<br/>(telempi)"] -->|"/telem_pi/stats"| RT
+    RM["6 × Roboclaw<br/>(mainpi)"] -->|"/drive/&lt;joint&gt;/status"| RT
+    RT["rover_telemetry<br/>(telempi)"] <-->|"MAVLink 2"| LINK(["RFD900x 900 MHz,<br/>or UDP on the bench"])
+    LINK <--> BACK["gui/backend"]
+    RT -->|"/joy"| JOY["arcade"]
+
+    class JS jetson
+    class PSC,RM mainpi
+    class PST,RT,JOY telempi
+    class LINK link
+    class BACK base
+```
+
+## Parameters
+
+| Name | Default | Meaning |
+| ---- | ------- | ------- |
+| `connection` | `udpout:localhost:14550` | pymavlink connection string: `/dev/serial/by-id/<radio>,57600` for the radio (see [Telemetry](../bringup/telemetry.mdx#on-telempi) to find `<radio>`), or `udpout:<host>:<port>` for UDP to the base |
+| `system_id` | `1` | The rover's MAVLink system ID |
+| `component_id` | `191` | MAVLink component ID (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
+| `base_system_id` | `255` | The base station's MAVLink system ID. Only its messages are acted on |
+
+## /joy
+
+Laid out like the `joy` package's `game_controller_node`, so a node written for a controller plugged into the rover, such as `arcade`, works unchanged:
+
+| Field | Contents |
+| ----- | -------- |
+| `axes` | Left stick X, left stick Y, right stick X, right stick Y, left trigger, right trigger. Sticks are -1 to 1, up and **left** positive. Triggers are 0 at rest and **-1** fully pressed |
+| `buttons` | 21 entries in SDL's order: A, B, X, Y, View, Xbox, Menu, left stick, right stick, LB, RB, D-pad up, down, left, right, then 6 always 0 |
+| `header` | `frame_id` `joy`, stamped on arrival |
+
+`MANUAL_CONTROL` uses the controller's own signs, so `y`, `r` and the triggers change sign here. The base applies the deadzone before sending. Nothing is published while no `MANUAL_CONTROL` arrives.
+
+## WHEEL_STATUS
+
+Every 0.2 s the node sends the latest status of each wheel in one message, in the order left front, right front, left middle, right middle, left back, right back:
+
+- Values keep the status's units, scaled to integers: mrev, mrev/s, cA and cdegC. The state and mode strings become the dialect's enums, and the error names its Roboclaw error bits.
+- A wheel with no status for 0.5 s is sent with every field invalid.
+- Nothing is sent while none of the six has reported for 0.5 s, so the radio isn't spent while drive is down.
+
+The scaling from ROS units to the dialect's integers is in `jetson_stats.py`, `pi_stats.py` and `wheel_status.py`, with shared helpers in `scaling.py`.
+
+## Generated code
+
+CMake runs pymavlink's `mavgen` on [`mavlink/rover.xml`](../../../mavlink/rover.xml) during `colcon build` and installs it as `rover_telemetry.rover_dialect`. The node swaps that in for `mavutil`'s own dialect. pymavlink (rosdep key `python3-pymavlink-pip`) is needed to build and run.
+
+## Run
+
+See [Telemetry](../bringup/telemetry.mdx), which also covers sending UDP to a laptop instead of the radio. On telempi:
+
+```bash
+ros2 run rover_telemetry rover_telemetry --ros-args -p connection:=/dev/serial/by-id/<radio>,57600
+```
+
+## Tests
+
+The tests scale sample messages and encode them with the generated dialect, so a field that doesn't match `rover.xml` fails:
+
+```bash
+colcon test --packages-select rover_telemetry && colcon test-result --verbose
+```

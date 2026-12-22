@@ -1,11 +1,14 @@
-# Docs site checks on pull requests. The build fails on a broken ::embed or an
-# unparsable page in docs/content/.
+# Docs site checks on pull requests. The build fails on a broken ::embed, a <Story> id
+# that doesn't exist, or an unparsable page in docs/content/. It also builds the
+# gui/frontend Storybook and screenshots each story the pages use, so widget changes
+# rebuild them too.
 name: Docs
 
 on:
   pull_request:
     paths:
       - 'docs/**'
+      - 'gui/frontend/**'
       - '.github/workflows/docs.yml'
 
 concurrency:
@@ -30,11 +33,15 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: docs/pnpm-lock.yaml
+          cache-dependency-path: |
+            docs/pnpm-lock.yaml
+            gui/frontend/pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm types:check
       - run: pnpm lint
+      # Chromium's system libraries, for the story screenshots.
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
         env:
           NEXT_TELEMETRY_DISABLED: '1'

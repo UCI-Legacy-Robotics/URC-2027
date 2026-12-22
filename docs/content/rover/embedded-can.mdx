@@ -1,0 +1,43 @@
+---
+title: embedded_can
+description: The CAN library on mainpi that motor controllers and other CAN devices are built on.
+---
+
+`embedded_can` (`rover_ros2_ws/src/embedded/can`) talks to devices on SocketCAN `can0` (see [CAN](../setup/can.mdx)). It's a C++ library with ROS components on top, and runs on mainpi inside the drive launch's component container.
+
+- **`CanManager`**, one per CAN interface: owns the socket, sends queued frames on time and routes each received frame to its device.
+- **Devices**, one per controller on the bus, each a subclass of `CanDevice`:
+  - `RoboclawMotorDevice`: the drive motors (see [Roboclaw motors](roboclaw.mdx)).
+  - `ODriveDevice`: ODrive motor controllers. Nothing on the rover uses it yet.
+- **Components**:
+  - `RoboclawMotorComponent`: one Roboclaw on ROS (see [Roboclaw motors](roboclaw.mdx)).
+  - `ControllerManagerComponent`: the ros2_control controller manager for [drive control](drive-control.mdx). It runs in the same process as the motor components, so the drive hardware plugin can find their devices.
+
+## Parameters
+
+`ControllerManagerComponent`:
+
+| Name | Default | Meaning |
+| ---- | ------- | ------- |
+| `controllers_yaml` | none | The controllers file |
+| `thread_priority` | none, required | Real-time priority of the control loop. The drive launch sets 80 |
+
+Device parameters are on each device's page.
+
+## Device states
+
+Every device has a CAN state. Each device type decides what it sends in each:
+
+| State | When | Roboclaw sends |
+| ----- | ---- | -------------- |
+| `NORMAL` | Frames arriving and commands fresh | The latest setpoint |
+| `SOFT_BLOCK` | No new command for the device's control timeout | Zero velocity, so the motor stops |
+| `HARD_BLOCK` | No frame from the device for its receive timeout | Nothing, until it hears from the device again |
+
+## Threads
+
+The manager runs a receive thread at real-time priority 90, a send thread at 88 and a watchdog at 1, and locks its memory. Without permission for real-time priority it logs `pthread_setschedparam failed` and runs at normal priority.
+
+## Run
+
+`drive.launch.py` loads the components: see [Drive](../bringup/drive.mdx).

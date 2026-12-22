@@ -6,7 +6,60 @@ html {
   scrollbar-gutter: stable;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* A facts table (`| | |` with an empty header row) shows only its rows. */
+.prose thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
+/* The diagram popup grows out of the page when it opens, and shrinks back when it closes. */
+@media (prefers-reduced-motion: no-preference) {
+  .diagram-dialog[open] {
+    animation: diagram-grow 200ms ease-out;
+  }
+  .diagram-dialog[open]::backdrop {
+    animation: diagram-fade 200ms ease-out;
+  }
+  .diagram-dialog.closing {
+    animation: diagram-shrink 150ms ease-in forwards;
+  }
+  .diagram-dialog.closing::backdrop {
+    animation: diagram-fade-out 150ms ease-in forwards;
+  }
+}
+
+@keyframes diagram-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes diagram-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes diagram-shrink {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes diagram-fade-out {
+  to {
+    opacity: 0;
+  }
 }
