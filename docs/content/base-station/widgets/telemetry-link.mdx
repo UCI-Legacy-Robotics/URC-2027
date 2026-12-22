@@ -1,0 +1,70 @@
+---
+title: 900 MHz link
+description: Packet loss, radio signal, fade margin and buffer of the telemetry link, at the top of the main screen's left panel.
+---
+
+The telemetry link at a glance: whether MAVLink is getting through, and how close the radios are to losing each other.
+
+| | |
+| - | - |
+| Folder | `gui/frontend/src/components/telemetry-link/` |
+| Where | Main screen, top of the left panel |
+| Data | The telemetry WebSocket's `link` event, about once a second (see [Backend](../backend.mdx#telemetry-events)) |
+| Commands | None |
+
+## Fields
+
+| Label | Meaning | Units | Colors |
+| ----- | ------- | ----- | ------ |
+| **Loss** | MAVLink packets lost over the last 10 s, counted from gaps in sequence numbers | % | Amber above 2 %, red above 20 %, where the backend calls the link degraded |
+| **TX buf** | How full the base radio's transmit buffer is. Filling means it can't send as fast as it's given data | % | Green below 50 %, amber from 50 %, red from 80 % |
+| **RSSI** | Signal strength the base radio measures from the rover radio | dBm | |
+| **Margin** | Fade margin: signal above the noise floor, the worse of the two ends | dB | Red below 10 dB, amber below 20 dB |
+| **Rate** | Data arriving from the rover over the last 10 s | B/s or kB/s | |
+| **Last packet** | Time since the last MAVLink packet from the rover | `4.2s`, `42s`, `3m` | |
+
+Loss, rate and last packet come from the backend. RSSI, margin, buffer and the error counters come from the RFD900x's own `RADIO_STATUS`, which it only sends with MAVLink framing on: over UDP they show `—` (see [900 MHz radio](../../setup/radio.mdx)).
+
+## States
+
+### Normal
+
+<Story id="widgets-telemetry-link--normal">
+Close range, clean link.
+</Story>
+
+### Warning
+
+<Story id="widgets-telemetry-link--warning">
+Driving out of range: margin and signal falling, loss and buffer rising. Turn back toward the base, or expect the link to drop.
+</Story>
+
+### Link lost
+
+<Story id="widgets-telemetry-link--link-lost">
+Nothing from the rover for 14 s. The base radio still reports, having lost the rover's. The values dim, and red `LOST` shows the time since the last packet.
+</Story>
+
+### No radio status
+
+<Story id="widgets-telemetry-link--no-radio-status">
+Over UDP, or with the radios' MAVLink framing off: no `RADIO_STATUS`, so only the backend's own numbers. An amber `NO STATUS` pill and a line in the panel say why.
+</Story>
+
+### No data
+
+<Story id="widgets-telemetry-link--no-data">
+No link status from the backend yet.
+</Story>
+
+## Details
+
+**DETAILS** adds what each radio hears (RSSI, noise floor and margin at both ends), the radio's error and corrected-error counters, and graphs of the last minute of signal, margin, loss and transmit buffer.
+
+### Details, normal
+
+<Story id="widgets-telemetry-link--details-normal" />
+
+### Details, no radio status
+
+<Story id="widgets-telemetry-link--details-no-radio-status" />

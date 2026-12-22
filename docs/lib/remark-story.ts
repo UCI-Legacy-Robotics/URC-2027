@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Node, Root } from 'mdast';
 import { visit } from 'unist-util-visit';
@@ -8,24 +8,28 @@ const storybookIndex = resolve(import.meta.dirname, '../public/storybook/index.j
 
 /** The parts of an MDX JSX element (`<Story id="..." />`) this plugin reads. */
 interface JsxElement extends Node {
-  type: 'mdxJsxFlowElement';
+  type: 'mdxJsxFlowElement' | 'mdxJsxTextElement';
   name: string | null;
   attributes: { type: string; name?: string; value?: unknown }[];
 }
 
 let storyIds: Set<string> | undefined;
+// `pnpm dev` keeps this module loaded, so reread the index when a Storybook rebuild replaces it.
+let loadedMtime = 0;
 
 /** Story ids in the Storybook build, or undefined in `pnpm dev`, which uses the running Storybook instead. */
 function loadStoryIds(): Set<string> | undefined {
-  if (storyIds) return storyIds;
   if (!existsSync(storybookIndex)) {
     if (process.env.NODE_ENV === 'production') {
       throw new Error(`${storybookIndex} is missing: build Storybook first (pnpm build:storybook)`);
     }
     return;
   }
+  const mtime = statSync(storybookIndex).mtimeMs;
+  if (storyIds && mtime === loadedMtime) return storyIds;
   const index = JSON.parse(readFileSync(storybookIndex, 'utf8')) as { entries: Record<string, unknown> };
   storyIds = new Set(Object.keys(index.entries));
+  loadedMtime = mtime;
   return storyIds;
 }
 
@@ -33,7 +37,7 @@ function loadStoryIds(): Set<string> | undefined {
 export function remarkStory() {
   return (tree: Root, file: VFile) => {
     visit(tree, (child) => {
-      if (child.type !== 'mdxJsxFlowElement') return;
+      if (child.type !== 'mdxJsxFlowElement' && child.type !== 'mdxJsxTextElement') return;
       const node = child as unknown as JsxElement;
       if (node.name !== 'Story') return;
       const ids = loadStoryIds();

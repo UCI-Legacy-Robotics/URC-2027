@@ -11,7 +11,7 @@ The rover's cameras reach the base station over the 5 GHz link, through a MediaM
 - **Streams cross the link only while watched.** The base MediaMTX pulls each camera from the rover on demand and drops it 10 s after the last viewer leaves.
 - **RTSP over UDP across the link.** A lost packet damages one frame instead of stalling the stream while TCP retransmits.
 - **WebRTC to the GUI.** The base MediaMTX serves each stream on port 18889 to the Electron app and browser viewers. The [backend](../base-station/backend.mdx#video) starts and restarts it, but video doesn't go through the backend.
-- **The GUI shows the link's health.** The [video feed widget](../base-station/video-feed.mdx) plays each stream and graphs its frame rate, bitrate and losses.
+- **The GUI shows the link's health.** The [video feed widget](../base-station/widgets/video-feed.mdx) plays each stream and graphs its frame rate, bitrate and losses.
 
 ```mermaid
 flowchart LR

@@ -6,6 +6,7 @@
     "build": "pnpm build:storybook && next build",
     "build:storybook": "pnpm --dir ../gui/frontend install --frozen-lockfile --ignore-scripts && pnpm --dir ../gui/frontend exec storybook build --quiet -o ../../docs/public/storybook",
     "dev": "next dev",
+    "dev:live": "NEXT_PUBLIC_STORYBOOK_LIVE=1 next dev",
     "start": "next start",
     "types:check": "next typegen && tsc --noEmit",
     "lint": "eslint"

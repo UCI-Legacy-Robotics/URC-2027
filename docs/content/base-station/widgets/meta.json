@@ -1,0 +1,4 @@
+{
+  "title": "Widgets",
+  "pages": ["link-status", "telemetry-link", "video-link", "jetson-stats", "pi-stats", "gamepad", "wheel-status", "video-feed"]
+}

@@ -77,12 +77,32 @@ function Section({ name, url, description, nodes, describe }: {
   );
 }
 
+function findFolder(nodes: Node[], url: string): Folder | undefined {
+  for (const node of nodes) {
+    if (node.type !== 'folder') continue;
+    if (node.index?.url === url) return node;
+    const found = findFolder(node.children, url);
+    if (found) return found;
+  }
+}
+
 /**
  * The home page's contents, built from the sidebar: one tree per top-level folder, in `meta.json` order. Each
  * page shows its title and frontmatter description. Top-level pages other than the home page come last.
+ *
+ * With `folder`, the URL of a folder's index page, only that folder's pages, e.g. the widget index.
  */
-export function PageIndex() {
+export function PageIndex({ folder }: { folder?: string }) {
   const describe: Describe = new Map(source.getPages().map((page) => [page.url, page.data.description]));
+  if (folder) {
+    const node = findFolder(source.pageTree.children, folder);
+    if (!node) throw new Error(`PageIndex: no folder with index ${folder}`);
+    return (
+      <div className="not-prose mt-6 text-sm">
+        <Branch nodes={node.children.filter((child) => child.type !== 'separator')} describe={describe} />
+      </div>
+    );
+  }
   const root: Node[] = source.pageTree.children;
   const folders = root.filter((node): node is Folder => node.type === 'folder');
   const loose = root.filter((node): node is Item => node.type === 'page' && node.url !== '/');

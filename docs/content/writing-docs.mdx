@@ -25,7 +25,8 @@ Every page is one of these types and follows its outline. Leave out a section th
 | ---- | --- | ------- |
 | Bringup | Start one subsystem, or everything on one machine | Bring up drive |
 | Setup | Install something once | Set up a Pi |
-| Reference | What one package, widget or interface is: topics, parameters, states | `rover_telemetry` |
+| Reference | What one package or interface is: topics, parameters | `rover_telemetry` |
+| Widget | What one GUI widget shows: its fields, every state and its modal | Jetson stats |
 | Architecture | How parts fit together, and what's still to build | Video |
 | Guide | How to do a development task | Writing a widget |
 
@@ -64,6 +65,27 @@ description: What it starts, on which machines.
 ```
 
 Add sections for what's specific to the thing (a widget's states, a message's fields) between Parameters and Run.
+
+### Widget
+
+A reference page for one GUI widget, in `base-station/widgets/`. The [widget index](/base-station/widgets) lists it from its frontmatter.
+
+```md
+---
+title: <Widget name as on screen>
+description: What it shows, and where it sits.
+---
+
+(intro)                  one or two sentences: what it shows and why an operator looks at it
+                         facts table: folder | screen and panel | data | commands
+## Fields                table: label on screen | meaning | units | colors and thresholds
+## States                one ### per story, in the stories file's order:
+                         a <Story> with one line inside it, its caption:
+                         when it happens and what to do
+## Details               what the DETAILS modal adds, then a ### per Details story
+```
+
+Leave out Details for a widget without a modal. Field names in the data type are documented in the code, not here.
 
 ### Architecture
 
@@ -191,16 +213,19 @@ Links to the pages in a section, such as on the bringup index.
 
 ### Story
 
-A widget's Storybook story, live, on its widget page. The id is the story's in Storybook: open the story there and copy it from the URL after `?path=/story/`. `mode` is `control` (the default) or `viewer`. The build fails on an id that doesn't exist.
+A widget's Storybook story, live, on its widget page. The id is the story's in Storybook: open the story there and copy it from the URL after `?path=/story/`. `mode` is `control` (the default) or `viewer`. Text inside the tag is the caption under the frame, with links like any text. The build fails on an id that doesn't exist.
 
 ```mdx
 <Story id="widgets-jetson-stats--normal" />
 <Story id="widgets-jetson-stats--link-lost" mode="viewer" />
+<Story id="widgets-jetson-stats--normal">
+Idle and healthy. See [Jetson stats](/base-station/widgets/jetson-stats).
+</Story>
 ```
 
 <Story id="widgets-jetson-stats--normal" />
 
-While you run `pnpm dev` here, stories load from the Storybook running in `gui/frontend` (`pnpm storybook`), so widget changes show up as you make them.
+Stories load from the Storybook built into `docs/public/storybook`: run `pnpm build:storybook` before `pnpm dev`, and again after changing a widget. To see widget changes as you make them, run `pnpm storybook` in `gui/frontend` and `pnpm dev:live` here instead; it's much heavier on the browser.
 
 ## Preview
 

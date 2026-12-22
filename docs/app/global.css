@@ -17,6 +17,11 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
+/* A facts table (`| | |` with an empty header row) shows only its rows. */
+.prose thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
 /* The diagram popup grows out of the page when it opens, and shrinks back when it closes. */
 @media (prefers-reduced-motion: no-preference) {
   .diagram-dialog[open] {
