@@ -1,0 +1,59 @@
+---
+title: Cameras
+description: Start the front ZED 2i and arm OV9281 streams on the Jetson, and check they play in the base GUI over the 5 GHz link.
+---
+
+`video.launch.py` on the Jetson starts the front ZED 2i and, with `arm_camera:=true`, the arm OV9281. Each camera's [stream manager](../rover/video-stream-manager.mdx) publishes it to the Jetson's MediaMTX, and the base station pulls it over the 5 GHz link (see [Video](../system/video.mdx)).
+
+## Before you start
+
+- The Jetson is set up as in [Rover computers](../setup/rover-computers.mdx#set-up-a-rover-computer), including the [MediaMTX service](../setup/rover-computers.mdx#jetson-only-install-the-mediamtx-service).
+- The ZED is plugged straight into the Jetson with its own cable, and the arm camera is plugged in.
+- The [base station](base-station.mdx) is running, and the 5 GHz radios are linked.
+
+## Start
+
+### On the Jetson
+
+Check MediaMTX is running, then start both cameras:
+
+```bash
+ssh jetson@192.168.1.67
+systemctl is-active mediamtx
+ros2 launch rover_bringup video.launch.py arm_camera:=true
+```
+
+`systemctl` should print `active`. Leave out `arm_camera:=true` to start only the ZED.
+
+### Without the ZED
+
+On a laptop without the ZED SDK, stream moving test images instead:
+
+```bash
+ros2 launch rover_bringup video.launch.py test_source:=true
+```
+
+## Check it's working
+
+1. The ZED is on USB 3: its `Class=Video` lines show `5000M`, not `480M`.
+
+   ```bash
+   lsusb -t
+   ```
+
+2. In the GUI, the **5 GHz** badge is green and the video screen's tiles play.
+3. Without the GUI, open `http://192.168.1.67:8889/rover/front` or `http://192.168.1.67:8889/rover/arm` in a browser on the rover's network.
+
+## Stop
+
+Press `Ctrl+C`. MediaMTX keeps running, idle, until the Jetson shuts down.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| ------- | ------------- |
+| `Error opening camera: CAMERA NOT DETECTED` | The ZED fell back to USB 2. Flip the USB-C plug at the camera, reseat both ends and secure the cable. See [Video stream manager troubleshooting](../rover/video-stream-manager.mdx#troubleshooting) |
+| The arm tile says no stream available | The arm camera is unplugged or another program has it open. It reopens by itself once it's free |
+| Both tiles are black and the 5 GHz badge is red | The base can't reach the Jetson: check the 5 GHz radios are linked and `ping 192.168.1.67` from the base laptop |
+| The 5 GHz badge is green but a tile doesn't play | That camera isn't streaming: check the launch output, or `journalctl -u mediamtx -f` on the Jetson |
+| The launch ends when the ZED container exits | Expected: restart the launch after fixing the ZED |

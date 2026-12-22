@@ -1,0 +1,73 @@
+---
+title: Drive
+description: Start the six drive motors and teleop, and drive the rover from the base station's Xbox controller.
+---
+
+`drive.launch.py` on mainpi starts the six Roboclaw motor nodes on CAN and the ros2_control `diff_cont` controller. The `arcade` node on telempi turns the base station's controller, which [`rover_telemetry`](../rover/rover-telemetry.mdx) publishes as `/joy`, into `/drive/diff_cont/cmd_vel`.
+
+## Before you start
+
+- mainpi and telempi are set up as in [Rover computers](../setup/rover-computers.mdx#set-up-a-rover-computer), including [CAN](../setup/can.mdx) on mainpi.
+- The motor controllers are powered.
+- [Telemetry](telemetry.mdx) is running, so `/joy` reaches the rover and the GUI shows the wheels.
+- For a first test, put the rover on a stand so the wheels can spin freely.
+
+## Start
+
+### On mainpi
+
+Check `can0` is up, then start drive:
+
+```bash
+ssh pi@192.168.1.30
+ip -br link show can0
+ros2 launch rover_bringup drive.launch.py
+```
+
+`ip` should show `can0` as `UP`. If it doesn't, see [CAN](../setup/can.mdx#check).
+
+### On telempi
+
+```bash
+ssh pi@192.168.1.31
+ros2 run teleop arcade
+```
+
+## Check it's working
+
+1. On mainpi, the drive hardware and both controllers, `joint_broad` and `diff_cont`, show `active`:
+
+   ```bash
+   ros2 control list_hardware_components -c /drive/controller_manager
+   ros2 control list_controllers -c /drive/controller_manager
+   ```
+
+   The controller manager also publishes every state change on `/drive/controller_manager/activity`. To watch it from any rover computer:
+
+   ```bash
+   ros2 topic echo /drive/controller_manager/activity
+   ```
+
+2. In the GUI, the wheel status panel shows all six wheels.
+3. Hold the controller's left trigger and push the left stick: the wheels turn. Without the trigger held, the base sends zeros and the rover stays still.
+4. If the wheels don't turn, check commands reach drive:
+
+   ```bash
+   ros2 topic echo /drive/diff_cont/cmd_vel
+   ```
+
+## Stop
+
+Release the left trigger, then press `Ctrl+C` in each terminal.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| ------- | ------------- |
+| The launch exits right away with a CAN error | `can0` is down: see [CAN](../setup/can.mdx#check) |
+| The hardware component isn't `active` | Drive couldn't reach the motors on CAN: check `can0` is up and the motors are powered, then restart the launch |
+| `diff_cont` or `joint_broad` isn't listed or isn't `active` | The spawner timed out waiting for the controller manager: look for errors earlier in the launch output, then restart it |
+| The GUI shows fewer than six wheels | A motor controller isn't answering: check its power and CAN wiring, and its CAN ID in `rover_bringup/config/drive_can_devices.yaml` (front left 3 to back right 8) |
+| The GUI shows no wheels | `rover_telemetry` isn't running on telempi, or drive isn't running |
+| `cmd_vel` is empty while you hold the trigger | `arcade` isn't running, or `/joy` isn't arriving: `ros2 topic hz /joy` on telempi |
+| `Could not enable FIFO RT scheduling policy` or `pthread_setschedparam failed` | `pi` can't use real-time priority. Drive still runs, at normal priority |

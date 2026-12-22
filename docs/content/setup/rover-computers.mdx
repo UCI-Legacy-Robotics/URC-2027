@@ -25,7 +25,7 @@ ssh pi@192.168.1.31
 telempi, mainpi and the Jetson are set up with the same steps. Where a step differs, pick the machine in its tabs; the other steps switch with it.
 
 <Callout type="warn" title="To confirm">
-On the Jetson: how its address is set, and the name of its wired interface (for CycloneDDS). On mainpi: which packages to build.
+On the Jetson: how its address is set, and the name of its wired interface (for CycloneDDS).
 </Callout>
 
 <Steps>
@@ -164,13 +164,19 @@ Each computer builds only the packages it runs: the full workspace has Jetson-on
 <Tabs groupId="rover-computer" persist items={['telempi', 'mainpi', 'Jetson']}>
 <Tab value="telempi">
 ```bash
-PIP_BREAK_SYSTEM_PACKAGES=1 rosdep install --from-paths src/interfaces src/rover_telemetry --ignore-src -y
-colcon build --symlink-install --packages-up-to rover_telemetry
+PIP_BREAK_SYSTEM_PACKAGES=1 rosdep install --from-paths src/interfaces src/rover_telemetry src/embedded/pi_stats src/drive/teleop --ignore-src -y
+colcon build --symlink-install --packages-up-to rover_telemetry pi_stats teleop
 echo "source ~/URC-2027/rover_ros2_ws/install/setup.bash" >> ~/.bashrc
 ```
 </Tab>
 <Tab value="mainpi">
-To confirm: the packages mainpi builds for drive.
+```bash
+PIP_BREAK_SYSTEM_PACKAGES=1 rosdep install --from-paths src/interfaces src/description src/embedded/can src/embedded/pi_stats src/drive/drive_hardware src/drive/ros2_control_drive src/bringup --ignore-src -y --skip-keys "video_stream_manager mjpeg_camera joint_state_publisher_gui rviz2 ros_gz_sim ros_gz_bridge"
+colcon build --symlink-install --packages-up-to rover_bringup pi_stats --packages-skip video_stream_manager mjpeg_camera
+echo "source ~/URC-2027/rover_ros2_ws/install/setup.bash" >> ~/.bashrc
+```
+
+`rover_bringup` also lists the camera packages, and `drive_description` lists RViz and Gazebo for the simulator. mainpi runs neither, so the skips keep them off the Pi.
 </Tab>
 <Tab value="Jetson">
 The Jetson also builds the [ZED ROS 2 wrapper](https://github.com/stereolabs/zed-ros2-wrapper). It isn't committed to this repo: [`rover.repos`](../../../rover_ros2_ws/rover.repos) pins its version, and `vcs` (from `ros-dev-tools`) fetches it into `src/external/`, which is git-ignored.
