@@ -66,6 +66,11 @@ flowchart LR
     R5G --> BACK
     BACK -->|"panoramas + photos (HTTP)"| APP
     BACK -->|"panoramas + photos (HTTP)"| VIEW
+
+    class SEQ,DRILL,MIXER,SPEC,NPK,PANO,SCICAM,MEDIA planned
+    class TELEM telempi
+    class R900,R5G link
+    class BACK,APP,VIEW base
 ```
 
 ## Panorama
@@ -121,4 +126,11 @@ flowchart LR
     R5G --> BACK
     BACK -->|"show panorama"| APP
     BACK -->|"show panorama"| VIEW
+
+    class ZED jetson
+    class DRIVE mainpi
+    class SEQ,CAP,STITCH,ANNOT,MEDIA planned
+    class TELEM telempi
+    class R900,R5G link
+    class BACK,APP,VIEW base
 ```

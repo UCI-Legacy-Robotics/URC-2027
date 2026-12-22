@@ -28,6 +28,12 @@ flowchart LR
     RT["rover_telemetry<br/>(telempi)"] <-->|"MAVLink 2"| LINK(["RFD900x 900 MHz,<br/>or UDP on the bench"])
     LINK <--> BACK["gui/backend"]
     RT -->|"/joy"| JOY["arcade"]
+
+    class JS jetson
+    class PSC,RM mainpi
+    class PST,RT,JOY telempi
+    class LINK link
+    class BACK base
 ```
 
 ## Parameters

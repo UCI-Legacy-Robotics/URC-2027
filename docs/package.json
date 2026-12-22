@@ -11,6 +11,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@mermaid-js/layout-elk": "^1.0.2",
     "cn": "^0.5.2",
     "fumadocs-core": "16.20.5",
     "fumadocs-mdx": "16.1.2",

@@ -1,0 +1,50 @@
+---
+title: Drive
+description: How the driver's Xbox controller at the base turns the rover's six wheels, across the 900 MHz link, telempi, mainpi and CAN.
+---
+
+The driver holds an Xbox controller at the base laptop. Its input crosses the 900 MHz link to telempi, becomes a velocity command, and reaches the six wheel motors through ros2_control and CAN on mainpi. Each motor's status comes back the same way to the GUI's wheel panel.
+
+- **Teleop never goes through the Jetson.** telempi and mainpi carry it from radio to wheels, so the rover can still be driven when the Jetson throttles or crashes.
+- **The base sends the controller as it is.** The [backend](../base-station/backend.mdx#xbox-controller) applies the deadzone and the deadman, then sends every stick and button as `MANUAL_CONTROL` 20 times a second. The rover decides what each input does.
+- **`arcade` turns sticks into velocity**, on telempi: left stick for speed, right stick for turning. See [Drive control](../rover/drive-control.mdx).
+- **Skid steering, three wheels a side.** `diff_cont`, ros2_control's differential drive controller, splits the velocity between the left and right wheels at 50 Hz.
+- **One real-time process on mainpi.** The controller manager and the six motor devices share one process, so `DriveSystem` reaches the motors without ROS messages. The control loop and the CAN threads run at real-time priority.
+- **The Roboclaws close the loop.** Drive sends each wheel a velocity; each Roboclaw holds it with its encoder. See [Roboclaw motors](../rover/roboclaw.mdx).
+- **Every layer stops on silence.** No deadman: zeros. No `MANUAL_CONTROL`: no `/joy`, so `diff_cont` stops. No command for 100 ms: each motor goes to `SOFT_BLOCK` and zero velocity. See [Failsafes](gui.mdx#failsafes).
+
+```mermaid
+flowchart TB
+    PAD["Xbox controller"]:::hardware
+    BACK["gui/backend<br/>deadzone, deadman"]:::base
+    GUI["GUI wheel panel"]:::base
+    RT["rover_telemetry<br/>(telempi)"]:::telempi
+    ARC["arcade<br/>(telempi)"]:::telempi
+    DC["diff_cont, 50 Hz<br/>(mainpi)"]:::mainpi
+    DS["DriveSystem<br/>(mainpi)"]:::mainpi
+    RM["6 × Roboclaw device<br/>(mainpi)"]:::mainpi
+    RC["6 × Roboclaw<br/>+ motor, encoder"]:::hardware
+
+    PAD -->|"evdev"| BACK
+    BACK -->|"MANUAL_CONTROL 20 Hz, 900 MHz"| RT
+    RT -->|"/joy"| ARC
+    ARC -->|"/drive/diff_cont/cmd_vel"| DC
+    DC --> DS --> RM
+    RM <-->|"CAN 500 kbit/s"| RC
+    RM -.->|"/drive/&lt;joint&gt;/status"| RT
+    RT -.->|"WHEEL_STATUS 5 Hz, 900 MHz"| BACK
+    BACK -.->|"WebSocket"| GUI
+```
+
+Colors show where each part runs: blue telempi, orange mainpi, purple the base laptop, yellow hardware. Dotted arrows carry status back. To start it, see [Drive](../bringup/drive.mdx).
+
+## Future work
+
+| What | Where | Notes |
+| ---- | ----- | ----- |
+| Drive command mux and link-loss failsafe | telempi | Choose between teleop and autonomy commands by mode, and stop on base link loss in teleop |
+| Autonomous driving | Jetson, Nav2 | Nav2's commands into the mux |
+| Arm/drive toggle | `arcade`, GUI | One controller drives either the wheels or the arm |
+| `arcade.launch.py` in `rover_bringup` | `rover_bringup` | PR #41: start `arcade` from a launch file, without a local joy node |
+| Real-time priority for `pi` | mainpi setup | So the control loop and CAN threads get it instead of logging a warning |
+| Wheel separation and radius | `rover_controllers.yaml` | Both provisional, to check in CAD |

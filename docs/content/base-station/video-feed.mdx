@@ -43,6 +43,9 @@ flowchart LR
     BASE -->|"WebRTC, same laptop"| GUI["GUI player"]
     BASE -.->|"Radio loss"| G1(["measured here"])
     GUI -.->|"Bitrate, frame rate, frame gap,<br/>jitter buffer, dropped frames"| G2(["measured here"])
+
+    class ROVER jetson
+    class BASE,GUI base
 ```
 
 The base and the GUI run on the same laptop, so the WebRTC hop between them never loses packets. Problems on the radio show up in the GUI's graphs as missing or late frames.

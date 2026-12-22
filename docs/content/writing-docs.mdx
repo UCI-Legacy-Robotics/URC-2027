@@ -91,7 +91,7 @@ Numbered steps or short sections in the order you'd do the task, ending in a che
 - **Code in backticks**: packages, nodes, topics, messages, files, parameters, commands.
 - **Commands** go in fenced blocks with the language (`bash`, `yaml`), one command per line, run from the folder the text names.
 - **Links** between pages are relative (`../rover/pi-stats.mdx#parameters`). Links to code are relative to the page too; the site turns them into GitHub links.
-- **Diagrams** are Mermaid code blocks. Draw only the part the page is about; the full system diagram is on [System overview](/system/overview).
+- **Diagrams** are Mermaid `flowchart` code blocks. Draw only the part the page is about; the computers and links are on [System overview](/system/overview). Color each node by where it runs with a class: `:::jetson`, `:::telempi`, `:::mainpi`, `:::base` (base laptop), `:::link` (a radio link) or `:::hardware` (motors, cameras, controllers). Draw a part that isn't built yet with `:::planned`, dashed. The site adds these classes to every diagram and lays them out with ELK; readers click a diagram to zoom and drag it.
 - **MDX**: a bare `<` or `{` in text is read as code. Put it in backticks, or write `&lt;`.
 
 ## One fact, one place

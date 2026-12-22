@@ -37,6 +37,11 @@ flowchart LR
   BACK -->|"WebSockets"| AP
   BMTX -->|"WebRTC"| AP
   AP --> VIEW
+
+    class TELEM telempi
+    class RMTX jetson
+    class BACK,BMTX,APP,VIEW base
+    class AP link
 ```
 
 The [video](video.mdx) and [science](science.mdx) pages show the same split between the Electron app and viewers.

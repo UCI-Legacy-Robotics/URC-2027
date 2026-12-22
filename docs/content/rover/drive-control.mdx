@@ -28,6 +28,10 @@ flowchart LR
         DS --> RM["6 × RoboclawMotorDevice"]
     end
     RM -->|"CAN"| RC["Roboclaws"]
+
+    class JOY,ARC telempi
+    class DC,DS,RM mainpi
+    class RC hardware
 ```
 
 ## Parameters
