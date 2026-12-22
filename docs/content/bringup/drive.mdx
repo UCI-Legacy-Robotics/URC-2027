@@ -71,3 +71,53 @@ Release the left trigger, then press `Ctrl+C` in each terminal.
 | The GUI shows no wheels | `rover_telemetry` isn't running on telempi, or drive isn't running |
 | `cmd_vel` is empty while you hold the trigger | `arcade` isn't running, or `/joy` isn't arriving: `ros2 topic hz /joy` on telempi |
 | `Could not enable FIFO RT scheduling policy` or `pthread_setschedparam failed` | `pi` can't use real-time priority. Drive still runs, at normal priority |
+
+### Run one motor on its own
+
+To check one wheel's motor and controller without the rest of drive, run its motor component alone on mainpi, then command it by hand. Stop `drive.launch.py` first, so nothing else commands the motor, and lift the wheel off the ground.
+
+| Wheel | Node | Joint | CAN ID |
+| ----- | ---- | ----- | ------ |
+| Front left | `drive_front_left` | `left_front_wheel_joint` | 3 |
+| Front right | `drive_front_right` | `right_front_wheel_joint` | 4 |
+| Middle left | `drive_middle_left` | `left_middle_wheel_joint` | 5 |
+| Middle right | `drive_middle_right` | `right_middle_wheel_joint` | 6 |
+| Back left | `drive_back_left` | `left_back_wheel_joint` | 7 |
+| Back right | `drive_back_right` | `right_back_wheel_joint` | 8 |
+
+The examples use the front left wheel. For another, swap in its node and joint from the table.
+
+1. Start the motor's component. The node name picks up its joint and CAN ID from the same config the launch uses:
+
+   ```bash
+   ssh pi@192.168.1.30
+   ros2 run embedded_can roboclaw_motor_component --ros-args \
+     -r __ns:=/drive -r __node:=drive_front_left \
+     --params-file $(ros2 pkg prefix rover_bringup)/share/rover_bringup/config/drive_can_devices.yaml
+   ```
+
+   It logs `Registered Roboclaw motor 'left_front_wheel_joint' at CAN ID 3`.
+
+2. In a second terminal, watch its status:
+
+   ```bash
+   ros2 topic echo /drive/left_front_wheel_joint/status
+   ```
+
+   With no command, `can_state` is `SOFT_BLOCK`. `HARD_BLOCK` means the controller isn't answering: check its power, CAN wiring and CAN ID.
+
+3. In a third terminal, spin it slowly. Commands must keep arriving, so this publishes 20 times a second:
+
+   ```bash
+   ros2 topic pub -r 20 /drive/left_front_wheel_joint/control rover_interfaces/msg/RoboclawMotorControl "{control_mode: 3, desired_velocity: 0.1}"
+   ```
+
+   `desired_velocity` is in wheel revolutions per second. While it runs, `can_state` is `NORMAL`, `control_mode` is `VELOCITY` and `velocity` follows the command. The [Roboclaw motors](../rover/roboclaw.mdx#control) page has the other control modes.
+
+4. Press `Ctrl+C` in the third terminal. Within 0.1 s the motor goes to `SOFT_BLOCK` and stops. Then stop the component.
+
+To see the controller's raw frames instead, filter `candump` on its CAN ID times 32 (`0x60` for ID 3):
+
+```bash
+candump can0,060:7E0
+```
