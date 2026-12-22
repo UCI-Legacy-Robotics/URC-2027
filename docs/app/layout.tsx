@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Provider } from '@/components/provider';
-import { appName, siteDescription, siteUrl } from '@/lib/shared';
+import { appName, getPageImageUrl, siteDescription, siteUrl } from '@/lib/shared';
 import './global.css';
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     url: '/',
     title: appName,
     description: siteDescription,
-    images: '/og/image.png',
+    images: getPageImageUrl({ slugs: [] }).url,
   },
   twitter: { card: 'summary_large_image' },
   icons: {
