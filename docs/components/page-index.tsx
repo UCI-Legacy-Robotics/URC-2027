@@ -3,115 +3,103 @@ import type { ReactNode } from 'react';
 import type { Folder, Item, Node } from 'fumadocs-core/page-tree';
 import { source } from '@/lib/source';
 
-interface Row {
-  /** For each ancestor level, whether its line continues past this row (it has later siblings). */
-  guides: boolean[];
-  /** Whether this row is the last child of its parent: its connector stops at this row. */
-  last: boolean;
-  name: ReactNode;
-  url?: string;
-  description?: string;
-}
+type Describe = Map<string, string | undefined>;
 
-/** One row per page and subfolder under `nodes`, in sidebar order. */
-function treeRows(nodes: Node[], guides: boolean[], describe: Map<string, string | undefined>): Row[] {
-  const shown = nodes.filter((node) => node.type !== 'separator');
-  return shown.flatMap((node, i): Row[] => {
-    const last = i === shown.length - 1;
-    if (node.type === 'page') {
-      return [{ guides, last, name: node.name, url: node.url, description: describe.get(node.url) }];
-    }
-    if (node.type !== 'folder') return [];
-    const index = node.index;
-    return [
-      { guides, last, name: node.name, url: index?.url, description: index ? describe.get(index.url) : undefined },
-      ...treeRows(node.children, [...guides, !last], describe),
-    ];
-  });
-}
-
-const line = 'absolute border-fd-muted-foreground/30';
-
-/**
- * The tree lines left of a row. They fill the row's full height, so they stay joined when a description wraps.
- * The horizontal stub sits at the middle of the row's first line of text.
- */
-function Connectors({ row }: { row: Row }) {
-  return (
+function Entry({ name, url, description }: { name: ReactNode; url?: string; description?: string }) {
+  const className = '-ms-px block border-s border-transparent py-1 ps-3';
+  const body = (
     <>
-      {row.guides.map((continues, i) => (
-        <span key={i} className="relative w-5 shrink-0">
-          {continues && <span className={`${line} inset-y-0 left-1.5 border-l`} />}
-        </span>
-      ))}
-      <span className="relative w-5 shrink-0">
-        <span className={`${line} top-0 left-1.5 border-l ${row.last ? 'h-[0.875rem]' : 'bottom-0'}`} />
-        <span className={`${line} top-[0.875rem] left-1.5 w-2.5 border-t`} />
-      </span>
+      {name}
+      {description && <span className="block text-xs text-fd-muted-foreground/70">{description}</span>}
     </>
   );
-}
-
-function PageName({ row }: { row: Row }) {
-  if (!row.url) return <span className="font-medium">{row.name}</span>;
+  if (!url) return <span className={`${className} text-fd-foreground`}>{body}</span>;
   return (
     <Link
-      href={row.url}
-      className="font-medium text-fd-foreground underline decoration-fd-primary decoration-[1.5px] underline-offset-[3.5px] transition-opacity hover:opacity-80"
+      href={url}
+      className={`${className} text-fd-muted-foreground transition-colors hover:border-fd-primary hover:text-fd-foreground`}
     >
-      {row.name}
+      {body}
     </Link>
   );
 }
 
-function Tree({ root, rows }: { root: Omit<Row, 'guides' | 'last'>; rows: Row[] }) {
+/** One level of the tree: pages and subfolders under `nodes`, in sidebar order, indented under a guide line. */
+function Branch({ nodes, describe }: { nodes: Node[]; describe: Describe }) {
+  return (
+    <ul className="border-s border-fd-border">
+      {nodes.map((node, i) => {
+        if (node.type === 'page') {
+          return (
+            <li key={node.url}>
+              <Entry name={node.name} url={node.url} description={describe.get(node.url)} />
+            </li>
+          );
+        }
+        if (node.type !== 'folder') return null;
+        const url = node.index?.url;
+        return (
+          <li key={node.$id ?? i}>
+            <Entry name={node.name} url={url} description={url ? describe.get(url) : undefined} />
+            <div className="ps-3">
+              <Branch nodes={node.children} describe={describe} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Section({ name, url, description, nodes, describe }: {
+  name: ReactNode;
+  url?: string;
+  description?: string;
+  nodes: Node[];
+  describe: Describe;
+}) {
   return (
     <section className="not-prose text-sm">
-      <div className="grid grid-cols-[16rem_1fr] gap-x-4 pb-2 max-sm:grid-cols-1">
-        <h2 className="text-base font-semibold">
-          {root.url ? <PageName row={{ ...root, guides: [], last: true }} /> : root.name}
-        </h2>
-        <span className="self-center text-fd-muted-foreground">{root.description}</span>
+      <h2 className="font-semibold text-fd-foreground">
+        {url ? (
+          <Link href={url} className="transition-colors hover:text-fd-primary">
+            {name}
+          </Link>
+        ) : (
+          name
+        )}
+      </h2>
+      {description && <p className="mt-1 text-fd-muted-foreground">{description}</p>}
+      <div className="mt-3">
+        <Branch nodes={nodes} describe={describe} />
       </div>
-      {rows.map((row, i) => (
-        <div key={`${row.url ?? ''}-${i}`} className="grid grid-cols-[16rem_1fr] gap-x-4 max-sm:grid-cols-1">
-          <div className="flex">
-            <Connectors row={row} />
-            <span className="py-1">
-              <PageName row={row} />
-            </span>
-          </div>
-          <span className="py-1 text-fd-muted-foreground max-sm:pt-0 max-sm:pl-5">{row.description}</span>
-        </div>
-      ))}
     </section>
   );
 }
 
 /**
- * The home page's contents, built from the sidebar: one tree per top-level folder, in `meta.json` order, with each
- * page's title and frontmatter description. Pages at the top level, other than the home page, come last.
+ * The home page's contents, built from the sidebar: one tree per top-level folder, in `meta.json` order. Each
+ * page shows its title and frontmatter description. Top-level pages other than the home page come last.
  */
 export function PageIndex() {
-  const describe = new Map(source.getPages().map((page) => [page.url, page.data.description]));
+  const describe: Describe = new Map(source.getPages().map((page) => [page.url, page.data.description]));
   const root: Node[] = source.pageTree.children;
   const folders = root.filter((node): node is Folder => node.type === 'folder');
   const loose = root.filter((node): node is Item => node.type === 'page' && node.url !== '/');
 
   return (
-    <div className="mt-10 flex flex-col gap-8">
+    <div className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2">
       {folders.map((folder) => (
-        <Tree
+        <Section
           key={folder.$id ?? String(folder.name)}
-          root={{
-            name: folder.name,
-            url: folder.index?.url,
-            description: folder.index ? describe.get(folder.index.url) : undefined,
-          }}
-          rows={treeRows(folder.children, [], describe)}
+          name={folder.name}
+          url={folder.index?.url}
+          description={folder.index ? describe.get(folder.index.url) : undefined}
+          nodes={folder.children.filter((node) => node.type !== 'separator')}
+          describe={describe}
         />
       ))}
-      {loose.length > 0 && <Tree root={{ name: 'More' }} rows={treeRows(loose, [], describe)} />}
+      {loose.length > 0 && <Section name="More" nodes={loose} describe={describe} />}
     </div>
   );
 }
