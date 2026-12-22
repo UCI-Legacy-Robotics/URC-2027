@@ -3,7 +3,7 @@ title: rover_telemetry
 description: "The rover's only ROS to MAVLink bridge, on telempi: stats and wheel status out, the base's controller in."
 ---
 
-`rover_telemetry` (`rover_ros2_ws/src/rover_telemetry`) is the rover's only bridge between ROS and the base station's MAVLink (see [MAVLink dialect](../system/mavlink.mdx)). It runs on telempi, which has the rover's RFD900x on USB, so the 900 MHz link stays up when the Jetson throttles or crashes. It's Python, using pymavlink.
+`rover_telemetry` (`rover_ros2_ws/src/rover_telemetry`) is the rover's only bridge between ROS and the base station's MAVLink (see [MAVLink dialect](../base-station/mavlink.mdx)). It runs on telempi, which has the rover's RFD900x on USB, so the 900 MHz link stays up when the Jetson throttles or crashes. It's Python, using pymavlink.
 
 | Subscribes | Message | Sent as |
 | ---------- | ------- | ------- |

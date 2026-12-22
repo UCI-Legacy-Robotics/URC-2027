@@ -83,7 +83,7 @@ The backend reads the controller itself with evdev, so it works whether or not t
 - **Deadman.** Hold the left trigger past `BASE_GAMEPAD_DEADMAN_THRESHOLD` to drive. While it's released, every stick and trigger is sent as 0, so the rover gets a stop 20 times a second. Buttons still go through.
 - **Deadzone.** A stick within `BASE_GAMEPAD_DEADZONE` of center reads 0, and the rest of its travel is rescaled to reach ±1.
 - **Signs.** Sticks are -1 to 1, up and right positive. Triggers are 0 to 1.
-- **Sent.** `MANUAL_CONTROL` while a controller is connected; nothing without one. Field layout in [MAVLink dialect](../system/mavlink.mdx#manual_control).
+- **Sent.** `MANUAL_CONTROL` while a controller is connected; nothing without one. Field layout in [MAVLink dialect](mavlink.mdx#manual_control).
 
 If the controller is unplugged, the backend looks for it again every second.
 
@@ -112,4 +112,4 @@ uv run ruff check . && uv run ruff format --check .
 uv run pytest -q
 ```
 
-After changing `mavlink/rover.xml`, regenerate the backend's MAVLink code with `scripts/gen_mavlink.sh` (see [MAVLink dialect](../system/mavlink.mdx#regenerating)).
+After changing `mavlink/rover.xml`, regenerate the backend's MAVLink code with `scripts/gen_mavlink.sh` (see [MAVLink dialect](mavlink.mdx#regenerating)).

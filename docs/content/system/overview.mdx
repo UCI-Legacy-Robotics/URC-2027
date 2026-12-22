@@ -9,7 +9,7 @@ How the rover and the base station fit together.
 - **`rover_telemetry` bridges ROS and MAVLink**, on telempi.
 - **The base station doesn't run ROS.** `gui/backend` decodes MAVLink from the radio and streams it to the GUI, which runs as an Electron app (the only control client) on the base laptop and as a read-only viewer in browsers on the base Wi-Fi. See [GUI architecture](../gui/architecture.mdx).
 - **Two radio links:**
-  - **900 MHz** carries MAVLink: all telemetry and every command. See [MAVLink dialect](mavlink.mdx).
+  - **900 MHz** carries MAVLink: all telemetry and every command. See [MAVLink dialect](../base-station/mavlink.mdx).
   - **5 GHz** carries video streams and media files (panoramas, science photos). It's on the rover's switch, so the base station reaches the Jetson and telempi directly. See [Video](video.mdx).
 
 | Computer | Runs |

@@ -78,7 +78,7 @@ Run the checks for what you changed:
 
 - Rover packages: [Dev machine → Test](https://docs.legacyuci.com/setup/dev-machine#test). Make sure it builds, tests pass, and you've run it in sim or on hardware.
 - GUI: [frontend and backend checks](https://docs.legacyuci.com/setup/dev-machine#checks).
-- MAVLink dialect: regenerate on both sides, see [MAVLink dialect](https://docs.legacyuci.com/system/mavlink).
+- MAVLink dialect: regenerate on both sides, see [MAVLink dialect](https://docs.legacyuci.com/base-station/mavlink).
 
 ## Docs
 

@@ -10,7 +10,7 @@ Rover cameras reach the GUI over the 5 GHz link; the 900 MHz link only carries t
 - The base MediaMTX pulls each stream from the rover as RTSP over UDP, so a lost packet damages one frame instead of stalling the stream while TCP retransmits. It serves the streams over WebRTC (port 18889) to the Electron app and to browser viewers.
 - `gui/backend` starts the base MediaMTX, restarts it if it exits and stops it on shutdown (see [Backend](../base-station/backend.mdx#video)). Video itself doesn't go through the backend. The config is `gui/backend/mediamtx/mediamtx.yml`. It pulls every path from one host, `BASE_ROVER_HOST` (the Jetson); the science camera on telempi will need a second host setting.
 - The GUI's [video feed widget](../gui/video-feed.mdx) plays the streams and graphs the link's health.
-- Bitrate and resolution are commands, so only the Electron app can change them. They travel over 900 MHz as MAVLink commands (see [MAVLink dialect](mavlink.mdx)).
+- Bitrate and resolution are commands, so only the Electron app can change them. They travel over 900 MHz as MAVLink commands (see [MAVLink dialect](../base-station/mavlink.mdx)).
 
 ```mermaid
 flowchart LR

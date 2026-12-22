@@ -1,4 +1,4 @@
 {
   "title": "Base station",
-  "pages": ["backend"]
+  "pages": ["backend", "mavlink"]
 }

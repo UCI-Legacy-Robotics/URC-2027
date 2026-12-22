@@ -58,7 +58,7 @@ components others should now reuse. -->
 - [ ] `colcon test` passes for the changed packages
 - [ ] Backend `pytest` and `ruff` pass
 - [ ] Frontend typecheck, lint and build pass
-- [ ] `rover.xml` changed: code regenerated on both sides, ID table in `docs/content/system/mavlink.mdx` updated
+- [ ] `rover.xml` changed: code regenerated on both sides, ID table in `docs/content/base-station/mavlink.mdx` updated
 - [ ] Nothing downloads at runtime (no CDNs, web fonts, online map tiles)
 - [ ] Tested on the rover
 

@@ -23,7 +23,7 @@ Setup, branch naming, commit format and the PR process for humans are in `CONTRI
 
 ## MAVLink dialect
 
-- `mavlink/rover.xml` is the wire format on both sides. A change needs regenerating code on both sides in the same change (`gui/backend/scripts/gen_mavlink.sh` for the base station) and an update to the ID table in `docs/content/system/mavlink.mdx`.
+- `mavlink/rover.xml` is the wire format on both sides. A change needs regenerating code on both sides in the same change (`gui/backend/scripts/gen_mavlink.sh` for the base station) and an update to the ID table in `docs/content/base-station/mavlink.mdx`.
 - Never change the fields or order of a message already in use; add a new message instead.
 - Custom message and `MAV_CMD` IDs are in 48000–48999. Prefer scaled integers over floats: the radio carries tens of kbps.
 - `common.xml`, `standard.xml` and `minimal.xml` are upstream copies. Don't edit them.
