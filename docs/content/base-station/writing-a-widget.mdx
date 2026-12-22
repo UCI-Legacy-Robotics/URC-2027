@@ -25,7 +25,7 @@ Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`D
 
 ```mermaid
 flowchart LR
-  FIX["fake data<br/>(in the stories)"] -.->|"Storybook"| W["widget panel"]
+  FIX["fake data<br/>(in the stories)"] -->|"Storybook"| W["widget panel"]
   WS["WebSocket client"] --> STORE["Zustand store"]
   STORE -->|"live wrapper, in the app"| W
 ```

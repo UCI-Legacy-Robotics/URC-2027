@@ -41,8 +41,8 @@ The graphs measure two different hops:
 flowchart LR
     ROVER["Rover MediaMTX"] -->|"RTSP over UDP<br/>5 GHz radio"| BASE["Base MediaMTX"]
     BASE -->|"WebRTC, same laptop"| GUI["GUI player"]
-    BASE -.->|"Radio loss"| G1(["measured here"])
-    GUI -.->|"Bitrate, frame rate, frame gap,<br/>jitter buffer, dropped frames"| G2(["measured here"])
+    BASE -->|"Radio loss"| G1(["measured here"])
+    GUI -->|"Bitrate, frame rate, frame gap,<br/>jitter buffer, dropped frames"| G2(["measured here"])
 
     class ROVER jetson
     class BASE,GUI base

@@ -1,8 +1,14 @@
 ---
 title: Science
+description: "The planned science subsystem: sequences run as ROS actions, with results over 900 MHz and files over 5 GHz. Nothing is built yet."
 ---
 
-The science sequencer on the rover runs each science task as a ROS action: **bradford**, **npk** and **pano**. The GUI starts and cancels them from the Electron app; status, results and ready flags come back over 900 MHz, and the large files (panoramas, full-resolution photos) are downloaded over 5 GHz.
+The science subsystem is a planned design: none of it is built yet. Dashed boxes and dotted arrows are planned; solid ones exist today.
+
+- **A sequencer runs each task as a ROS action:** **bradford** (drill, mix, measure absorbance), **npk** (lower the sensor and read N, P and K) and **pano** (a panorama around the rover). The GUI starts and cancels them.
+- **Commands and results over 900 MHz.** Starts, cancels, status, results and ready flags travel as MAVLink through [`rover_telemetry`](../rover/rover-telemetry.mdx), like the rest of the telemetry.
+- **Files over 5 GHz.** Panoramas and full-resolution photos are too big for the radio link, so the GUI downloads them from a media file server on the rover over HTTP.
+- **Only the Electron app controls.** Browser viewers see status, results and files, but can't start or cancel a sequence.
 
 ## Science sequences
 
@@ -38,34 +44,34 @@ flowchart LR
     VIEW["gui/frontend in a browser<br/>(read-only viewers)"]
 
     %% Control and status
-    APP <-->|"control WebSocket<br/>(start / cancel, status)"| BACK
-    BACK -->|"viewer WebSocket<br/>(status, results)"| VIEW
+    APP <-.->|"control WebSocket<br/>(start / cancel, status)"| BACK
+    BACK -.->|"viewer WebSocket<br/>(status, results)"| VIEW
     BACK <--> R900
     R900 <--> TELEM
-    TELEM -->|"action goal: start / cancel"| SEQ
-    SEQ -->|"action feedback + result"| TELEM
+    TELEM -.->|"action goal: start / cancel"| SEQ
+    SEQ -.->|"action feedback + result"| TELEM
 
     %% Bradford sequence
-    SEQ -->|"1. lower / raise"| DRILL
-    SEQ -->|"2. run"| MIXER
-    SEQ -->|"3. measure"| SPEC
-    SPEC -->|"absorbance"| SEQ
-    SEQ -->|"photo of drill site"| SCICAM
-    SCICAM -->|"full-res photo"| MEDIA
+    SEQ -.->|"1. lower / raise"| DRILL
+    SEQ -.->|"2. run"| MIXER
+    SEQ -.->|"3. measure"| SPEC
+    SPEC -.->|"absorbance"| SEQ
+    SEQ -.->|"photo of drill site"| SCICAM
+    SCICAM -.->|"full-res photo"| MEDIA
 
     %% NPK sequence
-    SEQ -->|"lower + measure"| NPK
-    NPK -->|"N, P, K readings"| SEQ
+    SEQ -.->|"lower + measure"| NPK
+    NPK -.->|"N, P, K readings"| SEQ
 
     %% Pano sequence
-    SEQ -->|"run pano"| PANO
-    PANO -->|"annotated panorama"| MEDIA
+    SEQ -.->|"run pano"| PANO
+    PANO -.->|"annotated panorama"| MEDIA
 
     %% File delivery
-    MEDIA -->|"HTTP download"| R5G
-    R5G --> BACK
-    BACK -->|"panoramas + photos (HTTP)"| APP
-    BACK -->|"panoramas + photos (HTTP)"| VIEW
+    MEDIA -.->|"HTTP download"| R5G
+    R5G -.-> BACK
+    BACK -.->|"panoramas + photos (HTTP)"| APP
+    BACK -.->|"panoramas + photos (HTTP)"| VIEW
 
     class SEQ,DRILL,MIXER,SPEC,NPK,PANO,SCICAM,MEDIA planned
     class TELEM telempi
@@ -103,29 +109,29 @@ flowchart LR
     VIEW["gui/frontend in a browser<br/>(read-only viewers)"]
 
     %% Start
-    APP -->|"start pano"| BACK
+    APP -.->|"start pano"| BACK
     BACK <--> R900
     R900 <--> TELEM
-    TELEM -->|"action goal"| SEQ
+    TELEM -.->|"action goal"| SEQ
 
     %% Capture loop: repeat 8 times
-    SEQ -->|"1. rotate 45° (×8)"| DRIVE
-    SEQ -->|"2. capture() after settling"| CAP
-    ZED -->|"image + mag topics"| CAP
-    CAP -->|"3. CapturedFrame<br/>(image, heading, time)"| SEQ
+    SEQ -.->|"1. rotate 45° (×8)"| DRIVE
+    SEQ -.->|"2. capture() after settling"| CAP
+    ZED -.->|"image + mag topics"| CAP
+    CAP -.->|"3. CapturedFrame<br/>(image, heading, time)"| SEQ
 
     %% Process
-    SEQ -->|"4. stitch(frames)"| STITCH
-    STITCH -->|"5. panorama"| ANNOT
-    ANNOT -->|"6. annotated panorama"| SEQ
-    SEQ -->|"7. save file"| MEDIA
+    SEQ -.->|"4. stitch(frames)"| STITCH
+    STITCH -.->|"5. panorama"| ANNOT
+    ANNOT -.->|"6. annotated panorama"| SEQ
+    SEQ -.->|"7. save file"| MEDIA
 
     %% Report back
-    SEQ -->|"feedback: captured i/8,<br/>result: pano ready"| TELEM
-    MEDIA -->|"8. HTTP download"| R5G
-    R5G --> BACK
-    BACK -->|"show panorama"| APP
-    BACK -->|"show panorama"| VIEW
+    SEQ -.->|"feedback: captured i/8,<br/>result: pano ready"| TELEM
+    MEDIA -.->|"8. HTTP download"| R5G
+    R5G -.-> BACK
+    BACK -.->|"show panorama"| APP
+    BACK -.->|"show panorama"| VIEW
 
     class ZED jetson
     class DRIVE mainpi
@@ -134,3 +140,16 @@ flowchart LR
     class R900,R5G link
     class BACK,APP,VIEW base
 ```
+
+## Future work
+
+| What | Where | Notes |
+| ---- | ----- | ----- |
+| Science sequencer | Rover, computer not decided | State machine with the bradford, npk and pano ROS actions |
+| Drill, mixer, spectrophotometer, NPK sensor nodes | `rover_ros2_ws/src/science`, computer not decided | The embedded nodes each sequence drives |
+| Science camera | telempi | An A219 for photos of the drill site and a live stream (see [Video](video.mdx#future-work)) |
+| Pano pipeline | Jetson, `rover_ros2_ws/src/cv` | Camera capture node (image and heading), stitcher and annotator |
+| Rotating in place for pano | Drive | The sequencer commands 45° turns through the drive command mux (see [Drive](drive.mdx#future-work)) |
+| Media file server | Rover | Serves panoramas and photos over HTTP across 5 GHz |
+| Science MAVLink messages | `mavlink/rover.xml` | Start, cancel, feedback, results and ready flags (see [MAVLink dialect](../base-station/mavlink.mdx#adding-a-message)) |
+| Science widgets | `gui/frontend`, `gui/backend` | Start and cancel in the Electron app, results and files for everyone |

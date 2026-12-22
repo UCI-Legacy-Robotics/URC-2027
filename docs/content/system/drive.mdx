@@ -31,12 +31,12 @@ flowchart TB
     ARC -->|"/drive/diff_cont/cmd_vel"| DC
     DC --> DS --> RM
     RM <-->|"CAN 500 kbit/s"| RC
-    RM -.->|"/drive/&lt;joint&gt;/status"| RT
-    RT -.->|"WHEEL_STATUS 5 Hz, 900 MHz"| BACK
-    BACK -.->|"WebSocket"| GUI
+    RM -->|"/drive/&lt;joint&gt;/status"| RT
+    RT -->|"WHEEL_STATUS 5 Hz, 900 MHz"| BACK
+    BACK -->|"WebSocket"| GUI
 ```
 
-Colors show where each part runs: blue telempi, orange mainpi, purple the base laptop, yellow hardware. Dotted arrows carry status back. To start it, see [Drive](../bringup/drive.mdx).
+Colors show where each part runs: blue telempi, orange mainpi, purple the base laptop, yellow hardware. To start it, see [Drive](../bringup/drive.mdx).
 
 ## Future work
 

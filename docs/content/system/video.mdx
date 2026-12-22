@@ -1,80 +1,47 @@
 ---
 title: Video
+description: How the rover's cameras reach the GUI over the 5 GHz link, through a MediaMTX on each side.
 ---
 
-Rover cameras reach the GUI over the 5 GHz link; the 900 MHz link only carries the controls.
+The rover's cameras reach the base station over the 5 GHz link, through a MediaMTX on each side. The 900 MHz link carries no video.
 
-- Each camera runs in its own process (component container) with its own stream manager, so frames reach the encoder without serialization and one camera failing doesn't stop the others. Each stream manager encodes H.264 to its own MediaMTX path: `rover/front` (ZED 2i) and `rover/arm` (OV9281). See [Video stream manager](../rover/video-stream-manager.mdx).
-- The Jetson runs the front and arm cameras and its own MediaMTX. The science camera runs on telempi, which has a hardware H.264 encoder, with its own MediaMTX (planned). The 5 GHz radio is on the rover's switch, so the base reaches each MediaMTX directly. See [Rover computers](../setup/rover-computers.mdx#addresses).
-- Each rover MediaMTX only sends a stream over 5 GHz while someone is watching it (on-demand pull).
-- The base MediaMTX pulls each stream from the rover as RTSP over UDP, so a lost packet damages one frame instead of stalling the stream while TCP retransmits. It serves the streams over WebRTC (port 18889) to the Electron app and to browser viewers.
-- `gui/backend` starts the base MediaMTX, restarts it if it exits and stops it on shutdown (see [Backend](../base-station/backend.mdx#video)). Video itself doesn't go through the backend. The config is `gui/backend/mediamtx/mediamtx.yml`. It pulls every path from one host, `BASE_ROVER_HOST` (the Jetson); the science camera on telempi will need a second host setting.
-- The GUI's [video feed widget](../base-station/video-feed.mdx) plays the streams and graphs the link's health.
-- Bitrate and resolution are commands, so only the Electron app can change them. They travel over 900 MHz as MAVLink commands (see [MAVLink dialect](../base-station/mavlink.mdx)).
+- **One process per camera.** Each camera's driver and its [stream manager](../rover/video-stream-manager.mdx) share a component container, so frames reach the encoder without serialization, and one camera failing doesn't stop the other. The front ZED 2i streams to `rover/front` and the arm OV9281 to `rover/arm`.
+- **H.264 on the Jetson's CPU.** The Orin Nano has no hardware encoder, so x264 encodes, tuned for latency over smoothness.
+- **The Jetson runs its own MediaMTX**, as a systemd service, so it keeps running when the ROS launch restarts. The 5 GHz radio is on the rover's switch, so the base reaches it directly.
+- **Streams cross the link only while watched.** The base MediaMTX pulls each camera from the rover on demand and drops it 10 s after the last viewer leaves.
+- **RTSP over UDP across the link.** A lost packet damages one frame instead of stalling the stream while TCP retransmits.
+- **WebRTC to the GUI.** The base MediaMTX serves each stream on port 18889 to the Electron app and browser viewers. The [backend](../base-station/backend.mdx#video) starts and restarts it, but video doesn't go through the backend.
+- **The GUI shows the link's health.** The [video feed widget](../base-station/video-feed.mdx) plays each stream and graphs its frame rate, bitrate and losses.
 
 ```mermaid
 flowchart LR
-    subgraph ROVER["Rover (ROS 2, one Ethernet switch)"]
-        subgraph JETSON["Jetson"]
-            subgraph FRONTPROC["Front camera process (intra-process)"]
-                ZED["ZED 2i driver<br/>(zed-ros2-wrapper)"]
-                SMF["stream manager<br/>(GStreamer, H.264)"]
-            end
-            subgraph ARMPROC["Arm camera process (intra-process)"]
-                ARMCAM["OV9281 driver<br/>(mjpeg_camera, JPEG)<br/>second OV9281 planned"]
-                SMA["stream manager<br/>(JPEG decode, H.264)"]
-            end
-            RMTX["MediaMTX (Jetson)"]
-        end
-        subgraph TELEMPI["telempi"]
-            subgraph SCIPROC["Science camera process (planned)"]
-                SCICAM["science camera node<br/>A219 (science mission)"]
-                SMS["stream manager<br/>(Pi hardware H.264)"]
-            end
-            PMTX["MediaMTX (telempi)"]
-            TELEM["rover_telemetry<br/>(ROS ↔ MAVLink)"]
-        end
-    end
+    ZED["ZED 2i driver<br/>+ stream manager"]:::jetson
+    ARM["OV9281 driver (mjpeg_camera)<br/>+ stream manager"]:::jetson
+    RMTX["MediaMTX (Jetson)"]:::jetson
+    SCI["Science camera A219<br/>+ stream manager"]:::planned
+    PMTX["MediaMTX (telempi)"]:::planned
+    R5G(["5 GHz Ubiquiti"]):::link
+    BMTX["MediaMTX (base)"]:::base
+    APP["Electron app"]:::base
+    VIEW["Browsers (viewers)"]:::base
 
-    subgraph LINKS["Radio links"]
-        R900(["900 MHz<br/>MAVLink: commands"])
-        R5G(["5 GHz<br/>video streams"])
-    end
-
-    subgraph BASE["Base station laptop (no ROS)"]
-        BACK["gui/backend<br/>(Python)"]
-        BMTX["MediaMTX (base)"]
-        APP["gui/frontend in Electron<br/>(control client)"]
-    end
-
-    VIEW["gui/frontend in a browser<br/>(read-only viewers)"]
-
-    %% Frames into each stream manager (no serialization)
-    ZED -->|"images (in-process)"| SMF
-    ARMCAM -->|"JPEGs (in-process)"| SMA
-    SCICAM -->|"live video frames"| SMS
-
-    %% Video path
-    SMF -->|"H.264 rover/front"| RMTX
-    SMA -->|"H.264 rover/arm"| RMTX
-    SMS -->|"H.264"| PMTX
-    RMTX -->|"on-demand pull<br/>(only while watched)"| R5G
-    PMTX -->|"on-demand pull"| R5G
+    ZED -->|"H.264, rover/front"| RMTX
+    ARM -->|"H.264, rover/arm"| RMTX
+    SCI -.-> PMTX
+    RMTX -->|"RTSP over UDP, while watched"| R5G
+    PMTX -.-> R5G
     R5G --> BMTX
     BMTX -->|"WebRTC"| APP
-    BMTX -->|"WebRTC (2.4 GHz Wi-Fi)"| VIEW
-
-    %% Control path: only the Electron app sends commands
-    APP -->|"bitrate / resolution"| BACK
-    BACK <--> R900
-    R900 <--> TELEM
-    TELEM -->|"bitrate / resolution"| SMF
-    TELEM -->|"bitrate / resolution"| SMA
-    TELEM -->|"bitrate / resolution"| SMS
-
-    class ZED,SMF,ARMCAM,SMA,RMTX jetson
-    class TELEM telempi
-    class SCICAM,SMS,PMTX planned
-    class R900,R5G link
-    class BACK,BMTX,APP,VIEW base
+    BMTX -->|"WebRTC"| VIEW
 ```
+
+To start the cameras, see [Cameras](../bringup/cameras.mdx).
+
+## Future work
+
+| What | Where | Notes |
+| ---- | ----- | ----- |
+| Bitrate and resolution from the GUI | `gui/frontend`, `gui/backend`, `rover_telemetry`, stream managers | Commands from the Electron app over 900 MHz as MAVLink. Today they're startup parameters in `rover_bringup/config/` |
+| Science camera | telempi | An A219 with its own stream manager and MediaMTX. The Pi 5 has no hardware H.264 encoder, unlike the Pi 4, so it encodes on the CPU |
+| Second arm camera | Jetson | Another OV9281 in the arm camera process |
+| Pulling from two rover hosts | `gui/backend` | The base MediaMTX pulls every path from `BASE_ROVER_HOST`, the Jetson. The science camera on telempi needs a second host |
