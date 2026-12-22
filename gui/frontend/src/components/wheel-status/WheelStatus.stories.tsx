@@ -3,6 +3,9 @@ import type { Wheel, WheelName, WheelSample } from '@renderer/data/telemetryType
 import { updateWheelLog, type WheelLogEntry } from '@renderer/data/wheelLog'
 import type { WheelStatusData } from './WheelStatus'
 import { WheelStatusPanel } from './WheelStatus'
+import { statusFreshness } from './format'
+import { WheelDetails } from './WheelDetails'
+import { Dialog } from '@renderer/components/ui/dialog'
 
 const names: WheelName[] = [
   'leftFront',
@@ -196,3 +199,29 @@ export const Estop: Story = { args: { data: estop } }
 export const WheelSilent: Story = { args: { data: oneSilent } }
 export const LinkLost: Story = { args: { data: linkLost } }
 export const NoData: Story = { args: { data: noData } }
+
+/** One wheel's modal, open, as clicking its tile shows it. */
+function OpenWheel({ data, name }: { data: WheelStatusData; name: WheelName }): React.JSX.Element {
+  return (
+    <Dialog open>
+      <WheelDetails
+        name={name}
+        wheel={data.wheels?.find((wheel) => wheel.wheel === name)}
+        freshness={statusFreshness(data)}
+        ageMs={data.ageMs}
+        history={data.history}
+        log={data.log}
+      />
+    </Dialog>
+  )
+}
+
+export const DetailsNormal: Story = {
+  args: { data: normal },
+  render: (args) => <OpenWheel data={args.data!} name="leftFront" />
+}
+/** The faulted back-right wheel, with its errors in the log. */
+export const DetailsFault: Story = {
+  args: { data: fault },
+  render: (args) => <OpenWheel data={args.data!} name="rightBack" />
+}

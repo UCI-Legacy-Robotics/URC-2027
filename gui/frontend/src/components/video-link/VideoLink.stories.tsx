@@ -1,6 +1,8 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import type { VideoLinkData } from './VideoLink'
 import { VideoLinkPanel } from './VideoLink'
+import { VideoLinkDetails } from './VideoLinkDetails'
+import { Dialog } from '@renderer/components/ui/dialog'
 import type {
   VideoLinkStats,
   VideoRadioSample,
@@ -125,3 +127,21 @@ export const LinkLost: Story = { args: { data: linkLost } }
 export const Stale: Story = { args: { data: stale } }
 export const LoginFailed: Story = { args: { data: loginFailed } }
 export const NoData: Story = { args: { data: noData } }
+
+/** The DETAILS modal, open. */
+export const DetailsNormal: Story = {
+  args: { data: normal },
+  render: (args) => (
+    <Dialog open>
+      <VideoLinkDetails data={args.data} />
+    </Dialog>
+  )
+}
+export const DetailsLoginFailed: Story = {
+  args: { data: loginFailed },
+  render: (args) => (
+    <Dialog open>
+      <VideoLinkDetails data={args.data} />
+    </Dialog>
+  )
+}
