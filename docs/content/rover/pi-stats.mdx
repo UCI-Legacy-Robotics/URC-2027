@@ -1,0 +1,68 @@
+---
+title: Pi stats
+description: Publishes each rover Pi's CPU, memory, temperature, voltage and throttle flags.
+---
+
+`pi_stats` (`rover_ros2_ws/src/embedded/pi_stats`) publishes a Raspberry Pi's CPU load and clock, memory, SoC temperature, core voltage, throttle flags, disk and uptime as [`rover_interfaces/PiStats`](../../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/PiStats.msg). One instance runs on each rover Pi: telempi (a Pi 5) and mainpi (a Pi 4). It has no MAVLink code and is the Pi counterpart of [Jetson stats](jetson-stats.mdx).
+
+| | |
+| - | - |
+| Topic | `stats` in the Pi's namespace: `/telem_pi/stats` on telempi, `/can_pi/stats` on mainpi |
+| QoS | sensor data: best effort, keep last 5 |
+| Rate | one message per `interval` |
+| Language | Python, reading `/proc`, `/sys` and `vcgencmd` directly (no psutil) |
+
+Units are the ROS ones (bytes, °C, V, MHz, %). Any float that couldn't be read is NaN, and `throttled` is `THROTTLED_UNKNOWN` (`UINT32_MAX`). CPU load is the average since the previous message; the node takes a sample at start, so the first message has one too. [`rover_telemetry`](rover-telemetry.mdx) sends each message to the base station as MAVLink `PI_STATS` (48001) in [`mavlink/rover.xml`](../../../mavlink/rover.xml), in scaled integers (MiB, cdegC, mV), with `pi_id` saying which Pi and NaN sent as the field's `invalid` value.
+
+The message has no power, fan or GPU load fields.
+
+| Stat | Source |
+| ---- | ------ |
+| CPU load, total and per core | `/proc/stat`, difference between two samples |
+| CPU clock | `/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq` |
+| RAM, swap | `/proc/meminfo`; used RAM is `MemTotal − MemAvailable` |
+| SoC temperature | `/sys/class/thermal/thermal_zone0/temp` |
+| Throttle flags | `vcgencmd get_throttled` |
+| Core voltage | `vcgencmd measure_volts core` |
+| Disk | root filesystem |
+| Uptime | `/proc/uptime` |
+
+`vcgencmd` isn't installed by default on Ubuntu: install it as in [Rover computers](../setup/rover-computers.mdx#pis-only-install-vcgencmd). Without it the node still publishes everything else, and logs a warning every 60 s.
+
+## Parameters
+
+| Name | Default | Meaning |
+| ---- | ------- | ------- |
+| `interval` | `1.0` | Publish period, in seconds |
+| `host` | none, required | Which Pi this is: `telem_pi` or `can_pi`. Copied into each message |
+
+Set the namespace to match `host`, so each Pi's topic is distinct across the switch.
+
+## Throttle flags
+
+`throttled` is the raw `vcgencmd get_throttled` bitmask. Bits 0–3 are what is happening now; bits 16–19 are the same conditions latched since boot.
+
+| Now | Since boot | Meaning |
+| --- | ---------- | ------- |
+| 0 | 16 | Under-voltage: the 5 V supply sagged below about 4.63 V |
+| 1 | 17 | ARM frequency capped |
+| 2 | 18 | Throttled |
+| 3 | 19 | Soft temperature limit reached |
+
+On battery power, a supply sagging under load shows up here (bit 0, then bit 16) before anything else goes wrong.
+
+## Run
+
+See [Telemetry](../bringup/telemetry.mdx). On telempi:
+
+```bash
+ros2 run pi_stats pi_stats --ros-args -r __ns:=/telem_pi -p host:=telem_pi
+```
+
+## Tests
+
+The parsing is tested with fake `/proc`, `/sys` and `vcgencmd` output, so the tests run on any machine:
+
+```bash
+colcon test --packages-select pi_stats && colcon test-result --verbose
+```

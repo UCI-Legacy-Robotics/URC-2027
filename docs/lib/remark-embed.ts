@@ -5,12 +5,13 @@ import type { Heading, Root, RootContent } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 import remarkDirective from 'remark-directive';
 import remarkGfm from 'remark-gfm';
+import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { SKIP, visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 
-const parser = unified().use(remarkParse).use(remarkGfm).use(remarkDirective);
+const parser = unified().use(remarkParse).use(remarkMdx).use(remarkGfm).use(remarkDirective);
 
 /** Children under the heading with this ID, up to the next heading of its level or higher. */
 function extractSection(root: Root, id: string): RootContent[] | undefined {
@@ -40,7 +41,7 @@ function rebaseLinks(nodes: RootContent[], from: string, fromDir: string, toDir:
 }
 
 /**
- * `::embed[../rover/rover-telemetry.md#run-over-the-radio]` puts the content of that section, without its
+ * `::embed[../telemetry.mdx#on-telempi]` puts the content of that section, without its
  * heading, in place of the line. A how-to page uses it to read top to bottom while each fact stays written
  * once in the doc that owns it. Fumadocs' own `::include` keeps the heading and the links as written.
  */

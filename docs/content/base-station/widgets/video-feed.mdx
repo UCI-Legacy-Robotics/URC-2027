@@ -1,0 +1,162 @@
+---
+title: Video feed
+description: The video screen's tiles, which play each rover camera live, graph the stream's health and say why there's no video when there isn't.
+---
+
+One tile per rover camera, `rover/front` (ZED 2i) and `rover/arm` (OV9281), each playing from MediaMTX over WebRTC with its own stats and source. For how video gets from the rover to the GUI, see [Video](../../system/video.mdx).
+
+| | |
+| - | - |
+| Folder | `gui/frontend/src/components/video-feed/` (`tiles` in `source.ts` lists the cameras) |
+| Where | The video screen's grid. Click **VIDEO** in the main screen's top bar once per monitor, then pick each window's cameras with its **FRONT** / **ARM** toggles: green means shown, and at least one stays shown |
+| Data | Video straight from MediaMTX (WHEP), not through the backend. The rover link state and radio loss come from the backend's `videoLink` and `videoStats` events |
+| Commands | None. SOURCE and RELOAD only change what this tile plays, so they work in viewer mode too |
+
+## Fields
+
+### Header
+
+`ROVER/FRONT  PLAYING   30 fps · 1280×720 · 1.8 Mb/s · buf 8 ms   RELOAD  STATS  SOURCE`
+
+| Part | Meaning |
+| ---- | ------- |
+| Status pill | `CONNECTING` (first try), `PLAYING`, `RECONNECTING` (was playing, dropped) or `FAILED` (waiting to retry) |
+| Stats line | Decoded fps, frame size, bitrate and jitter buffer over the last second; freezes since the stream connected |
+| **RELOAD** | Drops the connection and opens a new one at once, like a browser's reload. Also clears the graphs |
+| **STATS** | Opens the stats panel where the tile has room: to the right of the video when the tile is wider than the video (one camera on a wide monitor), underneath when it's taller (e.g. two or three tiles side by side). It moves by itself when the window is resized or tiles are shown or hidden. Drag its inner edge to resize it: the graphs stay 16:9 and grow with it, two per row on the right and three per row underneath. Space they can't use stays empty. The width on the right and the height underneath are remembered separately |
+| **SOURCE** | This tile's MediaMTX address and stream path, e.g. to play straight from the rover's MediaMTX (`http://192.168.1.67:8889`). Defaults to the base station, `http://<this machine>:18889`, and the tile's own camera. Saved per tile, per browser or Electron profile |
+
+The widget reconnects on its own when the stream drops, so RELOAD is only needed to skip a retry wait.
+
+### Stats panel
+
+Six graphs of the last 60 s, one point per second. Hovering one graph shows the same moment on all of them. Each y-axis fits its data, so read the numbers on the axis: a line that fills a graph may be a small change.
+
+The graphs measure two different hops:
+
+```mermaid
+flowchart LR
+    ROVER["Rover MediaMTX"] -->|"RTSP over UDP<br/>5 GHz radio"| BASE["Base MediaMTX"]
+    BASE -->|"WebRTC, same laptop"| GUI["GUI player"]
+    BASE -->|"Radio loss"| G1(["measured here"])
+    GUI -->|"Bitrate, frame rate, frame gap,<br/>jitter buffer, dropped frames"| G2(["measured here"])
+
+    class ROVER jetson
+    class BASE,GUI base
+```
+
+The base and the GUI run on the same laptop, so the WebRTC hop between them never loses packets. Problems on the radio show up in the GUI's graphs as missing or late frames.
+
+| Graph | What it is | Normal | Look out for |
+| ----- | ---------- | ------ | ------------ |
+| **Radio loss** | Red: RTP packets lost between the rover and the base per second. Amber: frames the base received damaged. From the backend | 0, with an occasional single packet | Steady loss: weak or noisy radio link. Each lost packet smears part of the picture until the next keyframe (at most 1 s) |
+| **Bitrate** | Video arriving in the GUI, Mb/s | About the rover's setting (2 Mb/s), dipping on simple scenes | Drops toward 0: the radio or the rover stalled. A spike right after a drop: packets the radio held back arriving all at once |
+| **Frame rate** | Frames decoded per second | 29–31 | Dips: frames missing or late |
+| **Longest frame gap** | The longest time between two frames shown on screen in each second, ms | 33–67. The screen redraws every 16.7 ms, so a 30 fps frame is shown every 33 ms, and a frame that's a little late waits for the next redraw (50) or the one after (67) | Hundreds of ms or more: a freeze you can see. This is the most direct freeze measure |
+| **Jitter buffer** | How long frames wait in the GUI before being shown, averaged over the second, ms. Latency the GUI adds | Under about 20 | Climbing: arrival is uneven and the player is holding frames to smooth it, which adds delay |
+| **Dropped frames** | Frames the GUI received but didn't show, per second | 0 | Non-zero: the player skipped frames, e.g. too late to be worth showing |
+
+The frame gap is only measured while the window is on screen: hidden or minimized windows don't draw frames, so the graph shows nothing for that time.
+
+#### Reading a freeze
+
+| Pattern | Likely cause |
+| ------- | ------------ |
+| Frame gap spikes, bitrate drops to 0 and then spikes, no radio loss, frame rate jumps above 30 just after | The radio held packets (link-layer retries during a fade) and delivered them in a burst. The video freezes, then plays the held frames quickly |
+| Frame gap spikes, bitrate drops, radio loss climbs | Packets were lost on the radio. Expect smearing until the next keyframe |
+| Frame gap spikes, bitrate drops to 0, no burst after, no radio loss | The rover stopped sending: camera, encoder or rover MediaMTX stalled |
+| Frame gap and dropped frames spike, bitrate and radio loss normal | The GUI side couldn't keep up: laptop busy or window being moved |
+
+## States
+
+When there's no video, the backend's probe of the rover every 2 s lets the tile say why:
+
+The backend probes the rover every 2 s, so the tile can say why there's no video:
+
+| Message | What's wrong | Check |
+| ------- | ------------ | ----- |
+| Backend not running | Nothing answers on port 8000, so the base MediaMTX isn't running either | Start the backend ([Backend](../backend.mdx#telemetry-events)) |
+| Base MediaMTX not running | The backend is up but couldn't start MediaMTX | The backend's log; `gui/backend/bin/mediamtx` exists |
+| Rover unreachable at 192.168.1.67 | The rover doesn't answer over the 5 GHz link. The top bar's 5 GHz badge also turns red | Radio link, rover power |
+| Rover isn't streaming rover/front | The rover answers, but nothing publishes that path on it | Is `ros2 launch rover_bringup video.launch.py` running? |
+| Rover isn't streaming rover/arm | The same, for the arm camera | Was the launch started with `arm_camera:=true`, and is the OV9281 plugged in? |
+
+### Normal
+
+<Story id="widgets-video-feed--normal">
+Playing at the rover's settings: 1280×720, 30 fps, 2 Mbit/s.
+</Story>
+
+### Warning
+
+<Story id="widgets-video-feed--warning">
+Playing, but the 5 GHz link is struggling: low frame rate, freezes, lost packets. Check the [5 GHz link](video-link.mdx).
+</Story>
+
+### Link lost
+
+<Story id="widgets-video-feed--link-lost">
+The stream was playing and dropped, e.g. the rover pipeline restarted. The tile reconnects by itself.
+</Story>
+
+### No publisher
+
+<Story id="widgets-video-feed--no-publisher">
+MediaMTX is up, but nothing publishes the path yet (it answers 404).
+</Story>
+
+### Server unreachable
+
+<Story id="widgets-video-feed--server-unreachable">
+Nothing answers at the tile's source address. Check SOURCE.
+</Story>
+
+### Rover unreachable
+
+<Story id="widgets-video-feed--rover-unreachable">
+The base pulls from the rover, but the rover doesn't answer over 5 GHz.
+</Story>
+
+### Rover not streaming
+
+<Story id="widgets-video-feed--rover-no-stream">
+The rover answers, but its MediaMTX has no stream: start the cameras (see [Cameras](../../bringup/cameras.mdx)).
+</Story>
+
+### Backend down
+
+<Story id="widgets-video-feed--backend-down">
+The backend isn't running, so neither is the base MediaMTX.
+</Story>
+
+### No data
+
+<Story id="widgets-video-feed--no-data">
+First attempt, nothing received yet.
+</Story>
+
+### Stats, steady
+
+<Story id="widgets-video-feed--stats-steady">
+The STATS panel after a minute of steady playback, with occasional single lost packets.
+</Story>
+
+### Stats underneath
+
+<Story id="widgets-video-feed--stats-underneath">
+The panel underneath the video, as in a tile taller than its video, e.g. two tiles side by side.
+</Story>
+
+### Stats, freeze then burst
+
+<Story id="widgets-video-feed--stats-freeze-then-burst">
+The radio held packets for 1.5 s, then delivered them at once: a freeze, then a burst (see [Reading a freeze](#reading-a-freeze)).
+</Story>
+
+### Stats, no samples yet
+
+<Story id="widgets-video-feed--stats-no-samples-yet">
+The panel before its first second of samples.
+</Story>
+
+`Live stream` in Storybook plays a real stream from a MediaMTX on your computer, so it isn't shown here.

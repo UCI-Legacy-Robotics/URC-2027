@@ -1,0 +1,50 @@
+---
+title: mjpeg_camera
+description: The arm camera's driver, which publishes the OV9281's JPEGs untouched on the Jetson.
+---
+
+`mjpeg_camera` (`rover_ros2_ws/src/embedded/mjpeg_camera`) is the arm camera's driver. It's a component, `mjpeg_camera::MjpegCamera`, that captures with GStreamer (`v4l2src ! image/jpeg ! videorate ! appsink`) and publishes each JPEG undecoded. It runs on the Jetson in `/arm_camera/camera_container`, next to the arm camera's [video stream manager](video-stream-manager.mdx), which gets each frame in the same process without a copy.
+
+| | |
+| - | - |
+| Publishes | `image_raw/compressed` (`sensor_msgs/CompressedImage`, `format: jpeg`): `/arm_camera/image_raw/compressed` on the rover |
+| QoS | sensor data |
+| Rate | `fps` |
+| Language | C++ |
+
+When the camera fails or is unplugged, it closes the pipeline and reopens the device every `retry_period`. It never exits, so its container doesn't need restarting.
+
+## Parameters
+
+| Name | Default | `arm_camera.yaml` | Meaning |
+| ---- | ------- | ----------------- | ------- |
+| `device` | `/dev/video0` | set by `arm_camera.launch.py` | V4L2 device |
+| `width`, `height` | `1280`, `720` | `1280`, `720` | Capture size; must be a mode the camera offers |
+| `camera_fps` | `30` | `60` | Capture frame rate; must be a rate the camera offers for that size |
+| `fps` | `30` | `30` | Published frame rate. Lower than `camera_fps` drops frames before publishing |
+| `frame_id` | `camera` | `arm_camera` | Header frame |
+| `retry_period` | `2.0` | | Seconds between attempts to reopen the camera |
+
+## The OV9281
+
+The arm camera is an OV9281 USB module. Things about it that are easy to get wrong:
+
+- **Monochrome.** The sensor has no color filter. Its JPEGs have three channels, but they're all grey, and the Saturation control doesn't change that. The color version of the same module uses an OV9782.
+- **MJPEG only, no raw modes.** It offers 1280x720, 800x600 and 640x480, each at 60 or 120 fps. Nothing slower than 60 fps.
+- **USB 2.0** (480 Mbit/s), UVC. It shows up as USB `32e6:9251`, "openaicam", and on the rover as `/dev/v4l/by-id/usb-openaicam_openaicam_5423534724-video-index0`. Use that path, not `/dev/videoN`, which can change between boots. A different unit has a different serial in the path.
+
+`gscam` and `usb_cam` weren't used: `usb_cam` only decodes MJPEG to `rgb8`, and `gscam` shuts its whole process down when the camera fails, which would take the stream manager in the same container with it.
+
+## Run
+
+`video.launch.py arm_camera:=true` starts it: see [Cameras](../bringup/cameras.mdx). On its own, with its stream manager:
+
+```bash
+ros2 launch rover_bringup arm_camera.launch.py
+```
+
+## Tests
+
+```bash
+colcon test --packages-select mjpeg_camera && colcon test-result --verbose
+```

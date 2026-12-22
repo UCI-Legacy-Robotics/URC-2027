@@ -3,6 +3,9 @@ import type { Wheel, WheelName, WheelSample } from '@renderer/data/telemetryType
 import { updateWheelLog, type WheelLogEntry } from '@renderer/data/wheelLog'
 import type { WheelStatusData } from './WheelStatus'
 import { WheelStatusPanel } from './WheelStatus'
+import { statusFreshness } from './format'
+import { WheelDetails } from './WheelDetails'
+import { Dialog } from '@renderer/components/ui/dialog'
 
 const names: WheelName[] = [
   'leftFront',
@@ -128,7 +131,10 @@ const warning = live(
   )
 )
 
-/** The right back controller faulted on a motor error and its CAN is slow on the left middle. */
+/**
+ * The right back controller faulted on a motor error, the right front one stopped answering on
+ * CAN (hard block), and no drive command reached the left middle one in time (soft block).
+ */
 const fault = live(
   allDriving.map((wheel) => {
     if (wheel.wheel === 'rightBack') {
@@ -138,6 +144,9 @@ const fault = live(
         motorState: 'fault' as const,
         errors: ['motor' as const, 'motorCurrent' as const]
       }
+    }
+    if (wheel.wheel === 'rightFront') {
+      return { ...turning(wheel, 0), currentA: 0, canState: 'hardBlock' as const }
     }
     if (wheel.wheel === 'leftMiddle') return { ...wheel, canState: 'softBlock' as const }
     return wheel
@@ -163,7 +172,7 @@ const oneSilent = live(
 const linkLost: WheelStatusData = { ...live(allDriving), ageMs: 9_000, link: 'lost' }
 
 /** Drive isn't running: no WHEEL_STATUS has arrived. */
-const missing: WheelStatusData = { link: 'ok', history: [], log: [] }
+const noData: WheelStatusData = { link: 'ok', history: [], log: [] }
 
 /** The main screen's right panel. */
 const rightPanel: Decorator = (Story) => (
@@ -189,4 +198,30 @@ export const Fault: Story = { args: { data: fault } }
 export const Estop: Story = { args: { data: estop } }
 export const WheelSilent: Story = { args: { data: oneSilent } }
 export const LinkLost: Story = { args: { data: linkLost } }
-export const Missing: Story = { args: { data: missing } }
+export const NoData: Story = { args: { data: noData } }
+
+/** One wheel's modal, open, as clicking its tile shows it. */
+function OpenWheel({ data, name }: { data: WheelStatusData; name: WheelName }): React.JSX.Element {
+  return (
+    <Dialog open>
+      <WheelDetails
+        name={name}
+        wheel={data.wheels?.find((wheel) => wheel.wheel === name)}
+        freshness={statusFreshness(data)}
+        ageMs={data.ageMs}
+        history={data.history}
+        log={data.log}
+      />
+    </Dialog>
+  )
+}
+
+export const DetailsNormal: Story = {
+  args: { data: normal },
+  render: (args) => <OpenWheel data={args.data!} name="leftFront" />
+}
+/** The faulted back-right wheel, with its errors in the log. */
+export const DetailsFault: Story = {
+  args: { data: fault },
+  render: (args) => <OpenWheel data={args.data!} name="rightBack" />
+}

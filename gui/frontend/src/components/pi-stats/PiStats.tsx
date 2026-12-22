@@ -1,14 +1,16 @@
-import { cn } from 'cn'
 import { DataField } from '@renderer/components/ui/DataField'
+import { DetailsTrigger } from '@renderer/components/ui/DetailsTrigger'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { SectionHeader } from '@renderer/components/ui/SectionHeader'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
 import { UsageBar } from '@renderer/components/ui/UsageBar'
-import { Dialog, DialogTrigger } from '@renderer/components/ui/dialog'
+import { Dialog } from '@renderer/components/ui/dialog'
 import { useTelemetry } from '@renderer/data/telemetry'
 import type { LinkState, PiName, PiSample, PiStats as Stats } from '@renderer/data/telemetryTypes'
-import { formatAge } from '@renderer/lib/format'
-import { clockTone, isStale, piTitles, tempTone, throttlePill } from './format'
+import { ageSince } from '@renderer/lib/freshness'
+import { clockTone, piTitles, statsFreshness, tempTone, throttlePill } from './format'
 import { PiDetails } from './PiDetails'
 
 /** One Pi's stats. */
@@ -28,9 +30,9 @@ export type PiStatsData = Record<PiName, PiData>
 
 function PiCard({ pi, data }: { pi: PiName; data: PiData | undefined }): React.JSX.Element {
   const stats = data?.stats
-  const stale = isStale(data)
+  const freshness = statsFreshness(data)
   // Only one pill fits next to the title and DETAILS. Stale wins: the flags are old too.
-  const pill = stats && !stale && throttlePill(stats)
+  const pill = stats && freshness === 'live' && throttlePill(stats)
 
   return (
     <section>
@@ -39,25 +41,20 @@ function PiCard({ pi, data }: { pi: PiName; data: PiData | undefined }): React.J
           title={piTitles[pi]}
           actions={
             <>
+              <FreshnessPill freshness={freshness} ageMs={data?.ageMs} />
               {pill && <StatusPill tone={pill.tone}>{pill.label}</StatusPill>}
-              {!stats && <StatusPill>No data</StatusPill>}
-              {stale && data?.ageMs !== undefined && (
-                <StatusPill tone="caution">Stale {formatAge(data.ageMs)}</StatusPill>
-              )}
-              <DialogTrigger className="px-1 text-xs tracking-wider text-fg-muted uppercase hover:text-fg-strong focus-visible:text-primary focus-visible:outline-none">
-                Details
-              </DialogTrigger>
+              <DetailsTrigger />
             </>
           }
         />
         <PiDetails pi={pi} data={data} />
       </Dialog>
 
-      <div className={cn('flex flex-col gap-3 p-2', stale && 'opacity-50')}>
+      <StaleDim stale={freshness === 'stale'} className="flex flex-col gap-3 p-2">
         <div className="grid grid-cols-4 items-center gap-2">
           <RingGauge label="CPU" percent={stats?.cpuPercent} />
           <DataField
-            label="Temp"
+            label="SoC"
             value={stats?.cpuTempC?.toFixed(1)}
             unit="°C"
             tone={tempTone(stats?.cpuTempC ?? null)}
@@ -68,10 +65,10 @@ function PiCard({ pi, data }: { pi: PiName; data: PiData | undefined }): React.J
             unit="MHz"
             tone={stats ? clockTone(stats) : 'neutral'}
           />
-          <DataField label="Core" value={stats?.coreVolts?.toFixed(2)} unit="V" />
+          <DataField label="Core" value={stats?.coreVolts?.toFixed(3)} unit="V" />
         </div>
         <UsageBar label="RAM" usedMiB={stats?.ramUsedMiB} totalMiB={stats?.ramTotalMiB} />
-      </div>
+      </StaleDim>
     </section>
   )
 }
@@ -96,7 +93,7 @@ function usePiStatsData(): PiStatsData {
     const latest = piStats[name]
     return {
       stats: latest?.data,
-      ageMs: latest ? Math.max(0, updatedAt - latest.receivedAt) : undefined,
+      ageMs: ageSince(latest?.receivedAt, updatedAt),
       link: link?.state,
       history: piHistory[name]
     }

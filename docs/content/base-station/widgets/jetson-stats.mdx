@@ -1,0 +1,65 @@
+---
+title: Jetson stats
+description: The rover Jetson's load, junction temperature, power and RAM, in the main screen's left panel.
+---
+
+The rover's Jetson at a glance: whether it's busy, hot or close to throttling.
+
+| | |
+| - | - |
+| Folder | `gui/frontend/src/components/jetson-stats/` |
+| Where | Main screen, left panel, under the links |
+| Data | `JETSON_STATS` at about 1 Hz, as the telemetry WebSocket's `jetsonStats` event (see [Jetson stats](../../rover/jetson-stats.mdx) for the source) |
+| Commands | None |
+
+## Fields
+
+| Label | Meaning | Units | Colors |
+| ----- | ------- | ----- | ------ |
+| **CPU** | Mean load of the online cores | % | Green below 50 %, amber from 50 %, red from 80 % |
+| **GPU** | GPU load | % | Same as CPU |
+| **TJ** | Junction temperature: the hottest point on the chip, which thermal throttling acts on | °C | Amber from 80 °C, red from 95 °C. The Orin throttles near 99 °C |
+| **Power** | Total module input power | W | |
+| **RAM** | RAM in use of the total | MiB | By level, like CPU |
+
+A value the Jetson didn't report shows `—`.
+
+## States
+
+### Normal
+
+<Story id="widgets-jetson-stats--normal">
+Idle and healthy.
+</Story>
+
+### Warning
+
+<Story id="widgets-jetson-stats--warning">
+Loaded and near thermal throttling: high load, TJ amber, RAM above 90 %. Expect slower perception, and check what's running.
+</Story>
+
+### Link lost
+
+<Story id="widgets-jetson-stats--link-lost">
+The telemetry link dropped 14 s ago: the last values, dimmed, with `STALE` and their age. Values also go stale when no stats arrive for 3 s.
+</Story>
+
+### No data
+
+<Story id="widgets-jetson-stats--no-data">
+Nothing from the rover yet. Check `jetson_stats` is running: see [Telemetry](../../bringup/telemetry.mdx).
+</Story>
+
+### Partial data
+
+<Story id="widgets-jetson-stats--partial-data">
+Some sensors not reported: no GPU load, junction temperature or power.
+</Story>
+
+## Details
+
+**DETAILS** adds every value: per-core load bars, CPU, GPU and TJ temperatures, fan, disk, power mode, jetson_clocks and uptime, with graphs of the last minute of RAM, TJ and power.
+
+### Details, normal
+
+<Story id="widgets-jetson-stats--details-normal" />

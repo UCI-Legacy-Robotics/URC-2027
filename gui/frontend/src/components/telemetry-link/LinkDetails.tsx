@@ -1,14 +1,19 @@
 import { DataField } from '@renderer/components/ui/DataField'
 import { formatAge } from '@renderer/lib/format'
 import { marginTone } from '@renderer/lib/level'
+import { DetailHeader } from '@renderer/components/ui/DetailHeader'
+import { DetailSection, HeaderField } from '@renderer/components/ui/DetailSection'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
+import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
-import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
+import { DialogContent } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
 import type { LinkSample, RadioEnd } from '@renderer/data/telemetryTypes'
 import type { TelemetryLinkData } from './TelemetryLink'
-import { formatRate, freshRadio, lossTone, stateTone } from './format'
+import { formatRate, freshRadio, linkFreshness, lossTone, radioStatusNote } from './format'
 
 const charts: ChartSpec<LinkSample>[] = [
   {
@@ -55,36 +60,6 @@ function sampleTime(sample: LinkSample): number {
   return sample.receivedAt / 1000
 }
 
-function Section({
-  title,
-  children
-}: {
-  title: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-xs tracking-wider text-fg-muted uppercase">{title}</h3>
-      {children}
-    </section>
-  )
-}
-
-function HeaderField({
-  label,
-  children
-}: {
-  label: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <span className="flex items-baseline gap-1.5">
-      <span className="tracking-wider uppercase">{label}</span>
-      <span className="font-mono text-fg-strong">{children}</span>
-    </span>
-  )
-}
-
 function End({ end }: { end: RadioEnd | undefined }): React.JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-2">
@@ -104,45 +79,43 @@ function End({ end }: { end: RadioEnd | undefined }): React.JSX.Element {
 export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): React.JSX.Element {
   const status = data?.status
   const radio = freshRadio(status)
+  const radioNote = radioStatusNote(status)
+  const freshness = linkFreshness(status)
   return (
     <DialogContent className="max-w-4xl">
-      <div className="flex h-8 items-center gap-4 border-b border-border pr-12 pl-3">
-        <DialogTitle>900 MHz link</DialogTitle>
-        <DialogDescription asChild>
-          <div className="flex min-w-0 items-baseline gap-4">
-            {status ? (
-              <>
-                <HeaderField label="Last packet">
-                  {status.lastSeenMs === null ? 'never' : formatAge(status.lastSeenMs)}
-                </HeaderField>
-                <HeaderField label="Messages">
-                  {status.messagesPerSecond === null ? '—' : `${status.messagesPerSecond}/s`}
-                </HeaderField>
-                <HeaderField label="Rate">
-                  {status.bytesPerSecond === null ? '—' : formatRate(status.bytesPerSecond)}
-                </HeaderField>
-              </>
-            ) : (
-              'No connection to the backend'
-            )}
-          </div>
-        </DialogDescription>
+      <DetailHeader
+        title="900 MHz link"
+        actions={
+          <>
+            <FreshnessPill freshness={freshness} ageMs={status?.lastSeenMs ?? undefined} />
+            {freshness === 'live' && radioNote && <StatusPill tone="caution">No status</StatusPill>}
+          </>
+        }
+      >
         {status && (
-          <StatusPill tone={stateTone[status.state]} className="ml-auto">
-            {status.state}
-          </StatusPill>
+          <>
+            <HeaderField label="Last packet">
+              {status.lastSeenMs === null ? 'never' : formatAge(status.lastSeenMs)}
+            </HeaderField>
+            <HeaderField label="Messages">
+              {status.messagesPerSecond === null ? '—' : `${status.messagesPerSecond}/s`}
+            </HeaderField>
+            <HeaderField label="Rate">
+              {status.bytesPerSecond === null ? '—' : formatRate(status.bytesPerSecond)}
+            </HeaderField>
+          </>
         )}
-      </div>
+      </DetailHeader>
 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-          <Section title="Base radio hears">
+        <StaleDim stale={freshness === 'lost'} className="grid grid-cols-2 gap-x-6 gap-y-4">
+          <DetailSection title="Base radio hears">
             <End end={radio?.local} />
-          </Section>
-          <Section title="Rover radio hears">
+          </DetailSection>
+          <DetailSection title="Rover radio hears">
             <End end={radio?.remote} />
-          </Section>
-          <Section title="Packets">
+          </DetailSection>
+          <DetailSection title="Packets">
             <div className="grid grid-cols-3 items-center gap-2">
               <RingGauge
                 label="Loss"
@@ -152,8 +125,8 @@ export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): 
               <DataField label="RX errors" value={radio?.rxErrors} />
               <DataField label="Corrected" value={radio?.corrected} />
             </div>
-          </Section>
-          <Section title="Base radio">
+          </DetailSection>
+          <DetailSection title="Base radio">
             <div className="grid grid-cols-3 items-center gap-2">
               <RingGauge label="TX buf" percent={radio?.txBufferPercent} />
               <DataField
@@ -161,17 +134,11 @@ export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): 
                 value={status?.radio ? formatAge(status.radio.ageMs) : null}
               />
             </div>
-          </Section>
-        </div>
-        {!radio && status && (
-          <p className="text-xs text-fg-muted">
-            {status.radio
-              ? 'The radio stopped sending its status.'
-              : 'No status from the radio: the RFD900x only sends one with MAVLink framing on (S6:MAVLINK=1), and never over UDP.'}
-          </p>
-        )}
+          </DetailSection>
+        </StaleDim>
+        {radioNote && <StatusNote tone="caution">{radioNote}</StatusNote>}
 
-        <Section title="Last minute">
+        <DetailSection title="Last minute">
           <div className="grid grid-cols-2 gap-2">
             {charts.map((spec) => (
               <TimeSeriesChart
@@ -185,7 +152,7 @@ export function LinkDetails({ data }: { data: TelemetryLinkData | undefined }): 
               />
             ))}
           </div>
-        </Section>
+        </DetailSection>
       </div>
     </DialogContent>
   )

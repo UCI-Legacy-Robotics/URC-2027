@@ -1,0 +1,108 @@
+---
+title: Writing a widget
+description: Build a base station GUI widget in Storybook against fake data, place it on a screen, and the rules every widget follows.
+---
+
+Everything you see in the base station GUI, apart from the shell, is a widget: a feature component such as the Jetson panel or a video tile. This guide covers how to build one; each existing widget has a page under [Widgets](widgets/index.mdx). For how widgets fit into the system, see [Base station GUI](../system/gui.mdx); for the look, see [Design](design.mdx).
+
+You don't need the rover or the backend: widgets are built in Storybook against fake data.
+
+## Folder
+
+Each widget is a folder under `gui/frontend/src/components/`, next to the base components in `components/ui/`:
+
+```
+components/
+└── <widget-name>/
+    ├── <WidgetName>.tsx          # the component, its data type and the live wrapper
+    ├── <WidgetName>.stories.tsx  # fake data and a story for every state
+    └── …                         # anything else it needs: a details modal, format helpers
+```
+
+Use kebab-case for the folder (`drive-teleop`) and PascalCase for components (`DriveTeleop.tsx`). [`components/jetson-stats/`](../../../gui/frontend/src/components/jetson-stats/) is a complete example to copy.
+
+## Data flow
+
+```mermaid
+flowchart LR
+  FIX["fake data<br/>(in the stories)"] -->|"Storybook"| W["widget panel"]
+  WS["WebSocket client"] --> STORE["Zustand store"]
+  STORE -->|"live wrapper, in the app"| W
+```
+
+A widget's panel takes its data as a prop. In Storybook the stories pass fake data; in the app a WebSocket client fills a Zustand store, which also tracks link health, and the widget's live wrapper feeds the panel from it.
+
+## The component
+
+`<WidgetName>.tsx` exports three things:
+
+- **A data type**, e.g. `JetsonStatsData`: what the widget shows. Comment each field with its units and, if known, update rate; make fields that may be missing optional (`?`).
+- **A panel that takes `data`**, e.g. `JetsonStatsPanel({ data })`. `data` is `undefined` until anything arrives. The stories render this with fake data.
+- **The live widget**, e.g. `JetsonStats()`, which reads the store in `data/` and renders the panel. The screens place this one.
+
+```tsx
+export interface BatteryData {
+  /** Pack voltage, volts. ~1 Hz. */
+  voltage: number;
+  /** State of charge, 0–100 %. ~1 Hz. */
+  percent?: number;
+}
+
+export function BatteryPanel({
+  data,
+}: {
+  data: BatteryData | undefined;
+}): React.JSX.Element {
+  // …
+}
+
+export function Battery(): React.JSX.Element {
+  const { battery } = useTelemetry();
+  return <BatteryPanel data={battery} />;
+}
+```
+
+Read the mode with `useMode()` from `@renderer/core/mode`. Build from the base components in `components/ui/` (SectionHeader, StatusPill, DataField, Button, …) rather than raw elements.
+
+**The message schema.** The types of what the backend sends live in one file, [`data/telemetryTypes.ts`](../../../gui/frontend/src/data/telemetryTypes.ts). The telemetry and command messages are designed from it, the widgets' data types and the MAVLink dialect, so keep the comments accurate. A widget's data type builds on `telemetryTypes.ts` rather than on another widget.
+
+## Placing it
+
+Import the live widget into its screen in `src/shell/` (see [Code layout](../setup/dev-machine.mdx#code-layout)): `MainScreen.tsx` (left panel, center area and right panel), `VideoScreen.tsx` (the tile grid) or `TopBar.tsx` (every screen). The order in the file is the order on screen.
+
+## Stories
+
+`<WidgetName>.stories.tsx` holds the fake data at the top, not exported (Storybook treats every named export as a story), and one story per state. At minimum:
+
+| Story         | What it covers                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `Normal`      | Typical values while everything works                                                             |
+| `Warning`     | Values that should draw attention (low battery, high current)                                     |
+| `LinkLost`    | Stale data after the radio link drops                                                             |
+| `NoData`      | Nothing has arrived yet                                                                           |
+| `PartialData` | If the data type has optional fields: data is arriving but some aren't reported, so they show `—` |
+
+Add more if the widget has other states worth seeing (e.g. autonomous vs. teleop). If the widget has a DETAILS modal, add `DetailsNormal` with it open, plus a details story for any state where the modal shows something the panel doesn't (e.g. `DetailsFault`); see `Gamepad.stories.tsx`. Use the Storybook toolbar toggle to check each story in both control and viewer mode.
+
+## Rules
+
+- **Widgets don't import each other.** Shared types go in `data/`, shared helpers in `lib/`, shared pieces of UI in `components/ui/`.
+- **No commands in viewer mode.** Disable controls based on the mode flag. The backend blocks commands from viewers anyway, but the UI must not suggest viewers can control the rover.
+- **Same data states everywhere.** Show no data, stale data and a lost link with `FreshnessPill` and `StaleDim`, and work out staleness with `lib/freshness.ts`, as described in [Data states](design.mdx#data-states). Explain errors and warnings with `StatusNote`.
+- **Theme tokens only.** All colors, spacing and font sizes come from the Tailwind theme. Don't hard-code hex values or arbitrary pixel values.
+- **No runtime internet.** No CDNs, web fonts or online map tiles. Bundle everything.
+- **No new libraries** outside the [tech stack](../setup/dev-machine.mdx#tech-stack).
+- **Give it a page** in the same PR: `docs/content/base-station/widgets/<widget-name>.mdx`, following the [widget page outline](../writing-docs.mdx#widget), and add it to that folder's `meta.json`. The [widget index](widgets/index.mdx) lists it from there.
+
+## Checklist
+
+Before opening a PR for a widget:
+
+- [ ] Data type fields are commented with units (and rates where known)
+- [ ] Stories for normal, warning, link lost and no data, and partial data if any field is optional
+- [ ] A `DetailsNormal` story if it has a DETAILS modal
+- [ ] Each story looks right in both control and viewer mode
+- [ ] Controls are disabled in viewer mode
+- [ ] No hard-coded colors or sizes
+- [ ] Has a widget page, with a section for every story
+- [ ] Checks pass (see [Dev machine](../setup/dev-machine.mdx#checks))

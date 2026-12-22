@@ -1,10 +1,15 @@
 import { DataField } from '@renderer/components/ui/DataField'
-import { formatUptime } from '@renderer/lib/format'
 import { marginTone } from '@renderer/lib/level'
+import { DetailHeader } from '@renderer/components/ui/DetailHeader'
+import { DetailSection, HeaderField } from '@renderer/components/ui/DetailSection'
+import { FreshnessPill } from '@renderer/components/ui/FreshnessPill'
+import { StaleDim } from '@renderer/components/ui/StaleDim'
 import { RingGauge } from '@renderer/components/ui/RingGauge'
 import { StatusPill } from '@renderer/components/ui/StatusPill'
+import { StatusNote } from '@renderer/components/ui/StatusNote'
 import { TimeSeriesChart, type ChartSpec } from '@renderer/components/ui/TimeSeriesChart'
-import { DialogContent, DialogDescription, DialogTitle } from '@renderer/components/ui/dialog'
+import { Uptime } from '@renderer/components/ui/Uptime'
+import { DialogContent } from '@renderer/components/ui/dialog'
 import { historyMs } from '@renderer/data/telemetry'
 import type {
   VideoLinkDirection,
@@ -12,7 +17,7 @@ import type {
   VideoRadioSample
 } from '@renderer/data/telemetryTypes'
 import type { VideoLinkData } from './VideoLink'
-import { formatRate, stateLabel, stateTone, usagePercent } from './format'
+import { formatMcs, shownLink, stateLabel, stateTone, usagePercent } from './format'
 
 const charts: ChartSpec<VideoRadioSample>[] = [
   {
@@ -61,36 +66,6 @@ function sampleTime(sample: VideoRadioSample): number {
   return sample.receivedAt / 1000
 }
 
-function Section({
-  title,
-  children
-}: {
-  title: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-xs tracking-wider text-fg-muted uppercase">{title}</h3>
-      {children}
-    </section>
-  )
-}
-
-function HeaderField({
-  label,
-  children
-}: {
-  label: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <span className="flex items-baseline gap-1.5">
-      <span className="tracking-wider uppercase">{label}</span>
-      <span className="font-mono text-fg-strong">{children}</span>
-    </span>
-  )
-}
-
 function End({ end }: { end: VideoRadioEnd | undefined }): React.JSX.Element {
   return (
     <div className="grid grid-cols-5 gap-2">
@@ -113,7 +88,7 @@ function Direction({
       <RingGauge label="In use" percent={usagePercent(direction)} />
       <DataField label="Data" value={direction?.throughputMbps?.toFixed(1)} unit="Mb/s" />
       <DataField label="Capacity" value={direction?.capacityMbps?.toFixed(0)} unit="Mb/s" />
-      <DataField label="Rate" value={formatRate(direction)} />
+      <DataField label="Rate" value={formatMcs(direction)} />
       <DataField label="Score" value={direction?.linkScore} />
     </div>
   )
@@ -122,64 +97,84 @@ function Direction({
 /** The 5 GHz link detail modal: both ends and both directions plus graphs of the last minute. */
 export function VideoLinkDetails({ data }: { data: VideoLinkData | undefined }): React.JSX.Element {
   const status = data?.status
-  const link = status?.link ?? undefined
+  const { freshness, link, ageMs } = shownLink(data)
   return (
     <DialogContent className="max-w-5xl">
-      <div className="flex h-8 items-center gap-4 border-b border-border pr-12 pl-3">
-        <DialogTitle>5 GHz link</DialogTitle>
-        <DialogDescription asChild>
-          <div className="flex min-w-0 items-baseline gap-4">
-            {link ? (
-              <>
-                <HeaderField label="Channel">{link.frequencyMhz ?? '—'} MHz</HeaderField>
-                <HeaderField label="Width">{link.channelWidthMhz ?? '—'} MHz</HeaderField>
-                <HeaderField label="Linked">
-                  {link.linkUptimeS === null ? '—' : formatUptime(link.linkUptimeS)}
-                </HeaderField>
-              </>
-            ) : (
-              (status?.detail ?? 'No data from the base radio')
+      <DetailHeader
+        title="5 GHz link"
+        actions={
+          <>
+            <FreshnessPill freshness={freshness} ageMs={ageMs} />
+            {freshness === 'live' && status && status.state !== 'ok' && (
+              <StatusPill tone={stateTone[status.state]}>{stateLabel[status.state]}</StatusPill>
             )}
-          </div>
-        </DialogDescription>
-        {status && (
-          <StatusPill tone={stateTone[status.state]} className="ml-auto">
-            {stateLabel[status.state]}
-          </StatusPill>
+          </>
+        }
+      >
+        {link ? (
+          <>
+            <HeaderField label="Channel">{link.frequencyMhz ?? '—'} MHz</HeaderField>
+            <HeaderField label="Width">{link.channelWidthMhz ?? '—'} MHz</HeaderField>
+            <HeaderField label="Linked">
+              {link.linkUptimeS === null ? (
+                '—'
+              ) : (
+                <Uptime
+                  key={link.linkUptimeS}
+                  seconds={link.linkUptimeS}
+                  running={freshness === 'live'}
+                />
+              )}
+            </HeaderField>
+          </>
+        ) : (
+          status?.detail && (
+            <StatusNote tone={stateTone[status.state]} className="truncate">
+              {status.detail}
+            </StatusNote>
+          )
         )}
-      </div>
+      </DetailHeader>
 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-          <Section title="Base radio hears">
+        <StaleDim
+          stale={freshness === 'stale' || freshness === 'lost'}
+          className="grid grid-cols-2 gap-x-6 gap-y-4"
+        >
+          <DetailSection title="Base radio hears">
             <End end={link?.base} />
-          </Section>
-          <Section title="Rover radio hears">
+          </DetailSection>
+          <DetailSection title="Rover radio hears">
             <End end={link?.rover} />
-          </Section>
-          <Section title="Rover to base (video)">
+          </DetailSection>
+          <DetailSection title="Rover to base (video)">
             <Direction direction={link?.roverToBase} />
-          </Section>
-          <Section title="Base to rover">
+          </DetailSection>
+          <DetailSection title="Base to rover">
             <Direction direction={link?.baseToRover} />
-          </Section>
-          <Section title={link?.roverRadio.model ?? 'Rover radio'}>
+          </DetailSection>
+          <DetailSection title={link?.roverRadio.model ?? 'Rover radio'}>
             <div className="grid grid-cols-5 items-center gap-2">
               <RingGauge label="CPU" percent={link?.roverRadio.cpuPercent} />
               <DataField label="Temp" value={link?.roverRadio.temperatureC} unit="°C" />
               <DataField
-                label="Up"
+                label="Uptime"
                 value={
-                  link?.roverRadio.uptimeS == null ? null : formatUptime(link.roverRadio.uptimeS)
+                  link?.roverRadio.uptimeS == null ? null : (
+                    <Uptime
+                      key={link.roverRadio.uptimeS}
+                      seconds={link.roverRadio.uptimeS}
+                      running={freshness === 'live'}
+                    />
+                  )
                 }
                 className="col-span-2"
               />
             </div>
-          </Section>
-        </div>
+          </DetailSection>
+        </StaleDim>
 
-        <section className="flex flex-col gap-2">
-          <h3 className="text-xs tracking-wider text-fg-muted uppercase">Last minute</h3>
+        <DetailSection title="Last minute">
           <div className="grid grid-cols-2 gap-2">
             {charts.map((spec) => (
               <TimeSeriesChart
@@ -193,7 +188,7 @@ export function VideoLinkDetails({ data }: { data: VideoLinkData | undefined }):
               />
             ))}
           </div>
-        </section>
+        </DetailSection>
       </div>
     </DialogContent>
   )

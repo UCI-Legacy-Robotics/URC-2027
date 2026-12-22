@@ -1,0 +1,62 @@
+---
+title: Link status
+description: The health of the 900 MHz and 5 GHz links as two pills in the top bar of every screen.
+---
+
+The two radio links at a glance, so every window shows whether the rover's data is current.
+
+| | |
+| - | - |
+| Folder | `gui/frontend/src/components/link-status/` |
+| Where | The top bar, on every screen |
+| Data | The telemetry WebSocket: the `link` event for 900 MHz, `videoRadio` for 5 GHz (see [Backend](../backend.mdx#telemetry-events)) |
+| Commands | None |
+
+## Fields
+
+| Label | Meaning | Colors |
+| ----- | ------- | ------ |
+| **900 MHz** | The MAVLink telemetry link, as the backend measures it. While OK, also the RSSI the base radio reports, in dBm | Green OK, amber degraded, red lost. `—` until the rover has been heard from |
+| **5 GHz** | The video link, as the base NanoBeam reports it. While OK, also the signal at the base, in dBm | Green while the base radio has the rover radio, red `LOST` when it doesn't. `—` while the radio can't be read or isn't configured |
+| Age | Once a link isn't OK, the time since its last packet: `4.2s`, `42s`, `3m`, `1h 05m` | |
+| **Backend down** | This window's connection to the backend is closed, so nothing is known about the links. Every other widget shows `NO DATA` | Red, first in the bar |
+
+Whether the cameras are streaming shows on the [video feed](video-feed.mdx), not here.
+
+## States
+
+### Normal
+
+<Story id="widgets-link-status--normal">
+Both links healthy.
+</Story>
+
+### Warning
+
+<Story id="widgets-link-status--warning">
+Telemetry late and weak, video still fine. Expect stale values in the rover's widgets.
+</Story>
+
+### Link lost
+
+<Story id="widgets-link-status--link-lost">
+Both links dropped, e.g. the rover drove out of line of sight. In teleop the rover stops on its own.
+</Story>
+
+### No data
+
+<Story id="widgets-link-status--no-data">
+Right after startup, before anything is heard from either link.
+</Story>
+
+### Long lost
+
+<Story id="widgets-link-status--long-lost">
+Both links dropped long ago: ages switch to minutes past 60 s.
+</Story>
+
+### Backend down
+
+<Story id="widgets-link-status--backend-down">
+The GUI can't reach the backend. Start it: see [Base station](../../bringup/base-station.mdx).
+</Story>

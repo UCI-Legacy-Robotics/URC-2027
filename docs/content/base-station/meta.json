@@ -1,0 +1,4 @@
+{
+  "title": "Base station",
+  "pages": ["backend", "mavlink", "base-log", "design", "writing-a-widget", "widgets"]
+}

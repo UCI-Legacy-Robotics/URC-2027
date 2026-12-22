@@ -1,0 +1,74 @@
+---
+title: 5 GHz link
+description: How much of the video link's capacity is in use, and its signal and margin, in the main screen's left panel.
+---
+
+The video link at a glance, as the base NanoBeam reports it: whether there's room for the video, and how close the radios are to losing each other.
+
+| | |
+| - | - |
+| Folder | `gui/frontend/src/components/video-link/` |
+| Where | Main screen, left panel, under the 900 MHz link |
+| Data | The telemetry WebSocket's `videoRadio` event. The backend reads the base radio every 2 s (see [Backend](../backend.mdx#5-ghz-radio)) |
+| Commands | None |
+
+## Fields
+
+| Label | Meaning | Units | Colors |
+| ----- | ------- | ----- | ------ |
+| **In use** | How much of the link's capacity toward the base the video is using | % | Green below 50 %, amber from 50 %, red from 80 % |
+| **Signal** | Signal strength at the base radio | dBm | |
+| **Margin** | Fade margin: signal above the noise floor, the worse of the two ends | dB | Red below 10 dB, amber below 20 dB |
+| **Video** | Video throughput toward the base | Mb/s | |
+| **Capacity** | What the link can carry toward the base at its current rate | Mb/s | |
+| **Rate** | The data rate (modulation) in use | | |
+
+## States
+
+### Normal
+
+<Story id="widgets-5-ghz-link--normal">
+On the bench, streaming.
+</Story>
+
+### Warning
+
+<Story id="widgets-5-ghz-link--warning">
+Driving out of range: margin falling, and video close to the link's capacity. Lower the video load or turn back.
+</Story>
+
+### Link lost
+
+<Story id="widgets-5-ghz-link--link-lost">
+The base radio answers, but lost the rover radio 9.5 s ago. Red `LOST` shows the age of the last values, which stay on screen dimmed, then turn to dashes after a minute.
+</Story>
+
+### Stale
+
+<Story id="widgets-5-ghz-link--stale">
+The base radio's last answer was 9 s ago, over 3 missed polls: the values dim, and `STALE` shows their age.
+</Story>
+
+### Login failed
+
+<Story id="widgets-5-ghz-link--login-failed">
+The base radio rejects the backend's login. Fix the read-only login in `gui/backend/.env` (see [Set up the base laptop](../../setup/dev-machine.mdx#create-a-read-only-login-on-the-5-ghz-radio)). An unreachable radio shows a red `UNREACHABLE` the same way.
+</Story>
+
+### No data
+
+<Story id="widgets-5-ghz-link--no-data">
+No radio status from the backend yet.
+</Story>
+
+## Details
+
+**DETAILS** adds what each radio hears (signal, noise, margin, airMAX CINR, transmit power), both directions (throughput, capacity, rate, airOS's link score), the rover Rocket's CPU, temperature and uptime, and graphs of the last minute of signal, margin and video throughput against capacity.
+
+### Details, normal
+
+<Story id="widgets-5-ghz-link--details-normal" />
+
+### Details, login failed
+
+<Story id="widgets-5-ghz-link--details-login-failed" />

@@ -1,0 +1,67 @@
+---
+title: System overview
+description: How the rover's computers, the two radio links and the base station fit together.
+---
+
+How the rover and the base station fit together.
+
+- **The rover runs ROS 2** (Jazzy) on three computers on one Ethernet switch: the Jetson, telempi and mainpi. ROS topics cross between them over the switch. See [Rover computers](../setup/rover-computers.mdx#addresses) for addresses and setup.
+- **telempi owns the 900 MHz link** and turns the base's controller into drive commands, so the rover can still be driven and still reports to the base station when the Jetson throttles or crashes. Teleop goes base → 900 MHz → telempi → mainpi → CAN, never through the Jetson. See [Drive](drive.mdx).
+- **`rover_telemetry` bridges ROS and MAVLink**, on telempi.
+- **The base station doesn't run ROS.** `gui/backend` decodes MAVLink from the radio and streams it to the GUI, which runs as an Electron app (the only control client) on the base laptop and as a read-only viewer in browsers on the base Wi-Fi. See [Base station GUI](gui.mdx).
+- **Two radio links:**
+  - **900 MHz** carries MAVLink: all telemetry and every command. See [MAVLink dialect](../base-station/mavlink.mdx).
+  - **5 GHz** carries video streams and media files (panoramas, science photos). It's on the rover's switch, so the base station reaches the Jetson and telempi directly. See [Video](video.mdx).
+
+| Computer | Runs |
+| -------- | ---- |
+| Jetson Orin Nano | ZED 2i and arm cameras, their stream managers and MediaMTX, and its stats. Planned: CV, Nav2, panoramas and a media file server |
+| telempi (Pi 5) | `rover_telemetry` and the RFD900x, `arcade` (controller to drive command), its stats. Planned: the drive command mux and link-loss failsafe, the science camera with its own MediaMTX and media file server |
+| mainpi (Pi 4, CAN hat) | ros2_control and CAN: the only interface to the motor controllers and encoders. Its stats |
+
+Dashed boxes are planned.
+
+```mermaid
+flowchart LR
+    subgraph ROVER["Rover: ROS 2 on one Ethernet switch"]
+        JETSON["Jetson<br/>cameras, video, stats"]:::jetson
+        JPLAN["Jetson<br/>CV, Nav2, panoramas"]:::planned
+        TELEMPI["telempi<br/>rover_telemetry, arcade, stats"]:::telempi
+        MAINPI["mainpi<br/>ros2_control, CAN"]:::mainpi
+        SCI["Science payload<br/>computer not decided"]:::planned
+        MOTORS["6 wheel motors"]:::hardware
+    end
+    R900(["900 MHz RFD900x<br/>MAVLink: telemetry and commands"]):::link
+    R5G(["5 GHz Ubiquiti<br/>video and media files"]):::link
+    subgraph BASE["Base laptop: no ROS"]
+        BACK["gui/backend"]:::base
+        BMTX["MediaMTX (base)"]:::base
+        APP["Electron app<br/>(control)"]:::base
+    end
+    VIEW["Browsers<br/>(viewers)"]:::base
+
+    TELEMPI <-->|"ROS topics"| JETSON
+    TELEMPI <-->|"ROS topics"| MAINPI
+    MAINPI <-->|"CAN"| MOTORS
+    TELEMPI <--> R900 <--> BACK
+    JETSON -->|"RTSP"| R5G --> BMTX
+    BACK --> APP
+    BMTX --> APP
+    BACK --> VIEW
+    BMTX --> VIEW
+```
+
+Each part in detail:
+
+- [Drive](drive.mdx): the controller at the base to the wheels
+- [Video](video.mdx): cameras to the GUI over 5 GHz
+- [Science](science.mdx): science sequences and panoramas
+- [Base station GUI](gui.mdx): the backend, the UI and the failsafes
+
+## Future work
+
+| What | Where | Notes |
+| ---- | ----- | ----- |
+| Science payload computer | Rover | Which computer runs the science sequencer and the payload nodes |
+| Drive command mux and link-loss failsafe | telempi | See [Drive](drive.mdx#future-work) |
+| Perception and autonomy | Jetson | CV, Nav2 and panoramas. See [Science](science.mdx) |

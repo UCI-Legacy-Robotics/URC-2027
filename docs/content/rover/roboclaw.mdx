@@ -1,0 +1,80 @@
+---
+title: Roboclaw motors
+description: The drive motors' CAN device and ROS component in embedded_can, their topics, frames and status.
+---
+
+Each drive motor has a Roboclaw controller on CAN. In [`embedded_can`](embedded-can.mdx), `RoboclawMotorDevice` speaks its CAN protocol and `RoboclawMotorComponent` puts one motor on ROS. Six components run on mainpi, one per wheel, in the drive launch's container.
+
+| | |
+| - | - |
+| Publishes | `<name>/status` ([`rover_interfaces/RoboclawMotorStatus`](../../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/RoboclawMotor/RoboclawMotorStatus.msg)), e.g. `/drive/left_front_wheel_joint/status`, every `pub_rate` ms |
+| Subscribes | `<name>/control` ([`rover_interfaces/RoboclawMotorControl`](../../../rover_ros2_ws/src/interfaces/rover_interfaces/msg/RoboclawMotor/RoboclawMotorControl.msg)) |
+| QoS | reliable, keep last 10 |
+| Language | C++ |
+
+In drive, [`DriveSystem`](drive-control.mdx) commands the motors directly, not through `<name>/control`. Publish on `control` only to drive one motor by hand (see [Drive](../bringup/drive.mdx)).
+
+## Parameters
+
+Set for all six drive motors in `rover_bringup/config/drive_can_devices.yaml`:
+
+| Name | Default | Meaning |
+| ---- | ------- | ------- |
+| `name` | none, required | Joint name, matching the URDF's `<ros2_control>` joint. Also names the topics |
+| `can_id` | none, required | The controller's node ID: front left 3, front right 4, middle left 5, middle right 6, back left 7, back right 8 |
+| `manager_name` | `can0` | CAN interface |
+| `rx_timeout_ms` | `200` | No frame from the controller for this long: `HARD_BLOCK` |
+| `control_timeout_ms` | `100` | No new command for this long: `SOFT_BLOCK` |
+| `motor_to_output_ratio` | `188.61` | Gear ratio, motor to wheel |
+| `encoder_ticks_per_rev` | `28` | Encoder ticks per motor revolution |
+| `pub_rate` | `50` | Status publish period, in ms |
+
+## Status
+
+| Field | Meaning |
+| ----- | ------- |
+| `position`, `velocity` | Wheel revolutions and revolutions per second |
+| `current`, `temperature` | A and °C |
+| `motor_state` | `DISABLED`, `ENABLED`, `ESTOP` or `FAULT` |
+| `control_mode` | `NO_CONTROL`, `DUTY_CYCLE`, `CURRENT_LOOP`, `VELOCITY` or `POSITION` |
+| `can_state` | `NORMAL`, `SOFT_BLOCK` or `HARD_BLOCK` (see [Device states](embedded-can.mdx#device-states)) |
+| `errors` | Each flag set, by name, with `is_error` true for errors and false for warnings |
+
+Errors stay set until the component restarts. Warnings are cleared after each status message, so each one appears in the status after it was reported.
+
+| Errors | Warnings |
+| ------ | -------- |
+| `ESTOP_ERROR`, `OVER_TEMP_ERROR`, `LOGIC_BATT_HIGH_ERROR`, `LOGIC_BATT_LOW_ERROR`, `MOTOR_ERROR`, `MOTOR_SPEED_ERROR`, `MOTOR_POSITION_ERROR`, `MOTOR_CURRENT_ERROR` | `OVER_CURRENT_WARN`, `MAIN_BATT_HIGH_WARN`, `MAIN_BATT_LOW_WARN`, `TEMP_WARN`, `IDLE_WARN`, `RESET_WARN`, `OVER_REGEN_WARN` |
+
+## Control
+
+| `control_mode` | Uses | Units |
+| -------------- | ---- | ----- |
+| `0` `NO_CONTROL` | | Stops sending setpoints |
+| `1` `DUTY_CYCLE` | `desired_duty_cycle` | -32768 to 32767 for -100% to 100% |
+| `3` `VELOCITY` | `desired_velocity` | Wheel revolutions per second |
+| `4` `POSITION` | `desired_position` | Wheel revolutions |
+
+`2` `CURRENT_LOOP` isn't implemented and only logs a warning. A command must arrive every `control_timeout_ms`, or the motor goes to `SOFT_BLOCK` and stops.
+
+## CAN frames
+
+Frames use CANSimple IDs, `node_id << 5 | command`, 11-bit:
+
+| Command | ID | Direction | Data |
+| ------- | -- | --------- | ---- |
+| Heartbeat | `0x01` | from the controller | Motor state, temperature (0.1 °C), current (10 mA), error flags, control mode |
+| Encoder estimates | `0x09` | from the controller | Position and velocity, in encoder ticks |
+| Set controller mode | `0x0B` | to the controller | Control mode, sent when it changes |
+| Set position | `0x0C` | to the controller | Target position, in encoder ticks |
+| Set velocity or duty | `0x0D` | to the controller | Target velocity in ticks per second, or duty |
+
+The setpoint goes out every 20 ms. To read the bus, see [CAN](../setup/can.mdx#read-the-bus).
+
+## Run
+
+`drive.launch.py` starts all six: see [Drive](../bringup/drive.mdx). `test_roboclaw` drives two controllers at node IDs 8 and 9 through velocity, position and duty for about 20 s, without ROS. It moves the motors, so lift the wheels first:
+
+```bash
+ros2 run embedded_can test_roboclaw can0
+```

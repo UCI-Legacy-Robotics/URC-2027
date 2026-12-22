@@ -14,7 +14,7 @@ function EmptyArea({ label }: { label: string }): React.JSX.Element {
   )
 }
 
-/** The map console: left panel, map in the center, right panel. */
+/** The main screen: left panel, center area, right panel. */
 export function MainScreen(): React.JSX.Element {
   return (
     <div className="flex min-h-0 flex-1">

@@ -22,19 +22,18 @@ gui/                      # base station GUI (no ROS)
 ├── backend/              # MAVLink <-> WebSocket server: owns the radio, logs telemetry
 └── frontend/             # Electron + React + TypeScript app (control) / browser viewer
 mavlink/                  # MAVLink dialect XML shared by the rover and gui/backend
-docs/                     # docs site (Fumadocs, Vercel); the docs are in docs/content/, start at docs/content/README.md
+docs/                     # docs site (Fumadocs, Vercel); the docs are in docs/content/, start at docs/content/index.mdx
 ```
 
 The rover runs ROS 2. The base station doesn't: `gui/backend` decodes MAVLink from the radio and streams it to the GUI, which runs as an Electron app (the only control client) on the base laptop and as a read-only viewer in browsers on the base Wi-Fi.
 
 ## Docs
 
-All docs are in [`docs/content/`](docs/content/README.md), and on the docs site at https://docs.legacyuci.com. Start with:
+All docs are in `docs/content/` and on the docs site at https://docs.legacyuci.com. Start with:
 
-- [Comms setup](docs/content/setup/comms.md): the rover computers and the telemetry link, on one page
-- [Rover setup](docs/content/setup/rover.md): Ubuntu/WSL, ROS 2 Jazzy, building the workspace
-- [GUI setup](docs/content/setup/gui.md): native on macOS, Windows or Linux
-- [System overview](docs/content/system/overview.md)
+- [Bringup](https://docs.legacyuci.com/bringup): start each part of the rover and base station, and check it works
+- [Dev machine](https://docs.legacyuci.com/setup/dev-machine): clone the repo, then the rover workspace (Ubuntu/WSL, ROS 2 Jazzy) and the GUI (macOS, Windows or Linux)
+- [System overview](https://docs.legacyuci.com/system/overview)
 
 ## Contributing
 

@@ -1,0 +1,79 @@
+---
+title: MAVLink dialect
+description: Every MAVLink message between the rover and the base station over the 900 MHz radio, and how to add one.
+---
+
+[`mavlink/rover.xml`](../../../mavlink/rover.xml) defines every message sent over the 900 MHz radio between the rover and the base station. It includes the standard `common.xml`. Both sides generate code from it: [`rover_telemetry`](../rover/rover-telemetry.mdx) on the rover and the [backend](backend.mdx) at the base. A change here changes the wire format on both sides, so regenerate both in the same PR.
+
+| File in `mavlink/` | What it is |
+| ------------------ | ---------- |
+| `rover.xml` | Our dialect: custom enums and messages, with each field's type, units and invalid value |
+| `common.xml`, `standard.xml`, `minimal.xml` | Upstream MAVLink, copied unchanged from pymavlink 2.4.50 so both sides build from the same XML. Don't edit them |
+
+## IDs
+
+| What | Value |
+| ---- | ----- |
+| Rover | system `1`, component `191` (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
+| Base station | system `255`, component `190` (`MAV_COMP_ID_MISSIONPLANNER`) |
+| Each RFD900x, for its own `RADIO_STATUS` | system `51`, component `68` (`'3'`, `'D'`), fixed by the radio's firmware |
+| Custom message IDs and `MAV_CMD` values | `48000`–`48999`. No dialect bundled with pymavlink uses this range |
+
+System IDs are settings on each side (`system_id` in `rover_telemetry`, `BASE_*_SYSTEM_ID` in the backend), not hardcoded.
+
+## Messages
+
+| ID | Message | From → to | Rate | Payload |
+| -- | ------- | --------- | ---- | ------- |
+| 48000 | `JETSON_STATS` | rover → base | 1 Hz | 56 bytes: [Jetson stats](../rover/jetson-stats.mdx) |
+| 48001 | `PI_STATS` | rover → base | 1 Hz per Pi | 36 bytes: [Pi stats](../rover/pi-stats.mdx), with `pi_id` |
+| 48002 | `WHEEL_STATUS` | rover → base | 5 Hz while drive runs | 90 bytes: the six wheels' [Roboclaw status](../rover/roboclaw.mdx#status) |
+| 0 | `HEARTBEAT` | base → rover | 1 Hz | Ground station heartbeat. The RFD900x only sends its `RADIO_STATUS` once it has seen MAVLink from the base |
+| 0 | `HEARTBEAT` | rover → base | 1 Hz | Lets the base answer over UDP before any stats arrive |
+| 109 | `RADIO_STATUS` | each RFD900x → its end | about 1 Hz | Signal, noise and error counters of the 900 MHz link |
+| 69 | `MANUAL_CONTROL` | base → rover | 20 Hz while a controller is connected | The Xbox controller (see [below](#manual_control)) |
+
+Our messages use scaled integers, not floats: MiB, cdegC, mV, mW, mrev, mrev/s and cA. A value the sender couldn't read is sent as the field's `invalid` value in `rover.xml`, e.g. `INT16_MAX`.
+
+| Enum | Values | Used in |
+| ---- | ------ | ------- |
+| `ROVER_PI` | `TELEM` 0 (telempi), `CAN` 1 (mainpi) | `PI_STATS.pi_id` |
+| `ROVER_MOTOR_STATE` | `DISABLED` 0, `ENABLED` 1, `ESTOP` 2, `FAULT` 3 | `WHEEL_STATUS.motor_state` |
+| `ROVER_MOTOR_CONTROL_MODE` | `NO_CONTROL` 0, `DUTY_CYCLE` 1, `CURRENT_LOOP` 2, `VELOCITY` 3, `POSITION` 4 | `WHEEL_STATUS.control_mode` |
+| `ROVER_CAN_STATE` | `NORMAL` 0, `SOFT_BLOCK` 1, `HARD_BLOCK` 2 | `WHEEL_STATUS.can_state` |
+
+`WHEEL_STATUS` fields are arrays of six, in the order left front, right front, left middle, right middle, left back, right back. Its `error_flags` bit *n* is the Roboclaw error flag *n* + 1: bits 0–7 errors, 8–14 warnings (see [Roboclaw motors](../rover/roboclaw.mdx#status)).
+
+### MANUAL_CONTROL
+
+The base sends the Xbox controller's input as it is; the rover decides what each stick and button does. `target` is the rover's system ID. Axes are ±1000, up and right positive, after the base's deadzone. While the left trigger (the deadman switch) isn't held, every axis is 0 and only `buttons` carry input (see [Backend](backend.mdx#xbox-controller)).
+
+| Field | Input |
+| ----- | ----- |
+| `x` | Left stick, up/down |
+| `y` | Left stick, left/right |
+| `z` | Right stick, up/down |
+| `r` | Right stick, left/right |
+| `aux1`, `aux2` | Left and right triggers, 0 released to 1000. `enabled_extensions` is `0b1100` to mark them |
+| `buttons` | One bit per button, lowest first: A, B, X, Y, View, Xbox, Menu, left stick, right stick, LB, RB, D-pad up, down, left, right |
+
+The button order is SDL's, which `joy`'s `game_controller_node` uses too, so bit *n* is `/joy` `buttons[n]`. The signs are the controller's own, not MAVLink's vehicle conventions (where `r` is counter-clockwise positive).
+
+## Adding a message
+
+1. Use a standard `common.xml` message if one fits. For a command that needs an acknowledgement, add a `MAV_CMD` and send it with `COMMAND_LONG`; the receiver replies with `COMMAND_ACK`.
+2. Otherwise take the next free ID and add the `<message>` to `mavlink/rover.xml`, then add it to the table above.
+3. Keep it small: the radio carries tens of kbps, shared both ways. Use scaled integers, give each field an `invalid` value, and choose a send rate.
+4. Regenerate both sides (below), in the same PR.
+
+Never change the fields or order of a message already in use. Add a new message instead.
+
+## Regenerating
+
+**Base station:** the generated code is committed. Run this and commit `gui/backend/app/generated/rover.py` with the XML change:
+
+```bash
+gui/backend/scripts/gen_mavlink.sh
+```
+
+**Rover:** `rover_telemetry` generates its dialect with mavgen on every `colcon build`, so nothing is committed. Rebuild it after a change.

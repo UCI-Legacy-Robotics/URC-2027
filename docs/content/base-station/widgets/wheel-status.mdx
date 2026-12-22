@@ -1,0 +1,97 @@
+---
+title: Wheel status
+description: The six drive wheels laid out as on the rover, each with its state, speed, current and temperature, in the main screen's right panel.
+---
+
+The six drive wheels laid out as on the rover, front at the top: whether each motor controller is driving, idle or in trouble.
+
+| | |
+| - | - |
+| Folder | `gui/frontend/src/components/wheel-status/` |
+| Where | Main screen, right panel, under the gamepad |
+| Data | `WHEEL_STATUS` at 5 Hz, as the telemetry WebSocket's `wheelStatus` event, only while drive runs (see [Roboclaw motors](../../rover/roboclaw.mdx#status) for the source) |
+| Commands | None |
+
+## Fields
+
+Each wheel's tile:
+
+| Label | Meaning | Units | Colors |
+| ----- | ------- | ----- | ------ |
+| Pill | The wheel's state, most urgent first: red `E-STOP`, `FAULT`, `ERROR` (any error flag) or `NO REPLY` (the controller stopped answering on CAN, a hard block); amber `NO CMD` (no drive command reached mainpi in time, so it sends 0 velocity, a soft block) or `WARNING` (any warning but idle); amber `NO STATUS` when the rover hasn't heard from it for 0.5 s; gray `OFF` when disabled; green `OK` | | The tile's border takes the pill's color when it's red or amber |
+| **Speed** | Ground speed: the wheel's speed times its circumference, from the provisional 0.115 m radius | m/s | |
+| **Cur** | Motor current | A | Amber or red only when the controller flags it (over-current warning or current error) |
+| **Temp** | Controller temperature | °C | Amber or red only when the controller flags it (temperature warning or over-temperature error) |
+
+## States
+
+### Normal
+
+<Story id="widgets-wheel-status--normal">
+Every wheel enabled and driving.
+</Story>
+
+### Parked
+
+<Story id="widgets-wheel-status--parked">
+Controllers enabled but idle. The tiles don't flag idle; the modal lists it.
+</Story>
+
+### Reversing
+
+<Story id="widgets-wheel-status--reversing">
+Backing up at about 0.4 m/s: speeds negative.
+</Story>
+
+### Warning
+
+<Story id="widgets-wheel-status--warning">
+Climbing: the right middle wheel is over current and warm. Ease off before it faults.
+</Story>
+
+### Fault
+
+<Story id="widgets-wheel-status--fault">
+The right back controller faulted on a motor error, the right front one stopped answering on CAN (hard block), and no drive command reached the left middle one in time (soft block). Open each wheel to see why, and see [Drive troubleshooting](../../bringup/drive.mdx#troubleshooting).
+</Story>
+
+### E-stop
+
+<Story id="widgets-wheel-status--estop">
+The E-stop is pressed: every controller reports it.
+</Story>
+
+### Wheel silent
+
+<Story id="widgets-wheel-status--wheel-silent">
+The left front controller stopped answering: the rover sends it as all invalid. Check its power and CAN wiring.
+</Story>
+
+### Link lost
+
+<Story id="widgets-wheel-status--link-lost">
+The telemetry link dropped 9 s ago: the last values, dimmed, pills gray, with `STALE` and their age in the header. Values also go stale when nothing arrives for 3 s.
+</Story>
+
+### No data
+
+<Story id="widgets-wheel-status--no-data">
+Drive isn't running, so no `WHEEL_STATUS` has arrived. Start it: see [Drive](../../bringup/drive.mdx).
+</Story>
+
+## Details
+
+Clicking a wheel opens every value its controller reports:
+
+- **Dials** for ground speed, wheel speed (rev/s), current and temperature. Speed dials have zero at the top and fill clockwise driving forward, full at the ±10 rad/s command limit (1.15 m/s, 1.59 rev/s). Current is full at 20 A and temperature at 100 °C, placeholders until the motor and Roboclaw limits are known.
+- **State**, **mode** and **CAN** pills, with what a block means under them while blocked.
+- **Graphs** of the last minute of the four values.
+- **A log** of every error (red) and warning (amber) the wheel has set since the GUI connected, newest first: one line each time a flag turned on, dimmed with the time it cleared once it's off. It keeps the last 1000 entries and clears when the connection drops.
+
+### Details, normal
+
+<Story id="widgets-wheel-status--details-normal" />
+
+### Details, fault
+
+<Story id="widgets-wheel-status--details-fault" />

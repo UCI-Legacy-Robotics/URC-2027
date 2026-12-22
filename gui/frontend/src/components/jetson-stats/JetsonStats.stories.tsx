@@ -1,6 +1,8 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import type { JetsonStatsData } from './JetsonStats'
 import { JetsonStatsPanel } from './JetsonStats'
+import { JetsonDetails } from './JetsonDetails'
+import { Dialog } from '@renderer/components/ui/dialog'
 import type { JetsonSample, JetsonStats } from '@renderer/data/telemetryTypes'
 
 /** An idle Orin Nano Super: 6 cores, no swap, MAXN_SUPER. Values from the real rover. */
@@ -92,7 +94,7 @@ const linkLost: JetsonStatsData = {
 }
 
 /** Nothing from the rover yet. */
-const missingData: JetsonStatsData = { history: [] }
+const noData: JetsonStatsData = { history: [] }
 
 /** Some sensors not reported: no GPU load, no junction temperature, no power reading. */
 const partialData: JetsonStatsData = {
@@ -124,5 +126,15 @@ type Story = StoryObj<typeof meta>
 export const Normal: Story = { args: { data: normal } }
 export const Warning: Story = { args: { data: warning } }
 export const LinkLost: Story = { args: { data: linkLost } }
-export const MissingData: Story = { args: { data: missingData } }
+export const NoData: Story = { args: { data: noData } }
 export const PartialData: Story = { args: { data: partialData } }
+
+/** The DETAILS modal, open. */
+export const DetailsNormal: Story = {
+  args: { data: normal },
+  render: (args) => (
+    <Dialog open>
+      <JetsonDetails data={args.data} />
+    </Dialog>
+  )
+}

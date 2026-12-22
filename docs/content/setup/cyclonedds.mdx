@@ -1,0 +1,111 @@
+---
+title: CycloneDDS
+description: The ROS middleware settings every rover computer needs, how to check them, and how a laptop joins the rover's ROS graph.
+---
+
+The rover runs ROS on domain `42` with CycloneDDS (`rmw_cyclonedds_cpp`) instead of Jazzy's default, Fast DDS. Multicast is off, so a computer only finds the ones listed as peers in `/etc/cyclonedds.xml`. Do these steps on every rover computer.
+
+## Set up
+
+<Steps>
+<Step>
+### Install CycloneDDS
+
+This is the only step that needs internet.
+
+```bash
+sudo apt install ros-jazzy-rmw-cyclonedds-cpp
+```
+</Step>
+<Step>
+### Write /etc/cyclonedds.xml
+
+`eth0` must be the computer's wired interface on `192.168.1.x`: check with `ip -br addr` first. If it doesn't exist or has no address, no ROS node starts. The schema URL is never fetched.
+
+```bash
+sudo tee /etc/cyclonedds.xml > /dev/null <<'EOF'
+<?xml version="1.0" encoding="UTF-8" ?>
+<CycloneDDS xmlns="https://cdds.io/config" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://cdds.io/config https://raw.githubusercontent.com/eclipse-cyclonedds/cyclonedds/master/etc/cyclonedds.xsd">
+  <Domain id="any">
+    <General>
+      <Interfaces>
+        <NetworkInterface name="eth0" priority="default" multicast="default"/>
+      </Interfaces>
+      <AllowMulticast>false</AllowMulticast>
+      <MaxMessageSize>65500B</MaxMessageSize>
+    </General>
+    <Discovery>
+      <ParticipantIndex>auto</ParticipantIndex>
+      <MaxAutoParticipantIndex>100</MaxAutoParticipantIndex>
+      <Peers>
+        <Peer address="127.0.0.1"/>
+        <Peer address="192.168.1.30"/> <!-- mainpi -->
+        <Peer address="192.168.1.31"/> <!-- telempi -->
+        <Peer address="192.168.1.67"/> <!-- Jetson -->
+        <Peer address="192.168.1.50"/> <!-- base station, for debugging -->
+      </Peers>
+    </Discovery>
+    <Internal>
+      <SocketReceiveBufferSize min="10MB"/>
+    </Internal>
+  </Domain>
+</CycloneDDS>
+EOF
+```
+</Step>
+<Step>
+### Raise the network buffers
+
+CycloneDDS refuses to start without its 10 MB receive buffer, and large messages such as camera images cross the network as many IP fragments.
+
+```bash
+sudo tee /etc/sysctl.d/10-cyclone-max.conf > /dev/null <<'EOF'
+net.core.rmem_max=2147483647
+net.core.rmem_default=8388608
+net.ipv4.ipfrag_time=3
+net.ipv4.ipfrag_high_thresh=134217728
+EOF
+sudo sysctl --system
+sysctl net.core.rmem_max
+```
+
+The last command should print `net.core.rmem_max = 2147483647`.
+</Step>
+<Step>
+### Set the ROS environment
+
+Add the settings to `~/.bashrc`, then reload it and restart the ROS daemon so it picks them up:
+
+```bash
+cat >> ~/.bashrc <<'EOF'
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI=file:///etc/cyclonedds.xml
+export ROS_DOMAIN_ID=42
+EOF
+source ~/.bashrc
+ros2 daemon stop && ros2 daemon start
+```
+</Step>
+</Steps>
+
+Domain `42` keeps the rover's ROS graph separate: a machine on the rover's network on the default domain (`0`) would otherwise see the rover's nodes, and a `ros2 topic echo` on a camera topic would pull frames over the 5 GHz link.
+
+## Check
+
+- `ros2 doctor --report | grep middleware` shows `rmw_cyclonedds_cpp`.
+- On telempi, `ros2 topic hz /jetson/stats` sees the Jetson's topic.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| ------- | ------------- |
+| Every `ros2` command fails loading `rmw_cyclonedds_cpp` | The package isn't installed: step 1 |
+| Every ROS node fails to start, naming the network interface | The interface in `/etc/cyclonedds.xml` doesn't exist or has no address: the cable is out, or the interface has another name. Check `ip -br addr` |
+| Every ROS node fails to start, naming the socket receive buffer | The sysctl settings aren't loaded. Run `sudo sysctl --system` and check `sysctl net.core.rmem_max` |
+| A computer doesn't see another's nodes or topics | Its address isn't in `Peers`, or `RMW_IMPLEMENTATION`, `CYCLONEDDS_URI` or `ROS_DOMAIN_ID` differ between them. Fix it, open a new shell and restart the daemon |
+| `ros2 node list` is empty or stale while topics still arrive | The daemon started with old settings: `ros2 daemon stop && ros2 daemon start` |
+
+## Laptops on the rover's network
+
+- **To see the rover's ROS graph** (for debugging with `ros2 topic list` or RViz), give your laptop the base station's address, `192.168.1.50`, and set it up as in [Set up](#set-up) with `ROS_DOMAIN_ID=42`. It's the only laptop address the rover computers list as a peer. Subscribing to a camera topic pulls its frames over the network.
+- **For local tests**, use another domain, e.g. `export ROS_DOMAIN_ID=77`, so they stay off the rover's graph.

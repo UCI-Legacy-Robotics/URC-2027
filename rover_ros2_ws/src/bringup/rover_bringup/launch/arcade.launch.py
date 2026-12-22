@@ -1,7 +1,7 @@
 """Drive teleop: teleop's arcade node turns /joy into stamped drive velocity commands.
 
 On the rover, rover_telemetry publishes /joy from the base station's Xbox
-controller (see docs/content/rover/rover-telemetry.md). local_gamepad:=true
+controller (see docs/content/rover/rover-telemetry.mdx). local_gamepad:=true
 also starts joy's game_controller_node for a controller plugged into the rover;
 don't use it while rover_telemetry is running, or /joy has two publishers.
 

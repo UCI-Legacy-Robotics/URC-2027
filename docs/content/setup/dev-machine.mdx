@@ -1,0 +1,315 @@
+---
+title: Dev machine
+description: Clone the repo, then set up the rover workspace (Ubuntu or WSL) and the base station GUI (any OS) on your computer or the base laptop.
+---
+
+Clone the repo, then set up the part you work on. The rover workspace needs Ubuntu 24.04, or WSL on Windows. The GUI and its [backend](../base-station/backend.mdx) run no ROS, so they work natively on macOS, Windows or Linux.
+
+## Clone the repository
+
+```bash
+git clone https://github.com/UCI-Legacy-Robotics/URC-2027.git
+cd URC-2027
+```
+
+On Windows, clone inside WSL for rover work. For GUI work only, cloning on Windows itself works too.
+
+## Rover workspace
+
+<Steps>
+<Step>
+### Windows only: install Ubuntu 24.04 in WSL
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+Do the rest inside Ubuntu.
+</Step>
+<Step>
+### Install ROS 2 Jazzy
+
+Follow the [official guide](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html), installing `ros-jazzy-desktop` and `ros-dev-tools`.
+</Step>
+<Step>
+### Set up rosdep and your shell
+
+```bash
+sudo rosdep init   # first time only
+rosdep update
+echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
+```
+</Step>
+<Step>
+### Build the workspace
+
+From the repo:
+
+```bash
+cd rover_ros2_ws
+PIP_BREAK_SYSTEM_PACKAGES=1 rosdep install --from-paths src --ignore-src -y
+colcon build --symlink-install
+source install/setup.bash
+```
+
+`PIP_BREAK_SYSTEM_PACKAGES=1` lets rosdep install dependencies that only come from pip, such as pymavlink. Ubuntu 24.04 refuses system-wide pip installs without it.
+
+The ZED wrapper only builds on the Jetson (see [Clone and build the workspace](rover-computers.mdx#clone-and-build-the-workspace)). Everywhere else the workspace builds without it.
+</Step>
+</Steps>
+
+### Check the workspace
+
+```bash
+ros2 interface show rover_interfaces/msg/JetsonStats
+```
+
+prints the message's fields once the workspace is built and sourced.
+
+### Test a package
+
+Before marking a PR ready, from `rover_ros2_ws/`:
+
+```bash
+colcon build --symlink-install --packages-up-to <your_package>
+colcon test --packages-select <your_package>
+colcon test-result --verbose
+```
+
+Then run it in sim or on hardware. If it builds for you but not for others, a dependency is missing from its `package.xml`.
+
+<Callout type="warn" title="On the rover's network">
+Use a ROS domain other than the rover's, e.g. `export ROS_DOMAIN_ID=77`, or your tests join the rover's ROS graph. See [Laptops on the rover's network](cyclonedds.mdx#laptops-on-the-rovers-network).
+</Callout>
+
+### Workspace layout
+
+```
+rover_ros2_ws/src/
+├── interfaces/       # shared custom msgs, srvs, actions
+├── description/      # URDF/xacro, meshes, ros2_control tags
+├── bringup/          # top-level launch + per-scenario configs
+├── embedded/         # hardware drivers: motors, cameras, sensors, science payload
+├── drive/            # teleop, ros2_control configs, Nav2
+├── arm/              # teleop, ros2_control configs, MoveIt, autonomous pickup
+├── science/          # science sequences, panorama
+├── cv/               # gesture, keyboard, object detection, ArUco
+├── rover_telemetry/  # package: data to base station, controls from base station
+└── external/         # git-ignored: third-party packages from rover.repos
+```
+
+Each folder groups related packages. Put a package directly inside its folder, e.g. `src/drive/drive_teleop/package.xml`; colcon finds it. Shared messages, services and actions go in `src/interfaces/`.
+
+## GUI
+
+<Steps>
+<Step>
+### Install Node and pnpm
+
+Install Node 22 LTS, e.g. with [nvm](https://github.com/nvm-sh/nvm) ([nvm-windows](https://github.com/coreybutler/nvm-windows) on Windows), then enable Corepack, which installs the pnpm version pinned in `gui/frontend/package.json`:
+
+```bash
+nvm install 22
+corepack enable
+```
+</Step>
+<Step>
+### Install uv
+
+The backend uses [uv](https://docs.astral.sh/uv/getting-started/installation/); its docs cover macOS and Windows. On Ubuntu, install it with pipx from apt:
+
+```bash
+sudo apt install pipx
+pipx ensurepath
+pipx install uv
+```
+
+Open a new terminal, then `uv --version` prints its version.
+</Step>
+<Step>
+### Install the frontend
+
+From the repo:
+
+```bash
+cd gui/frontend
+pnpm install
+```
+
+This also installs the repo's git hooks.
+</Step>
+<Step>
+### Install the backend
+
+```bash
+cd ../backend
+uv sync
+```
+</Step>
+<Step>
+### Download MediaMTX
+
+The backend runs the base station's MediaMTX for video. This downloads the pinned version into `gui/backend/bin/`, and needs internet:
+
+```bash
+scripts/install_mediamtx.sh
+```
+</Step>
+</Steps>
+
+### Check the GUI
+
+1. Start the backend, from `gui/backend`:
+
+   ```bash
+   uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+   ```
+
+2. In another terminal, check it and its MediaMTX are up. It prints `{"mediamtx":true}`:
+
+   ```bash
+   curl http://127.0.0.1:8000/api/health
+   ```
+
+3. Start the app, from `gui/frontend`. The window opens, with no **Backend down** pill in the top bar:
+
+   ```bash
+   pnpm dev
+   ```
+
+### Run while developing
+
+From `gui/frontend`:
+
+| Command | What it does |
+| ------- | ------------ |
+| `pnpm dev` | Opens the Electron app in control mode |
+| `pnpm dev:web` | Serves the UI at http://localhost:5174 for a browser in viewer mode, also reachable from other devices on your network |
+| `pnpm storybook` | Opens Storybook at http://localhost:6006, to build widgets against fake data |
+| `pnpm build` | Typechecks and builds into `out/`. `out/renderer/` is the UI as static files, with relative paths so it works from any URL |
+
+You don't need the rover or the backend to work on widgets: see [Writing a widget](../base-station/writing-a-widget.mdx).
+
+The backend listens on `127.0.0.1` in the command above, so only the same computer reaches it. For browser viewers on other devices, start it with `--host 0.0.0.0`.
+
+The Electron window has no OS title bar: the app's top bar is the title bar. Drag it to move the window; its buttons are at the right end (macOS keeps its own on the left).
+
+### Checks
+
+[Lefthook](https://lefthook.dev) runs the frontend's checks for you (config in `lefthook.yml` at the repo root):
+
+| When | What runs | On |
+| ---- | --------- | -- |
+| `git commit` | Prettier, which fixes formatting and re-stages, and ESLint | Staged files in `gui/frontend` |
+| `git push` | Typecheck and lint | Only pushes that touch `gui/frontend` |
+
+CI runs everything again on every pull request: [`gui.yml`](../../../.github/workflows/gui.yml) for the frontend, with the production and Storybook builds, and [`gui-backend.yml`](../../../.github/workflows/gui-backend.yml) for the backend. To run them by hand:
+
+```bash
+cd gui/frontend
+pnpm typecheck && pnpm lint && pnpm format:check && pnpm build
+cd ../backend
+uv run ruff check . && uv run ruff format --check . && uv run pytest -q
+```
+
+`pnpm format` applies Prettier's formatting.
+
+### Code layout
+
+```
+gui/
+├── backend/
+│   ├── app/                  # the Python package, imported as `app`
+│   │   └── generated/        # mavgen output: don't edit, run scripts/gen_mavlink.sh
+│   ├── mediamtx/             # the base MediaMTX config
+│   ├── scripts/              # gen_mavlink.sh, install_mediamtx.sh
+│   ├── tests/
+│   └── pyproject.toml
+└── frontend/
+    ├── .storybook/
+    ├── electron/             # Electron only: main.ts (windows), preload.ts (control-mode flag)
+    └── src/                  # the UI, in Electron and in the browser
+        ├── shell/            # screens, which place the widgets; top bar; window controls
+        ├── core/             # mode, screen list
+        ├── components/       # one folder per widget
+        │   └── ui/           # base components: StatusPill, DataField, RingGauge, Button, …
+        ├── lib/              # formatting, freshness and status-color helpers
+        ├── data/             # Zustand stores, backend clients, shared telemetry types
+        └── styles/           # main.css: the Tailwind theme tokens
+```
+
+A new widget is a folder in `src/components/` (see [Writing a widget](../base-station/writing-a-widget.mdx)). Backend code goes in `app/`, with its tests in `tests/`.
+
+### Tech stack
+
+What the GUI is built with.
+
+| Layer | Choice |
+| ----- | ------ |
+| Desktop shell | Electron with electron-vite (Vite bundles) |
+| UI | React and TypeScript, strict |
+| Package manager | pnpm, pinned by `packageManager` in `package.json` |
+| Styling | Tailwind CSS, with the design tokens in its theme |
+| Components | Radix UI primitives via shadcn, restyled to our look |
+| State | Zustand |
+| Map | MapLibre GL, with offline tiles |
+| Plots | uPlot |
+| Widget workbench | Storybook |
+| Frontend lint and format | ESLint and Prettier |
+| Backend | Python 3.12+ with FastAPI, managed with uv |
+| MAVLink | pymavlink, with code generated from [`mavlink/rover.xml`](../base-station/mavlink.mdx) |
+| Xbox controller | evdev, Linux only |
+| Backend lint, format and tests | Ruff and pytest |
+| Git hooks | Lefthook (`lefthook.yml`): frontend checks on commit and push |
+
+## Set up the base laptop
+
+Do these on the base laptop after the [GUI](#gui) steps.
+
+<Steps>
+<Step>
+### Connect to the base network
+
+Give the laptop's wired interface the address `192.168.1.50/24` and plug it into the base switch with the 5 GHz radio (`192.168.1.20`).
+</Step>
+<Step>
+### Let the backend open the radio and controller
+
+```bash
+sudo usermod -aG dialout,input $USER
+```
+
+Log out and back in. `dialout` opens the 900 MHz radio; `input` reads the controller when the backend runs over SSH or as a service.
+</Step>
+<Step>
+### Create a read-only login on the 5 GHz radio
+
+The backend reads the radio's stats with a read-only account, never the admin one:
+
+1. Open https://192.168.1.20 and log in as admin.
+2. Go to **System → System Accounts → Read-Only Account**.
+3. Set a user and password.
+4. Click **Save**, then **Apply**.
+</Step>
+<Step>
+### Write gui/backend/.env
+
+```bash
+BASE_TELEMETRY_CONNECTION=/dev/serial/by-id/<radio>,57600
+BASE_VIDEO_RADIO_HOST=192.168.1.20
+BASE_VIDEO_RADIO_USER=...
+BASE_VIDEO_RADIO_PASSWORD=...
+```
+
+To find `<radio>`, run `ls /dev/serial/by-id/` with the radio unplugged, then again with it plugged in. The name that appears the second time is the radio. All settings are in [Backend settings](../base-station/backend.mdx#settings).
+</Step>
+<Step>
+### Allow video through the firewall
+
+The rover sends video to UDP ports the base MediaMTX picks at random, so the laptop's firewall must accept UDP from the rover (`192.168.1.67`).
+</Step>
+</Steps>
+
+## Offline
+
+The field has no internet. Install everything, including MediaMTX, before you leave, and never add runtime downloads: no CDNs, web fonts or online map tiles. The production build loads nothing from outside its own folder, and the page's Content-Security-Policy in `src/index.html` blocks anything else.

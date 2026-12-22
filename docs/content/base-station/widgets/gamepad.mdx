@@ -1,0 +1,65 @@
+---
+title: Gamepad
+description: The base laptop's Xbox controller as the rover gets it, and whether the deadman is held, at the top of the main screen's right panel.
+---
+
+The driver's controller as the backend reads it and sends it to the rover: both sticks, both triggers, and whether driving is enabled.
+
+| | |
+| - | - |
+| Folder | `gui/frontend/src/components/gamepad/` |
+| Where | Main screen, top of the right panel |
+| Data | `/ws/gamepad` at 20 Hz (see [Xbox controller](../backend.mdx#xbox-controller) for how the backend reads it and what the deadman does) |
+| Commands | None: the backend sends the controller to the rover itself |
+
+## Fields
+
+| Label | Meaning | Colors |
+| ----- | ------- | ------ |
+| **Left**, **Right** | Each stick as a dot in a square, with its values from -1 to 1, up and right positive | Green while the deadman is held, gray while the rover gets zeros |
+| **LT**, **RT** | The triggers as bars, 0 to 1. LT is the deadman switch | Same as the sticks |
+| Header pill | Green `DRIVE ENABLED` while LT is held, so stick input reaches the rover; amber `HOLD LT` while it's released; red `NO CONTROLLER` when none is plugged into the base laptop; gray `NO DATA` until the backend sends the first status | |
+
+## States
+
+### Drive enabled
+
+<Story id="widgets-gamepad--drive-enabled">
+Driving forward and turning right with the deadman held.
+</Story>
+
+### Hold LT
+
+<Story id="widgets-gamepad--hold-lt">
+Sticks moved but the deadman released: the rover gets zeros. Hold LT to drive.
+</Story>
+
+### No controller
+
+<Story id="widgets-gamepad--no-controller">
+The backend is up, but no controller is plugged into the base laptop. Plug it in with a cable or the Xbox Wireless Adapter; Bluetooth isn't supported.
+</Story>
+
+### Stale
+
+<Story id="widgets-gamepad--stale">
+The backend is up, but its gamepad stream stopped 4.2 s ago: values dim and `STALE` shows their age.
+</Story>
+
+### No data
+
+<Story id="widgets-gamepad--no-data">
+Nothing from the backend yet, or it's down (the top bar says which).
+</Story>
+
+## Details
+
+**DETAILS** adds the controller's name, both sticks, a bar and value for every axis, and every button grouped by where it sits on the controller (face, bumpers, D-pad, stick clicks, center), lit amber while pressed.
+
+### Details, drive enabled
+
+<Story id="widgets-gamepad--details-drive-enabled" />
+
+### Details, no controller
+
+<Story id="widgets-gamepad--details-no-controller" />

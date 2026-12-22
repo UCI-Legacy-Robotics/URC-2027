@@ -1,0 +1,96 @@
+---
+title: CAN
+description: Enable mainpi's CAN hat, bring can0 up at 500 kbit/s on every boot, and read and write the bus.
+---
+
+mainpi talks to the motor controllers over CAN through a CAN hat. The drive nodes open `can0` but don't bring it up, so it has to be up before drive starts.
+
+<Callout type="warn" title="To review">
+The hat is assumed to be a Waveshare RS485 CAN HAT (MCP2515, 12 MHz crystal, interrupt on GPIO 25). Check the hat on mainpi: another hat needs another overlay line. The boot setup hasn't been tried on mainpi yet.
+</Callout>
+
+## Set up
+
+On mainpi:
+
+<Steps>
+<Step>
+### Enable the CAN hat
+
+Turn on SPI and load the hat's overlay, then reboot:
+
+```bash
+sudo tee -a /boot/firmware/config.txt > /dev/null <<'EOF'
+dtparam=spi=on
+dtoverlay=mcp2515-can0,oscillator=12000000,interrupt=25,spimaxfrequency=2000000
+EOF
+sudo reboot
+```
+</Step>
+<Step>
+### Bring can0 up at boot
+
+systemd-networkd, which already manages mainpi's network, brings `can0` up at 500 kbit/s on every boot:
+
+```bash
+sudo tee /etc/systemd/network/80-can0.network > /dev/null <<'EOF'
+[Match]
+Name=can0
+
+[CAN]
+BitRate=500000
+EOF
+sudo systemctl restart systemd-networkd
+```
+</Step>
+<Step>
+### Install the CAN tools
+
+```bash
+sudo apt install can-utils
+```
+</Step>
+</Steps>
+
+## Check
+
+```bash
+ip -details link show can0
+```
+
+The output should show `state UP` and `bitrate 500000`. If `can0` doesn't exist, the overlay didn't load: check `dmesg | grep -i mcp251`.
+
+To bring it up by hand instead, e.g. after changing the bitrate:
+
+```bash
+sudo ip link set can0 down
+sudo ip link set can0 up type can bitrate 500000
+```
+
+## Read the bus
+
+Show every message on the bus:
+
+```bash
+candump can0
+```
+
+Each line is the bus, the 11-bit arbitration ID, the payload length and the payload in hex:
+
+```
+can0  129   [8]  00 00 00 00 00 00 00 00
+```
+
+To see only one ID, filter it, e.g. ID `109`:
+
+```bash
+candump can0,109:7FF
+```
+
+## Write to the bus
+
+Send one raw message: the 3 hex digits before `#` are the arbitration ID, and the bytes after it are the payload, up to 8:
+
+```bash
+cansend can0 123#11.22.33.44.55.66.77.88
+```
