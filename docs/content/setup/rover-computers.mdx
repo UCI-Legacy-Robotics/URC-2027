@@ -208,6 +208,33 @@ exit
 Log back in with `ssh pi@192.168.1.31`. `groups` should now list `dialout`.
 </Step>
 <Step>
+### Pis only: install vcgencmd
+
+[`pi_stats`](../rover/pi-stats.mdx) reads the throttle flags and core voltage with `vcgencmd`, which Ubuntu doesn't install.
+
+1. Find the package that provides it. It's `libraspberrypi-bin`, or `raspi-utils` on newer releases:
+
+   ```bash
+   apt-cache policy libraspberrypi-bin raspi-utils
+   ```
+
+2. Install it, and let `pi` open `/dev/vcio` through the `video` group:
+
+   ```bash
+   sudo apt install libraspberrypi-bin
+   sudo usermod -aG video pi
+   exit
+   ```
+
+3. Log back in, then check. The first two print the flags and a voltage, and the last prints `cpu-thermal`, the SoC sensor `pi_stats` reads:
+
+   ```bash
+   vcgencmd get_throttled
+   vcgencmd measure_volts core
+   cat /sys/class/thermal/thermal_zone0/type
+   ```
+</Step>
+<Step>
 ### Jetson only: install jtop
 
 [`jetson_stats`](../rover/jetson-stats.mdx) reads the Jetson's stats from [jtop](https://github.com/rbonghi/jetson_stats), which runs as a root service. Install it system-wide so ROS's `python3` can import it, and let `jetson` talk to the service:

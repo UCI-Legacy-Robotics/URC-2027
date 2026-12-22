@@ -8,4 +8,4 @@ source install/setup.bash
 ros2 run rover_telemetry rover_telemetry --ros-args -p connection:=udpout:<base-ip>:14550
 ```
 
-See [the docs](https://docs.legacyuci.com/rover/rover-telemetry) for installing pymavlink, parameters, running over the radio and testing without it.
+See [the docs](https://docs.legacyuci.com/rover/rover-telemetry) for installing pymavlink and the parameters, and [Telemetry](https://docs.legacyuci.com/bringup/telemetry) for running it over the radio or UDP.

@@ -1,0 +1,46 @@
+---
+title: ROS topics
+description: Every ROS topic on the rover, with its message, the node that publishes it and where it runs.
+---
+
+Every topic the rover's own nodes publish or subscribe to, all on `ROS_DOMAIN_ID` 42. Each publisher's page has the topic's rate, QoS and fields. Nothing on ROS reaches the base station: [`rover_telemetry`](rover-telemetry.mdx) sends what the base needs as MAVLink.
+
+## Telemetry
+
+| Topic | Message | Publisher | Runs on | Subscribers |
+| ----- | ------- | --------- | ------- | ----------- |
+| `/jetson/stats` | `rover_interfaces/JetsonStats` | [`jetson_stats`](jetson-stats.mdx) | Jetson | `rover_telemetry` |
+| `/telem_pi/stats` | `rover_interfaces/PiStats` | [`pi_stats`](pi-stats.mdx) | telempi | `rover_telemetry` |
+| `/can_pi/stats` | `rover_interfaces/PiStats` | [`pi_stats`](pi-stats.mdx) | mainpi | `rover_telemetry` |
+| `/joy` | `sensor_msgs/Joy` | [`rover_telemetry`](rover-telemetry.mdx), from the base's Xbox controller | telempi | `arcade` |
+
+## Drive
+
+| Topic | Message | Publisher | Runs on | Subscribers |
+| ----- | ------- | --------- | ------- | ----------- |
+| `/drive/diff_cont/cmd_vel` | `geometry_msgs/TwistStamped` | `arcade` ([Drive control](drive-control.mdx)) | telempi | `diff_cont` |
+| `/drive/<joint>/status`, one per wheel | `rover_interfaces/RoboclawMotorStatus` | [Roboclaw motors](roboclaw.mdx) | mainpi | `rover_telemetry` |
+| `/drive/<joint>/control`, one per wheel | `rover_interfaces/RoboclawMotorControl` | none: for commanding one motor by hand | | [Roboclaw motors](roboclaw.mdx) |
+| `/drive/joint_states` | `sensor_msgs/JointState` | `joint_broad` ([Drive control](drive-control.mdx)) | mainpi | `robot_state_publisher` |
+| `/drive/diff_cont/odom` | `nav_msgs/Odometry` | `diff_cont` ([Drive control](drive-control.mdx)) | mainpi | |
+| `/drive/robot_description` | `std_msgs/String` | `robot_state_publisher` ([Drive control](drive-control.mdx)) | mainpi | Controller manager |
+| `/drive/controller_manager/activity` | `controller_manager_msgs/ControllerManagerActivity` | Controller manager ([Drive control](drive-control.mdx)) | mainpi | |
+| `/tf`, `/tf_static` | `tf2_msgs/TFMessage` | `robot_state_publisher` | mainpi | |
+
+`<joint>` is `left_front_wheel_joint`, `right_front_wheel_joint`, `left_middle_wheel_joint`, `right_middle_wheel_joint`, `left_back_wheel_joint` or `right_back_wheel_joint`.
+
+## Cameras
+
+| Topic | Message | Publisher | Runs on | Subscribers |
+| ----- | ------- | --------- | ------- | ----------- |
+| `/zed/zed_node/rgb/color/rect/image` | `sensor_msgs/Image` | ZED ROS 2 wrapper | Jetson | Front [video stream manager](video-stream-manager.mdx) |
+| `/arm_camera/image_raw/compressed` | `sensor_msgs/CompressedImage` | [`mjpeg_camera`](mjpeg-camera.mdx) | Jetson | Arm [video stream manager](video-stream-manager.mdx) |
+| `/test/image` | `sensor_msgs/Image` | `image_tools` test images, with `test_source:=true` | Jetson or a laptop | Front video stream manager |
+
+The ZED wrapper publishes many more topics under `/zed/zed_node/`. `zed_video.yaml` turns off depth, tracking and mapping, so most of them are idle.
+
+To list what's running now, from any rover computer:
+
+```bash
+ros2 topic list -t
+```

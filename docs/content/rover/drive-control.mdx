@@ -1,0 +1,54 @@
+---
+title: Drive control
+description: ros2_control_drive, drive_hardware and teleop, which turn joystick input into wheel velocities on mainpi.
+---
+
+Drive is a ros2_control differential drive over the six wheels. Three packages make it up:
+
+- **`ros2_control_drive`** (`rover_ros2_ws/src/drive/ros2_control_drive`): the drive URDF with its `<ros2_control>` block and the controllers file.
+- **`drive_hardware`** (`rover_ros2_ws/src/drive/drive_hardware`): the `drive_hardware/DriveSystem` hardware plugin. It finds the six motors by joint name in [`embedded_can`](embedded-can.mdx), writes each wheel's velocity command to it and reads back position and velocity.
+- **`teleop`** (`rover_ros2_ws/src/drive/teleop`): the `arcade` node, which turns `/joy` into velocity commands.
+
+The controller manager runs as `embedded_can`'s `ControllerManagerComponent`, in the same process as the motor components, so `DriveSystem` can find them.
+
+| Topic | Message | Publisher | Notes |
+| ----- | ------- | --------- | ----- |
+| `/drive/diff_cont/cmd_vel` | `geometry_msgs/TwistStamped` | `arcade` | Subscribed by `diff_cont` |
+| `/drive/joint_states` | `sensor_msgs/JointState` | `joint_broad` | Wheel positions and velocities |
+| `/drive/diff_cont/odom` | `nav_msgs/Odometry` | `diff_cont` | Wheel odometry. No odometry TF |
+| `/drive/robot_description` | `std_msgs/String` | `robot_state_publisher` | The URDF, latched |
+| `/drive/controller_manager/activity` | `controller_manager_msgs/ControllerManagerActivity` | Controller manager | Each controller's and the hardware's state |
+
+```mermaid
+flowchart LR
+    JOY["/joy"] --> ARC["arcade<br/>(telempi)"]
+    ARC -->|"/drive/diff_cont/cmd_vel"| DC["diff_cont"]
+    subgraph MAINPI["mainpi: one process"]
+        DC --> DS["DriveSystem"]
+        DS --> RM["6 × RoboclawMotorDevice"]
+    end
+    RM -->|"CAN"| RC["Roboclaws"]
+```
+
+## Parameters
+
+Controllers, in `ros2_control_drive/config/rover_controllers.yaml`:
+
+| Name | Value | Meaning |
+| ---- | ----- | ------- |
+| `update_rate` | `50` | Control loop, Hz |
+| `wheel_separation` | `0.6453` | Left to right tire centers, m. Provisional, to check in CAD |
+| `wheel_radius` | `0.115` | m. Provisional, to check in CAD |
+| `open_loop` | `false` | Odometry from the wheel velocities |
+| `enable_odom_tf` | `false` | No `odom` to `base_link` transform |
+| `publish_rate` | `50.0` | Odometry rate, Hz |
+
+`arcade` sends left stick Y × 0.8 as linear velocity (m/s) and the right stick X × 0.3 as angular velocity (rad/s). `DriveSystem` converts rad/s to wheel revolutions per second for `embedded_can`.
+
+## Run
+
+See [Drive](../bringup/drive.mdx). To try the controllers without motors, `ros2_control_drive` has a mock launch:
+
+```bash
+ros2 launch ros2_control_drive mock_control.launch.py
+```

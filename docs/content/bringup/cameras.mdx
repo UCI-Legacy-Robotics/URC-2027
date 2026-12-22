@@ -52,7 +52,8 @@ Press `Ctrl+C`. MediaMTX keeps running, idle, until the Jetson shuts down.
 
 | Symptom | Cause and fix |
 | ------- | ------------- |
-| `Error opening camera: CAMERA NOT DETECTED` | The ZED fell back to USB 2. Flip the USB-C plug at the camera, reseat both ends and secure the cable. See [Video stream manager troubleshooting](../rover/video-stream-manager.mdx#troubleshooting) |
+| `Error opening camera: CAMERA NOT DETECTED`, while `/dev/v4l/by-id/` still lists the ZED | The ZED fell back to USB 2: `lsusb -t` shows its `Class=Video` lines at `480M`. Flip the USB-C plug at the camera 180° and reseat both ends, using the ZED's own cable straight into the Jetson. A loose plug causes this, so secure the cable on the rover |
+| `Can't open /dev/v4l/by-id/...` from `/arm_camera/camera` | The arm camera isn't plugged in, or another program has it open |
 | The arm tile says no stream available | The arm camera is unplugged or another program has it open. It reopens by itself once it's free |
 | Both tiles are black and the 5 GHz badge is red | The base can't reach the Jetson: check the 5 GHz radios are linked and `ping 192.168.1.67` from the base laptop |
 | The 5 GHz badge is green but a tile doesn't play | That camera isn't streaming: check the launch output, or `journalctl -u mediamtx -f` on the Jetson |

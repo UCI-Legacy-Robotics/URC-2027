@@ -4,7 +4,7 @@
 // Runs as a component so it can share a process with video_stream_manager
 // (jpeg_input) and hand it frames without serialization. When the camera fails
 // or is unplugged it reopens it after retry_period instead of exiting, so the
-// container never has to be restarted (see docs/content/rover/video-stream-manager.mdx).
+// container never has to be restarted (see docs/content/rover/mjpeg-camera.mdx).
 
 #include <gst/app/gstappsink.h>
 #include <gst/gst.h>

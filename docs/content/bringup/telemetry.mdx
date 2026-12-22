@@ -8,6 +8,7 @@ The rover reports to the base station over the 900 MHz RFD900x radio. `jetson_st
 ## Before you start
 
 - Every rover computer is set up as in [Rover computers](../setup/rover-computers.mdx#set-up-a-rover-computer), including [CycloneDDS](../setup/cyclonedds.mdx).
+- On both Pis, `vcgencmd` is installed for `pi_stats`: see [Pis only: install vcgencmd](../setup/rover-computers.mdx#pis-only-install-vcgencmd). On the Jetson, jtop is installed for `jetson_stats`: see [Jetson only: install jtop](../setup/rover-computers.mdx#jetson-only-install-jtop).
 - The base station backend is running with its radio: see [Base station](base-station.mdx).
 - Both RFD900x radios have the same net ID and air speed, MAVLink framing on (`ATS6=1`) and RSSI in dBm (`ATS27=1`).
 

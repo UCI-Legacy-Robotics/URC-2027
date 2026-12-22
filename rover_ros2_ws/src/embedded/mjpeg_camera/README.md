@@ -10,4 +10,4 @@ source install/setup.bash
 ros2 launch rover_bringup arm_camera.launch.py   # with its video_stream_manager, in one container
 ```
 
-See [the docs](https://docs.legacyuci.com/rover/video-stream-manager) for parameters and how it fits in the video pipeline.
+See [the docs](https://docs.legacyuci.com/rover/mjpeg-camera) for parameters and the OV9281.
