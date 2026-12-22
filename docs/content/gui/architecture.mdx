@@ -2,7 +2,7 @@
 title: Base station GUI architecture
 ---
 
-How the base station GUI is put together: what runs where, who can control the rover, what happens when links drop, and how the frontend is split into widgets. For setup and commands, see [GUI setup](../setup/gui.mdx). For the rest of the system, see the [system overview](../system/overview.mdx).
+How the base station GUI is put together: what runs where, who can control the rover, what happens when links drop, and how the frontend is split into widgets. For setup and commands, see [Dev machine](../setup/dev-machine.mdx#gui). For the rest of the system, see the [system overview](../system/overview.mdx).
 
 ## Overview
 
@@ -69,7 +69,7 @@ The backend has two entry points:
 | Base link lost, **teleop** | The rover stops drive and arm and holds position. The rover decides this itself, on telempi, which owns the 900 MHz link (see [System overview](../system/overview.mdx)). |
 | telempi stops sending drive commands (crashed, or its cable is out) | mainpi stops drive when commands stop arriving. |
 | Base link lost, **autonomous** | The rover **keeps going** with the mission, logs locally, and sends its state and missed logs when the link returns. Links are expected to drop: some targets are deliberately out of line of sight (rule 1.e.xvi). |
-| Driver lets go of the left trigger (the deadman switch) during teleop | The backend sends every stick and trigger as 0, so the rover stops. See [Xbox controller](../setup/gui.mdx#xbox-controller). |
+| Driver lets go of the left trigger (the deadman switch) during teleop | The backend sends every stick and trigger as 0, so the rover stops. See [Xbox controller](../base-station/backend.mdx#xbox-controller). |
 | Electron app stops sending heartbeats (frozen or crashed) during teleop | The backend sends the rover a stop. |
 | Electron app stops sending heartbeats during autonomy | Nothing is sent; autonomy continues. |
 | Emergency | The red physical E-stop on the rover cuts power to all systems (rule 2.a.v). There's no physical stop button at the base. |
@@ -151,7 +151,7 @@ Decided 2026-11-19. Don't add frontend libraries outside this list without check
 | Language | Python 3.13 (planned; `pyproject.toml` currently allows 3.12+). There's no ROS on the base station, so it isn't tied to Ubuntu 24.04's 3.12. |
 | Framework | FastAPI (WebSockets, serves the built UI) |
 | MAVLink | pymavlink (MAVLink 2), code generated from [`mavlink/rover.xml`](../system/mavlink.mdx) |
-| Xbox controller | evdev (Linux only), see [GUI setup](../setup/gui.mdx#xbox-controller) |
+| Xbox controller | evdev (Linux only), see [Backend](../base-station/backend.mdx#xbox-controller) |
 | Environment / dependencies | uv |
 | Lint / format / types | Ruff + mypy |
 

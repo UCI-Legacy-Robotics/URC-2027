@@ -89,7 +89,7 @@ sudo systemctl disable mediamtx  # don't start at boot
 
 With no stream published, MediaMTX sits idle, so it can stay on while you test other subsystems.
 
-To test on a laptop without installing the service, run a MediaMTX binary with this config directly, e.g. the base station's (see [GUI setup](../setup/gui.mdx#base-station-video)): `gui/backend/bin/mediamtx rover_ros2_ws/src/bringup/rover_bringup/mediamtx/mediamtx.yml`. Use a `ROS_DOMAIN_ID` other than the rover's (see [Rover setup](../setup/cyclonedds.mdx#set-up)).
+To test on a laptop without installing the service, run a MediaMTX binary with this config directly, e.g. the base station's (see [Dev machine](../setup/dev-machine.mdx#download-mediamtx)): `gui/backend/bin/mediamtx rover_ros2_ws/src/bringup/rover_bringup/mediamtx/mediamtx.yml`. Use a `ROS_DOMAIN_ID` other than the rover's (see [Rover setup](../setup/cyclonedds.mdx#set-up)).
 
 ## Tests
 

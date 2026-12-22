@@ -1,6 +1,6 @@
 # GUI backend
 
-FastAPI server on the base laptop. Runs the base station MediaMTX and probes the rover's video link; will also own the 900 MHz radio and stream telemetry.
+FastAPI server on the base laptop. Owns the 900 MHz radio and the Xbox controller, runs the base station MediaMTX and streams telemetry to the GUI.
 
 ```bash
 uv sync                          # install dependencies
@@ -14,4 +14,4 @@ scripts/gen_mavlink.sh           # after changing mavlink/rover.xml
 
 Settings are `BASE_*` environment variables or `.env` here, e.g. `BASE_ROVER_HOST=192.168.1.67`.
 
-Docs: [setup, endpoints and base station video](https://docs.legacyuci.com/setup/gui#backend) · [architecture](https://docs.legacyuci.com/gui/architecture) · [base log](https://docs.legacyuci.com/gui/base-log) · [video](https://docs.legacyuci.com/system/video) · [MAVLink dialect](https://docs.legacyuci.com/system/mavlink)
+Docs: [setup](https://docs.legacyuci.com/setup/dev-machine#gui) · [settings, endpoints and events](https://docs.legacyuci.com/base-station/backend) · [architecture](https://docs.legacyuci.com/gui/architecture) · [base log](https://docs.legacyuci.com/gui/base-log) · [video](https://docs.legacyuci.com/system/video) · [MAVLink dialect](https://docs.legacyuci.com/system/mavlink)

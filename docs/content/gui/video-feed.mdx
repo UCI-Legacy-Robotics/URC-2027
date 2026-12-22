@@ -24,7 +24,7 @@ The backend probes the rover every 2 s, so the tile can say why there's no video
 
 | Message | What's wrong | Check |
 | ------- | ------------ | ----- |
-| Backend not running | Nothing answers on port 8000, so the base MediaMTX isn't running either | Start the backend ([GUI setup](../setup/gui.mdx#run-the-backend)) |
+| Backend not running | Nothing answers on port 8000, so the base MediaMTX isn't running either | Start the backend ([Backend](../base-station/backend.mdx#telemetry-events)) |
 | Base MediaMTX not running | The backend is up but couldn't start MediaMTX | The backend's log; `gui/backend/bin/mediamtx` exists |
 | Rover unreachable at 192.168.1.67 | The rover doesn't answer over the 5 GHz link. The top bar's 5 GHz badge also turns red | Radio link, rover power |
 | Rover isn't streaming rover/front | The rover answers, but nothing publishes that path on it | Is `ros2 launch rover_bringup video.launch.py` running? |

@@ -3,23 +3,13 @@ title: Base station
 description: Start the backend and the GUI app on the base laptop, and check the radio, controller and video links.
 ---
 
-The base laptop runs no ROS. The [backend](../setup/gui.mdx#backend) owns the 900 MHz radio and the Xbox controller, runs the base MediaMTX for video, and streams everything to the GUI app.
+The base laptop runs no ROS. The [backend](../base-station/backend.mdx) owns the 900 MHz radio and the Xbox controller, runs the base MediaMTX for video, and streams everything to the GUI app.
 
 ## Before you start
 
-- The backend and frontend are installed as in [GUI setup](../setup/gui.mdx), including the [base station video](../setup/gui.mdx#base-station-video) MediaMTX download.
-- The laptop is on the base switch at `192.168.1.50`, with the 5 GHz radio at `192.168.1.20`.
-- The 900 MHz radio and the Xbox controller (USB cable or Xbox Wireless Adapter) are plugged into the laptop.
-- `gui/backend/.env` has the radio's device and the 5 GHz radio's read-only login:
-
-  ```bash
-  BASE_TELEMETRY_CONNECTION=/dev/serial/by-id/<radio>,57600
-  BASE_VIDEO_RADIO_HOST=192.168.1.20
-  BASE_VIDEO_RADIO_USER=...
-  BASE_VIDEO_RADIO_PASSWORD=...
-  ```
-
-  To find `<radio>`, run `ls /dev/serial/by-id/` with the radio unplugged, then again with it plugged in. The name that appears the second time is the radio. Use that `/dev/serial/by-id/` path, not `/dev/ttyUSB0`, which can change when other USB devices are plugged in. Leave out `BASE_TELEMETRY_CONNECTION` to listen for [UDP from the rover](telemetry.mdx#without-the-radio) instead.
+- The laptop is set up as in [Dev machine](../setup/dev-machine.mdx#gui), including [Set up the base laptop](../setup/dev-machine.mdx#set-up-the-base-laptop): its address, groups, `.env` and MediaMTX.
+- The 900 MHz radio and the Xbox controller (USB cable or Xbox Wireless Adapter) are plugged into the laptop, and the 5 GHz radio is on the base switch.
+- To listen for [UDP from the rover](telemetry.mdx#without-the-radio) instead of the radio, leave `BASE_TELEMETRY_CONNECTION` out of `.env`.
 
 ## Start
 
@@ -61,6 +51,6 @@ Press `Ctrl+C` in each terminal, or close the app window and then stop the backe
 | ------- | ------------- |
 | `{"mediamtx":false}` | MediaMTX isn't downloaded: `scripts/install_mediamtx.sh` in `gui/backend`, with internet |
 | `Permission denied` opening the radio | Your user isn't in `dialout`: `sudo usermod -aG dialout $USER`, then log in again |
-| The gamepad widget says disconnected | The controller is on Bluetooth, which isn't supported, or the backend runs as a user outside `input`: see [Xbox controller](../setup/gui.mdx#xbox-controller) |
+| The gamepad widget says disconnected | The controller is on Bluetooth, which isn't supported, or the backend runs as a user outside `input`: see [Xbox controller](../base-station/backend.mdx#xbox-controller) |
 | The 5 GHz badge is red | The radios aren't linked, or the rover's MediaMTX isn't reachable: see [Cameras](cameras.mdx#troubleshooting) |
 | The 5 GHz link widget says `login-failed` | Wrong read-only login in `.env`. The backend waits 30 s before trying again |

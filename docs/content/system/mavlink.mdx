@@ -46,7 +46,7 @@ Allocated so far:
 
 ### MANUAL_CONTROL
 
-The base station sends the Xbox controller's input as it is: the rover decides what each stick and button does. `target` is the rover's system ID. Axes are scaled to ±1000 with up and right positive, after the base station's stick deadzone. While the left trigger (the deadman switch) isn't held, every axis is sent as 0 and only `buttons` carry input (see [GUI setup](../setup/gui.mdx#xbox-controller)):
+The base station sends the Xbox controller's input as it is: the rover decides what each stick and button does. `target` is the rover's system ID. Axes are scaled to ±1000 with up and right positive, after the base station's stick deadzone. While the left trigger (the deadman switch) isn't held, every axis is sent as 0 and only `buttons` carry input (see [Backend](../base-station/backend.mdx#xbox-controller)):
 
 | Field | Input |
 | ----- | ----- |

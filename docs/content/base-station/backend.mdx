@@ -1,0 +1,115 @@
+---
+title: Backend
+description: The base station's FastAPI server, which owns the radio and controller, runs the base MediaMTX and streams telemetry to the GUI.
+---
+
+`gui/backend` runs on the base laptop. It reads MAVLink from the rover over the 900 MHz radio, sends the Xbox controller to the rover, runs the base MediaMTX for video and streams everything to the GUI over WebSockets. It runs no ROS.
+
+| | |
+| - | - |
+| Port | `8000`. The GUI finds it on the host that served the UI: `localhost` in the Electron app, the base laptop for browser viewers |
+| Language | Python 3.12+, FastAPI, with uv |
+| Code | `app/main.py` (endpoints), `app/settings.py` (settings), `app/messages.py` (what's sent to the GUI) |
+
+## Settings
+
+`BASE_*` environment variables, or `gui/backend/.env`:
+
+| Name | Default | Meaning |
+| ---- | ------- | ------- |
+| `BASE_TELEMETRY_CONNECTION` | `udpin:0.0.0.0:14550` | pymavlink connection string: the radio's `/dev/serial/by-id/<radio>,57600`, or UDP from [`rover_telemetry`](../rover/rover-telemetry.mdx) on the bench |
+| `BASE_ROVER_SYSTEM_ID` | `1` | Only MAVLink from this system is used |
+| `BASE_BASE_SYSTEM_ID` | `255` | The base station's own MAVLink system ID |
+| `BASE_ROVER_HOST` | `192.168.1.67` | The rover's address on the 5 GHz link, for video |
+| `BASE_ROVER_RTSP_PORT` | `8554` | The rover MediaMTX's RTSP port |
+| `BASE_ROVER_STREAM_PATHS` | `["rover/front", "rover/arm"]` | The rover's camera streams. Keep in step with `mediamtx/mediamtx.yml` |
+| `BASE_GAMEPAD_DEVICE` | unset | The controller's evdev path. Unset uses the first controller found |
+| `BASE_GAMEPAD_DEADZONE` | `0.1` | Stick travel from center, as a fraction of full tilt, read as 0 |
+| `BASE_GAMEPAD_DEADMAN_THRESHOLD` | `0.5` | How far the left trigger must be pressed, 0 to 1, to drive |
+| `BASE_MANUAL_CONTROL_RATE_HZ` | `20` | How often the controller goes to the rover as `MANUAL_CONTROL` |
+| `BASE_VIDEO_RADIO_HOST` | unset | The base 5 GHz radio, `192.168.1.20`. Unset turns off its stats |
+| `BASE_VIDEO_RADIO_USER`, `BASE_VIDEO_RADIO_PASSWORD` | empty | The radio's read-only airOS account |
+| `BASE_LOG_ENABLED` | `true` | Record the radio stats to the [base log](../gui/base-log.mdx) |
+| `BASE_LOG_DB` | `logs/base.sqlite3` | The log database |
+| `BASE_MEDIAMTX_BIN` | `bin/mediamtx` | The MediaMTX binary, from `scripts/install_mediamtx.sh` |
+| `BASE_MEDIAMTX_CONFIG` | `mediamtx/mediamtx.yml` | The base MediaMTX config |
+
+## Endpoints
+
+| Endpoint | What it is |
+| -------- | ---------- |
+| `GET /api/health` | `{"mediamtx": true}` while the base MediaMTX runs |
+| `GET /api/gamepad` | What the backend reads from the controller |
+| `ws /ws/gamepad` | The same, pushed at `BASE_MANUAL_CONTROL_RATE_HZ` |
+| `ws /ws/telemetry` | Rover telemetry and link health, as JSON events |
+| `GET /debug/gamepad` | A page showing the controller's sticks, triggers, buttons and deadman, for bench tests without the GUI |
+
+The WebSockets are read-only: the backend ignores anything a client sends.
+
+## Telemetry events
+
+Each event on `/ws/telemetry` has a `type` and `data`. `data/telemetry.ts` in the frontend reads them.
+
+| `type` | When | `data` |
+| ------ | ---- | ------ |
+| `jetsonStats` | Each `JETSON_STATS` | [Jetson stats](../rover/jetson-stats.mdx) in display units (°C, W, V, %), `null` where the rover sent nothing |
+| `piStats` | Each `PI_STATS` | [Pi stats](../rover/pi-stats.mdx), with `pi` (`telem` or `can`) and the throttle bits as named flags under `now` and `sinceBoot` |
+| `wheelStatus` | Each `WHEEL_STATUS` | The six wheels, in [`WHEEL_STATUS`](../rover/rover-telemetry.mdx#wheel_status) order |
+| `link` | Every second, and when its state changes | The 900 MHz link's `state` (`ok`, `degraded`, `lost`), `lastSeenMs`, `lossPercent` over 10 s, rates and the RFD900x's `radio` stats |
+| `videoLink` | With each `link` | Whether the rover's MediaMTX answers, which camera paths it's streaming, and whether the base MediaMTX runs |
+| `videoStats` | Every second | Per camera path: packets lost, bytes and damaged frames at the base MediaMTX |
+| `videoRadio` | Every second | The 5 GHz radios' signal, noise, throughput and rates |
+
+Rover messages carry `ageMs` since they arrived. A new client first gets the latest of each, and the latest `piStats` from each Pi.
+
+The link is `degraded` after 2.5 s of silence or above 20% loss, and `lost` after 5 s. Loss is counted from gaps in MAVLink sequence numbers.
+
+```json
+{"type": "jetsonStats", "ageMs": 3, "data": {"cpuPercent": 1, "cpuTempC": 48.09, "powerW": 6.72, "nvpmodel": "MAXN_SUPER", ...}}
+{"type": "link", "data": {"state": "ok", "lastSeenMs": 340, "lossPercent": 0.0, "messagesPerSecond": 1.0, "bytesPerSecond": 68, "radio": {"local": {"rssiDbm": -69.0, "noiseDbm": -103.0, "marginDb": 34.0}, "remote": {...}, "txBufferPercent": 4, "rxErrors": 3, "corrected": 41}}}
+{"type": "videoLink", "data": {"state": "ok", "streams": {"rover/front": true, "rover/arm": false}, "roverHost": "192.168.1.67", "mediamtx": true}}
+```
+
+## 900 MHz radio
+
+The backend starts without the radio plugged in: the link reports `lost`, and it tries to open the radio again every 2 s, so plugging it in brings the link up without a restart.
+
+The RFD900x sends its own `RADIO_STATUS` (RSSI, noise and fade margin at each end, buffer use, error counters) only with MAVLink framing on and RSSI in dBm (`ATS6=1`, `ATS27=1`), never over UDP, and only once it has heard MAVLink from the laptop. That's why the backend sends a ground-station `HEARTBEAT` once a second.
+
+## Xbox controller
+
+The backend reads the controller itself with evdev, so it works whether or not the GUI is open. Use a USB cable or the Xbox Wireless Adapter; Bluetooth reports a different layout and isn't supported. evdev is Linux only: on macOS and Windows the controller always reads disconnected.
+
+- **Deadman.** Hold the left trigger past `BASE_GAMEPAD_DEADMAN_THRESHOLD` to drive. While it's released, every stick and trigger is sent as 0, so the rover gets a stop 20 times a second. Buttons still go through.
+- **Deadzone.** A stick within `BASE_GAMEPAD_DEADZONE` of center reads 0, and the rest of its travel is rescaled to reach ±1.
+- **Signs.** Sticks are -1 to 1, up and right positive. Triggers are 0 to 1.
+- **Sent.** `MANUAL_CONTROL` while a controller is connected; nothing without one. Field layout in [MAVLink dialect](../system/mavlink.mdx#manual_control).
+
+If the controller is unplugged, the backend looks for it again every second.
+
+## Video
+
+The backend starts and restarts the base MediaMTX, which pulls each rover camera over the 5 GHz link only while someone watches it, and serves it to the GUI over WebRTC on port 18889 (see [Video](../system/video.mdx)). Every 2 s it probes each of the rover's stream paths with an RTSP `DESCRIBE` for `videoLink`.
+
+## 5 GHz radio
+
+Every 2 s the backend reads the base NanoBeam's airOS `/status.cgi`. The NanoBeam also reports the rover Rocket's side, so the backend only talks to the base radio. Its certificate is self-signed, so the backend doesn't verify it. After a rejected login it waits 30 s, since airOS can lock out repeated failures.
+
+`state` is `ok`, `no-link` (the radio answers but isn't linked to the rover), `unreachable`, `login-failed`, `unknown` (not read yet) or `off`.
+
+## Run
+
+See [Base station](../bringup/base-station.mdx). From `gui/backend`:
+
+```bash
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+## Tests
+
+```bash
+uv run ruff check . && uv run ruff format --check .
+uv run pytest -q
+```
+
+After changing `mavlink/rover.xml`, regenerate the backend's MAVLink code with `scripts/gen_mavlink.sh` (see [MAVLink dialect](../system/mavlink.mdx#regenerating)).

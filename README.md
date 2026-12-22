@@ -32,8 +32,7 @@ The rover runs ROS 2. The base station doesn't: `gui/backend` decodes MAVLink fr
 All docs are in `docs/content/` and on the docs site at https://docs.legacyuci.com. Start with:
 
 - [Bringup](https://docs.legacyuci.com/bringup): start each part of the rover and base station, and check it works
-- [Dev machine](https://docs.legacyuci.com/setup/dev-machine): Ubuntu/WSL, ROS 2 Jazzy, building the workspace
-- [GUI setup](https://docs.legacyuci.com/setup/gui): native on macOS, Windows or Linux
+- [Dev machine](https://docs.legacyuci.com/setup/dev-machine): clone the repo, then the rover workspace (Ubuntu/WSL, ROS 2 Jazzy) and the GUI (macOS, Windows or Linux)
 - [System overview](https://docs.legacyuci.com/system/overview)
 
 ## Contributing
